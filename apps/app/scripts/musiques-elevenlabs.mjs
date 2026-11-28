@@ -59,8 +59,11 @@ if (inconnus.length) arreter(`Demandes inconnues : ${inconnus.join(', ')}`);
 const prises = options.prise.split(',');
 mkdirSync(options.sortie, { recursive: true });
 
+/** ElevenLabs saturé (429) : on réessaie après 15 s, puis 30, puis 60 (vu le 2026-11-28). */
+const ATTENTES_S = [15, 30, 60];
+
 /** Une prise : la description de la palette, puis celle du morceau. */
-async function generer(nom, demande) {
+async function generer(nom, demande, essai = 0) {
   const reponse = await fetch('https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128', {
     method: 'POST',
     headers: { 'xi-api-key': cle(), 'content-type': 'application/json' },
@@ -71,6 +74,11 @@ async function generer(nom, demande) {
       force_instrumental: true,
     }),
   });
+  if (reponse.status === 429 && essai < ATTENTES_S.length) {
+    console.log(`${nom} : ElevenLabs saturé, nouvel essai dans ${ATTENTES_S[essai]} s`);
+    await new Promise((fin) => setTimeout(fin, ATTENTES_S[essai] * 1000));
+    return generer(nom, demande, essai + 1);
+  }
   if (!reponse.ok) {
     const detail = (await reponse.text()).slice(0, 400);
     throw new Error(`ElevenLabs a refusé « ${nom} » : ${reponse.status} ${detail}`);
