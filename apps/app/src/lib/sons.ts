@@ -1,4 +1,11 @@
-import { positionExtraitMs, positionKaraokeMs, resultatBlindDe, type GameCode } from '@teamup/game';
+import {
+  BETA_DUELS,
+  positionExtraitMs,
+  positionKaraokeMs,
+  resultatBlindDe,
+  SOCLE_GAMES,
+  type GameCode,
+} from '@teamup/game';
 import { musiquesDe } from './musiques';
 import { FINALE } from './ouverture';
 import { ETAPE_FORMATION, ETAPE_TIRAGE_ORDRE, extraitBlind, titresBlind } from './pilotage';
@@ -31,6 +38,14 @@ export const SONS = [
   'applaudissements',
 ] as const;
 export type Son = (typeof SONS)[number];
+
+/**
+ * Les sons qu'une soirée à thème peut remplacer par les siens (2026-11-28) : tous, sauf les
+ * musiques de fond (elles ont leurs rôles) et le reel, calé sur la passe finale.
+ */
+export type SonRemplacable = Exclude<Son, 'ambiance' | 'explication' | 'finale'>;
+export const estSonRemplacable = (son: string): son is SonRemplacable =>
+  (SONS as readonly string[]).includes(son) && !['ambiance', 'explication', 'finale'].includes(son);
 
 /** L'adresse du fichier d'un son. */
 export const fichierDe = (son: Son) => `/sons/${son}.wav`;
@@ -403,12 +418,134 @@ export function musiqueA(
   const liste = musiquesDe(manche.options).filter((id) => actives.has(id));
   const passage = manche.passages.find((p) => p.id === passage_id);
   if (liste.length === 0 || !passage) return null;
-  // Le chrono affiche la seconde entamée par défaut (`tempsRestant`) : « 10 », le premier
-  // battement, paraît quand il reste moins de onze secondes.
-  const premierBattement = depart + (duree - DERNIERES_SECONDES - 1) * 1000;
-  const jusquA = premierBattement - FONDU_MUSIQUE_MS;
+  const jusquA = avantLeTicTac(depart, duree);
   if (maintenantMs >= jusquA) return null;
   return { id: liste[(Math.max(1, passage.ordre) - 1) % liste.length]!, jusquA };
+}
+
+/**
+ * L'heure (de la base, ms) où une musique sous un chrono commence à s'effacer, pour que le
+ * premier battement tombe sur le silence. Le chrono affiche la seconde entamée par défaut
+ * (`tempsRestant`) : « 10 », le premier battement, paraît quand il reste moins de onze secondes.
+ */
+function avantLeTicTac(departMs: number, dureeS: number): number {
+  return departMs + (dureeS - DERNIERES_SECONDES - 1) * 1000 - FONDU_MUSIQUE_MS;
+}
+
+/**
+ * Les instants qui ont leur propre fond musical (2026-11-28) : hors jeu (le programme,
+ * l'explication d'un jeu, le classement, faire connaissance), et pendant chaque jeu. Une soirée
+ * à thème leur donne ses musiques (`fond-<instant>` dans ses fichiers) ; sans fichier, rien ne
+ * change.
+ */
+export const INSTANTS_HORS_JEU = [
+  'programme',
+  'explication',
+  'classement',
+  'connaissance',
+] as const;
+export type InstantMusical = (typeof INSTANTS_HORS_JEU)[number] | GameCode;
+export const INSTANTS_MUSICAUX: readonly InstantMusical[] = [
+  ...INSTANTS_HORS_JEU,
+  ...SOCLE_GAMES,
+  ...BETA_DUELS,
+];
+
+/**
+ * Les étapes de chaque jeu où son fond joue : le jeu lui-même, jamais un verdict. Le Blind test
+ * n'en a pas : l'extrait, c'est le jeu.
+ */
+const ETAPES_DE_JEU: Partial<Record<GameCode, readonly string[]>> = {
+  list2: ['lance'],
+  qcm2: ['question'],
+  enchere2: ['chrono'],
+  mime2: ['lance'],
+  photo2: ['theme'],
+  portrait: ['vote'],
+  cinemime: ['lance'],
+  grab: ['chrono'],
+  cup: ['jeu', 'chrono'],
+};
+
+/** Les jeux où les invités parlent : leur fond reste très bas, sous les voix (2026-11-28). */
+const JEUX_A_LA_VOIX: ReadonlySet<InstantMusical> = new Set([
+  'list2',
+  'enchere2',
+  'mime2',
+  'cinemime',
+  'portrait',
+]);
+
+/** Le niveau d'un fond sous les voix : la moitié de l'ambiance. */
+export const NIVEAU_FOND_SOUS_LES_VOIX = 0.15;
+
+/** L'instant musical de la salle, ou `null` quand aucun fond propre ne joue. */
+export function instantMusical(
+  etat: Pick<EtatSalle, 'pilotage' | 'programme'>,
+): InstantMusical | null {
+  const { scene, etape } = etat.pilotage;
+  if (scene === 'programme') return 'programme';
+  if (scene === 'scores') return 'classement';
+  if (scene === 'connaissance') return 'connaissance';
+  if (scene === 'intro') return etape?.startsWith('explication') ? 'explication' : null;
+  if (scene !== 'jeu' || !etape) return null;
+  const jeu = etat.programme.find((m) => m.id === etat.pilotage.manche_id)?.jeu;
+  if (!jeu || !ETAPES_DE_JEU[jeu]?.includes(etape)) return null;
+  // Une question du quiz affichée, son chrono pas encore lancé : on lit en silence.
+  if (jeu === 'qcm2' && etat.pilotage.chrono_depart_ms === null) return null;
+  return jeu;
+}
+
+/** Le fond qui doit jouer : sa clé dans le lecteur, son niveau, et l'heure où il s'efface. */
+export interface FondDuMoment {
+  id: string;
+  niveau: number;
+  /** Heure de la base (ms) où il commence à s'effacer ; `null` s'il dure tant que l'instant. */
+  jusquA: number | null;
+}
+
+/** La clé d'un fond du thème dans le lecteur. */
+export const cleDuFond = (instant: InstantMusical) => `fond:${instant}`;
+
+/**
+ * La musique de fond du moment (2026-11-28), par ordre de priorité : celles cochées à la
+ * préparation sous le chrono du quiz ou de la Surenchère (`musiqueA`), puis le fond de l'instant
+ * que donne le thème de la soirée (`fonds`) ; `null` sinon, et l'ambiance et le fond d'explication
+ * de Team Up! restent à `fondA`.
+ *
+ * Un fond de jeu s'efface avant les dix dernières secondes d'un chrono, comme la musique sous
+ * chrono ; Points communs, dont le chrono s'arrête entre les paliers, garde le sien dessous. Celui
+ * de l'explication finit avec elle. Sous les voix, il reste très bas. La régie coupe les fonds de
+ * jeu (`musiqueJeux`), jamais les musiques cochées. `maintenantMs` est à l'heure de la base.
+ */
+export function fondDuMoment(
+  etat: Pick<EtatSalle, 'pilotage' | 'programme'>,
+  maintenantMs: number,
+  actives: ReadonlySet<string>,
+  { fonds, musiqueJeux }: { fonds: ReadonlySet<InstantMusical>; musiqueJeux: boolean },
+): FondDuMoment | null {
+  const cochee = musiqueA(etat, maintenantMs, actives);
+  if (cochee) return { id: cochee.id, niveau: NIVEAU_MUSIQUE, jusquA: cochee.jusquA };
+  const instant = instantMusical(etat);
+  if (!instant || !fonds.has(instant)) return null;
+  const enJeu = etat.pilotage.scene === 'jeu';
+  if (enJeu && !musiqueJeux) return null;
+  const { chrono_depart_ms: depart, chrono_duree_s: duree } = etat.pilotage;
+  let jusquA: number | null = null;
+  if (depart !== null && duree !== null) {
+    if (instant === 'explication') jusquA = depart + duree * 1000;
+    else if (enJeu && instant !== 'list2') jusquA = avantLeTicTac(depart, duree);
+  }
+  if (jusquA !== null && maintenantMs >= jusquA) return null;
+  const niveau =
+    instant === 'explication'
+      ? NIVEAUX.explication
+      : !enJeu
+        ? NIVEAUX.ambiance
+        : JEUX_A_LA_VOIX.has(instant)
+          ? NIVEAU_FOND_SOUS_LES_VOIX
+          : NIVEAU_MUSIQUE;
+  return { id: cleDuFond(instant), niveau, jusquA };
 }
 
 /** L'extrait du blind test qui doit jouer : la musique, la seconde où il en est, et sa fin. */

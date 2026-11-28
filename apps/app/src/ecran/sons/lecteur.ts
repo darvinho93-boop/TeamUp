@@ -14,6 +14,7 @@ import {
   type ReglageSon,
   type Son,
 } from '@/lib/sons';
+import type { GameCode } from '@teamup/game';
 import { identifiantAleatoire } from '@/lib/identifiant';
 
 /** Fondu d'une musique de fond, à l'entrée comme à la sortie, et du volume quand la régie le change. */
@@ -53,7 +54,20 @@ export interface Lecteur {
    * Soirée à thème (2026-11-27) : décode d'avance sa musique d'arrivée et son ambiance, déjà
    * téléchargées (adresses `blob:`). Sans elles, rien ne change.
    */
-  chargerTheme(sons: { musique: string | null; ambiance: string | null }): Promise<void>;
+  chargerTheme(sons: {
+    musique: string | null;
+    ambiance: string | null;
+    /**
+     * Ses sons à la place de ceux de Team Up! (2026-11-28) : par nom de son, et `jingle-<jeu>`
+     * pour le jingle d'un jeu ; courts, décodés d'avance comme les autres.
+     */
+    remplacements?: Readonly<Record<string, string>>;
+  }): Promise<void>;
+  /**
+   * Le jingle de la présentation d'un jeu : le sien si le thème de la soirée en a un, sinon le
+   * jingle commun (celui du thème, à défaut celui de Team Up!).
+   */
+  jouerJingle(jeu: GameCode | null, apresMs?: number): void;
   /**
    * La musique d'arrivée d'une soirée à thème : elle part quand le reel s'éteint, sans le couper
    * (revu le 2026-11-27) ; la musique de fond s'arrête et ne reprend qu'à sa fin. Les autres sons
@@ -68,8 +82,11 @@ export interface Lecteur {
    * si son URL signée expire. `cle` est l'identifiant de la musique.
    */
   charger(cle: string, url: string): Promise<void>;
-  /** La musique sous le chrono : en changer ou l'éteindre (`null`), en fondu, en boucle. */
-  musique(cle: string | null): void;
+  /**
+   * La musique du moment (sous le chrono, ou le fond d'un instant) : en changer ou l'éteindre
+   * (`null`), en fondu, en boucle, à `niveau` (celui des musiques sous chrono par défaut).
+   */
+  musique(cle: string | null, niveau?: number): void;
   /**
    * Blind test (2026-11-15) : joue l'extrait `cle` à partir de `depuisS` secondes, sans boucle, ou
    * l'arrête (`null`) : net par défaut, un buzz coupe la musique sur-le-champ ; en `fonduS` secondes
@@ -95,7 +112,7 @@ export interface Lecteur {
    * fichier, qui se compare d'un son à l'autre sans les aléas des minuteurs.
    */
   journal: {
-    son: Son | SonTheme | `musique:${string}` | `extrait:${string}`;
+    son: Son | SonTheme | `musique:${string}` | `extrait:${string}` | `jingle:${string}`;
     a: number;
     audio?: number;
   }[];
@@ -131,6 +148,8 @@ export async function creerLecteur(
   const echantillons = new Float32Array(sonde.fftSize);
 
   const tampons = new Map<Son | SonTheme, AudioBuffer>();
+  /** Les sons d'une soirée à thème, à la place de ceux de Team Up! (2026-11-28). */
+  const remplacements = new Map<string, AudioBuffer>();
   await Promise.all(
     SONS.map(async (son) => {
       const reponse = await fetch(fichierDe(son));
@@ -159,6 +178,8 @@ export async function creerLecteur(
   const pistes = new Map<string, { audio: HTMLAudioElement; gain: GainNode }>();
   /** La musique voulue en ce moment : celle qui finit de charger ne part que si elle l'est encore. */
   let musiqueVoulue: string | null = null;
+  /** Son niveau : celui des musiques sous chrono, plus bas pour un fond sous les voix. */
+  let niveauVoulu = NIVEAU_MUSIQUE;
   /** La musique qui joue (ou monte) : un second `charger` ne la relance pas. */
   let jouee: string | null = null;
   /** L'extrait du blind test voulu : la clé, sa seconde de départ et l'instant de la demande. */
@@ -216,7 +237,7 @@ export async function creerLecteur(
     };
     if (boucle) sous(boucle.gain.gain, niveauDuFond(boucle.son));
     const piste = musiqueVoulue ? pistes.get(musiqueVoulue) : undefined;
-    if (piste && !piste.audio.paused) sous(piste.gain.gain, NIVEAU_MUSIQUE);
+    if (piste && !piste.audio.paused) sous(piste.gain.gain, niveauVoulu);
   };
 
   /** Arrête une musique en fondu, puis la met en pause au début, prête à repartir. */
@@ -244,7 +265,7 @@ export async function creerLecteur(
     const t = contexte.currentTime;
     piste.gain.gain.cancelScheduledValues(t);
     piste.gain.gain.setValueAtTime(piste.gain.gain.value, t);
-    piste.gain.gain.linearRampToValueAtTime(NIVEAU_MUSIQUE, t + FONDU_S);
+    piste.gain.gain.linearRampToValueAtTime(niveauVoulu, t + FONDU_S);
     void piste.audio.play().catch(() => undefined);
     journal.push({ son: `musique:${cle}`, a: Math.round(performance.now()) });
   };
@@ -261,8 +282,8 @@ export async function creerLecteur(
     noeud.stop(t + FONDU_S);
   };
 
-  const source = (son: Son | SonTheme, niveau: number, vitesse = 1) => {
-    const tampon = tampons.get(son);
+  const source = (son: Son | SonTheme, niveau: number, vitesse = 1, impose?: AudioBuffer) => {
+    const tampon = impose ?? remplacements.get(son) ?? tampons.get(son);
     if (!tampon) return null;
     const noeud = contexte.createBufferSource();
     noeud.buffer = tampon;
@@ -294,8 +315,14 @@ export async function creerLecteur(
   };
 
   /** Joue un son à l'instant `quand` de l'horloge audio, pris à `dansS` secondes de son début. */
-  const lancer = (son: Son, quand: number, dansS: number, montee?: Montee) => {
-    const voix = source(son, NIVEAUX[son] * (montee?.gain ?? 1), montee?.vitesse);
+  const lancer = (
+    son: Son,
+    quand: number,
+    dansS: number,
+    montee?: Montee,
+    impose?: AudioBuffer,
+  ) => {
+    const voix = source(son, NIVEAUX[son] * (montee?.gain ?? 1), montee?.vitesse, impose);
     if (!voix) return false;
     if (!estBattement(son)) {
       // Un son à la fois : celui qui jouait encore s'éteint, la musique de fond s'efface dessous.
@@ -365,7 +392,32 @@ export async function creerLecteur(
       boucle = { son, ...voix };
       journal.push({ son, a: Math.round(performance.now()) });
     },
-    async chargerTheme({ musique, ambiance }) {
+    jouerJingle(jeu, apresMs = 0) {
+      if (apresMs > 0) {
+        setTimeout(() => lecteur.jouerJingle(jeu, 0), apresMs);
+        return;
+      }
+      const propre = jeu ? remplacements.get(`jingle-${jeu}`) : undefined;
+      if (!propre) {
+        lecteur.jouer('jingle');
+        return;
+      }
+      if (lancer('jingle', contexte.currentTime, 0, undefined, propre))
+        journal.push({ son: `jingle:${jeu}`, a: Math.round(performance.now()) });
+    },
+    async chargerTheme({ musique, ambiance, remplacements: aRemplacer = {} }) {
+      // Ses sons, à la place de ceux de Team Up! : chacun dès qu'il est décodé.
+      void Promise.all(
+        Object.entries(aRemplacer).map(async ([nom, adresse]) => {
+          if (remplacements.has(nom)) return;
+          try {
+            const reponse = await fetch(adresse);
+            remplacements.set(nom, await contexte.decodeAudioData(await reponse.arrayBuffer()));
+          } catch {
+            // Illisible : le son de Team Up! reste.
+          }
+        }),
+      );
       const aDecoder: [SonTheme, string | null][] = [
         ['faire-part', musique],
         ['ambiance-theme', ambiance],
@@ -467,8 +519,18 @@ export async function creerLecteur(
       if (!extraitJoue || extraitJoue.audio.paused || extraitJoue.audio.ended) return null;
       return extraitJoue.audio.currentTime;
     },
-    musique(cle) {
-      if (cle === musiqueVoulue) return;
+    musique(cle, niveau = NIVEAU_MUSIQUE) {
+      if (cle === musiqueVoulue) {
+        // La même musique à un autre niveau (le fond d'un jeu après une musique cochée) : il glisse.
+        if (cle && niveau !== niveauVoulu) {
+          niveauVoulu = niveau;
+          const piste = pistes.get(cle);
+          if (piste && !piste.audio.paused)
+            piste.gain.gain.setTargetAtTime(niveau, contexte.currentTime, FONDU_S / 3);
+        }
+        return;
+      }
+      niveauVoulu = niveau;
       const avant = musiqueVoulue ? pistes.get(musiqueVoulue) : undefined;
       musiqueVoulue = cle;
       jouee = null;

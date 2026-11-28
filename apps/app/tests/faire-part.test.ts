@@ -77,6 +77,46 @@ describe('un thème faire-part', () => {
     expect(sonsDuTheme(theme)).toEqual(['essai/musique.wav', 'essai/ambiance.wav']);
   });
 
+  it('lit les musiques de chaque instant et les sons remplacés, et ignore un rôle douteux', () => {
+    const theme = themeDe({
+      ...LIGNE,
+      fichiers: {
+        ...LIGNE.fichiers,
+        'fond-list2': 'essai/fond-list2.mp3',
+        'fond-classement': 'essai/fond-classement.mp3',
+        'son-reussite': 'essai/son-reussite.mp3',
+        'son-fin-de-temps': 'essai/fin.mp3',
+        'jingle-cinemime': 'essai/jingle-cinemime.mp3',
+        // Inconnus, ou pas des sons qu'un thème remplace : ignorés.
+        'fond-cuisine': 'essai/x.mp3',
+        'son-finale': 'essai/reel.mp3',
+        'jingle-belote': 'essai/x.mp3',
+        'fond-mime2': '../ailleurs.mp3',
+      },
+    })!;
+    expect(theme).not.toBeNull();
+    expect(theme.fichiers.fonds).toEqual({
+      list2: 'essai/fond-list2.mp3',
+      classement: 'essai/fond-classement.mp3',
+    });
+    expect(theme.fichiers.remplacements).toEqual({
+      reussite: 'essai/son-reussite.mp3',
+      'fin-de-temps': 'essai/fin.mp3',
+      'jingle-cinemime': 'essai/jingle-cinemime.mp3',
+    });
+    // Téléchargés pour l'écran projeté, avec la musique d'arrivée.
+    expect(sonsDuTheme(theme)).toEqual([
+      'essai/musique.wav',
+      'essai/fond-list2.mp3',
+      'essai/fond-classement.mp3',
+      'essai/son-reussite.mp3',
+      'essai/fin.mp3',
+      'essai/jingle-cinemime.mp3',
+    ]);
+    // Sans eux, le thème n'en a pas.
+    expect(themeDe(LIGNE)?.fichiers.fonds).toBeUndefined();
+  });
+
   it('laisse le reel s’éteindre : la musique part dans ses 250 dernières ms, sans le couper', () => {
     const octets = readFileSync(new URL('../public/sons/finale.wav', import.meta.url));
     const dureeMs = ((octets.length - 44) / 2 / octets.readUInt32LE(24)) * 1000;

@@ -1,24 +1,27 @@
 'use client';
 
-import { createContext, useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { musiquesDe } from '@/lib/musiques';
 import {
+  cleDuFond,
   deroule,
   extraitA,
   fondA,
+  fondDuMoment,
   fondDuTheme,
   FONDU_KARAOKE_MS,
   instantDe,
-  musiqueA,
   reglageDe,
   sonsPour,
   type Instant,
+  type InstantMusical,
   type Montee,
   type Son,
 } from '@/lib/sons';
 import { titresBlind } from '@/lib/pilotage';
 import { mancheCourante, type EtatSalle } from '@/lib/salle';
 import { supabaseNavigateur } from '@/lib/supabase-navigateur';
+import type { SonsDuTheme } from '../faire-part/useThemeSoiree';
 import { creerLecteur, type Lecteur } from './lecteur';
 
 /** Une URL signée de musique ne sert qu'au téléchargement d'avance : une heure suffit. */
@@ -61,7 +64,7 @@ export function useSons(
    * (son ambiance attend alors la fin de la musique d'arrivée).
    */
   theme: {
-    sons: { musique: string | null; ambiance: string | null } | null;
+    sons: SonsDuTheme | null;
     entreeEnCours: boolean;
     /** Le bonus de la soirée (2026-11-28) : une musique de la bibliothèque, ou `null`. */
     bonus?: string | null;
@@ -131,7 +134,11 @@ export function useSons(
     if (avant) {
       const sansMouvement = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       for (const son of sonsPour(avant, apres))
-        for (const pas of deroule(son, sansMouvement)) lecteur.jouer(pas.son, pas.apresMs);
+        for (const pas of deroule(son, sansMouvement)) {
+          // Le jingle de la présentation : celui du jeu, si la soirée à thème en a un.
+          if (pas.son === 'jingle') lecteur.jouerJingle(jeu, pas.apresMs);
+          else lecteur.jouer(pas.son, pas.apresMs);
+        }
     }
   }, [
     lecteur,
@@ -147,13 +154,28 @@ export function useSons(
     bruitageMs,
   ]);
 
-  // Les musiques du thème, décodées d'avance dès que le son est activé.
+  // Les musiques du thème, décodées d'avance dès que le son est activé, avec les sons qui
+  // remplacent ceux de Team Up! (2026-11-28) ; chacun dès qu'il est téléchargé.
   const musiqueTheme = theme.sons?.musique ?? null;
   const ambianceTheme = theme.sons?.ambiance ?? null;
+  const remplacementsTheme = JSON.stringify(theme.sons?.remplacements ?? {});
   useEffect(() => {
-    if (lecteur && (musiqueTheme || ambianceTheme))
-      void lecteur.chargerTheme({ musique: musiqueTheme, ambiance: ambianceTheme });
-  }, [lecteur, musiqueTheme, ambianceTheme]);
+    const remplacements = JSON.parse(remplacementsTheme) as Record<string, string>;
+    if (lecteur && (musiqueTheme || ambianceTheme || Object.keys(remplacements).length))
+      void lecteur.chargerTheme({ musique: musiqueTheme, ambiance: ambianceTheme, remplacements });
+  }, [lecteur, musiqueTheme, ambianceTheme, remplacementsTheme]);
+  // Les fonds de chaque instant (2026-11-28), gardés en MP3 comme les musiques de la bibliothèque.
+  const fondsTheme = JSON.stringify(theme.sons?.fonds ?? {});
+  useEffect(() => {
+    if (!lecteur) return;
+    const fonds = JSON.parse(fondsTheme) as Partial<Record<InstantMusical, string>>;
+    for (const [instant, adresse] of Object.entries(fonds))
+      if (adresse) void lecteur.charger(cleDuFond(instant as InstantMusical), adresse);
+  }, [lecteur, fondsTheme]);
+  const fondsPrevus = useMemo(
+    () => new Set(Object.keys(JSON.parse(fondsTheme) as object) as InstantMusical[]),
+    [fondsTheme],
+  );
   // La musique d'arrivée accompagne l'accueil : elle s'arrête en fondu si la régie le quitte.
   useEffect(() => {
     if (scene !== 'accueil') lecteur?.arreterFairePart();
@@ -177,6 +199,11 @@ export function useSons(
       bruitageSon: null,
       bruitageMs: null,
     });
+    // Le fond d'explication du thème la remplace : il passe par la musique du moment.
+    if (fond === 'explication' && fondsPrevus.has('explication')) {
+      lecteur.fond(null);
+      return;
+    }
     if (fond !== 'explication' || depart === null || duree === null) {
       lecteur.fond(fondDuTheme(fond, { scene, ambianceTheme: !!ambianceTheme, entreeEnCours }));
       return;
@@ -199,6 +226,7 @@ export function useSons(
     decalageMs,
     ambianceTheme,
     entreeEnCours,
+    fondsPrevus,
   ]);
 
   // Les musiques du jeu présenté (2026-11-15) : lues dans la bibliothèque dès la présentation,
@@ -249,19 +277,24 @@ export function useSons(
     };
   }, [lecteur, cochees]);
 
-  // La musique du chrono : de son départ aux dix dernières secondes, puis le tic-tac seul.
-  // Le minuteur peut partir un peu tôt : chaque passage le réarme jusqu'à l'heure dite.
+  // La musique du moment : celle du chrono (de son départ aux dix dernières secondes, puis le
+  // tic-tac seul), ou le fond de l'instant que donne le thème (2026-11-28). Le minuteur peut
+  // partir un peu tôt : chaque passage le réarme jusqu'à l'heure dite.
   const [passage, relancer] = useState(0);
-  const musique = lecteur ? musiqueA(etat, Date.now() + decalageMs, actives) : null;
+  const musiqueJeux = etat.musique_jeux !== false;
+  const musique = lecteur
+    ? fondDuMoment(etat, Date.now() + decalageMs, actives, { fonds: fondsPrevus, musiqueJeux })
+    : null;
   const musiqueId = musique?.id ?? null;
+  const niveauMusique = musique?.niveau;
   const jusquA = musique?.jusquA ?? null;
   useEffect(() => {
-    lecteur?.musique(musiqueId);
+    lecteur?.musique(musiqueId, niveauMusique);
     if (!lecteur || jusquA === null) return;
     const reste = jusquA - (Date.now() + decalageMs);
     const fin = setTimeout(() => relancer((n) => n + 1), Math.max(0, reste) + MARGE_MINUTEUR_MS);
     return () => clearTimeout(fin);
-  }, [lecteur, musiqueId, jusquA, decalageMs, passage]);
+  }, [lecteur, musiqueId, niveauMusique, jusquA, decalageMs, passage]);
 
   // L'extrait du blind test : il part à l'écoute, à la seconde où il en est, et s'arrête net au
   // buzz (l'étape change) ou quand le chrono de l'extrait est écoulé. Le décalage d'horloge se

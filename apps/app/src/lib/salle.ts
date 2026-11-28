@@ -197,6 +197,8 @@ export interface EtatSalle {
   bruitage?: { son: string; a_ms: number } | null;
   /** L'habillage du plateau (halo, ronds en fond) ; actif sans la migration. */
   habillage?: boolean;
+  /** Les fonds musicaux pendant les jeux (2026-11-28) ; actifs sans la migration. */
+  musique_jeux?: boolean;
   /** Membres des équipes à l'écran ; absent sans la migration du 2026-10-17 (« tous »). */
   membres_mode?: 'tous' | 'carrousel';
   /**

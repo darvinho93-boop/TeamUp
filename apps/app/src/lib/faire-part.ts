@@ -5,6 +5,15 @@
  * clé de service (`scripts/theme-soiree.mjs`). Règles pures : forme de la ligne, fichiers à
  * télécharger, minutage de l'entrée.
  */
+import { BETA_DUELS, SOCLE_GAMES, type GameCode } from '@teamup/game';
+import {
+  estSonRemplacable,
+  INSTANTS_MUSICAUX,
+  type InstantMusical,
+  type SonRemplacable,
+} from './sons';
+
+const CODES_DE_JEU: readonly GameCode[] = [...SOCLE_GAMES, ...BETA_DUELS];
 
 /** Les fichiers d'un thème faire-part, par rôle : des chemins du bucket « themes ». */
 export interface FichiersFairePart {
@@ -22,6 +31,16 @@ export interface FichiersFairePart {
   musique: string;
   /** L'ambiance de la soirée, en boucle (WAV ou MP3) ; sans elle, l'ambiance Team Up! reste. */
   ambiance?: string;
+  /**
+   * Les fonds de la soirée, par instant (2026-11-28), en MP3 : `fond-<instant>` dans ses fichiers
+   * (`fond-list2`, `fond-classement`…). Sans fond, l'instant garde le son de Team Up!.
+   */
+  fonds?: Partial<Record<InstantMusical, string>>;
+  /**
+   * Ses sons à la place de ceux de Team Up! (2026-11-28) : `son-<son>` (`son-reussite`,
+   * `son-jingle`…) et `jingle-<jeu>`, le jingle de la présentation d'un jeu.
+   */
+  remplacements?: Partial<Record<SonRemplacable | `jingle-${GameCode}`, string>>;
 }
 
 export interface ReglagesFairePart {
@@ -99,6 +118,20 @@ export function themeDe(ligne: unknown): ThemeFairePart | null {
     (n): n is number => typeof n === 'number' && n >= 0 && n < orchestreMs,
   );
   const merci = typeof r['merci'] === 'string' && r['merci'].trim() ? r['merci'].trim() : undefined;
+  // Les musiques de chaque instant et les sons remplacés : un rôle inconnu ou mal formé est
+  // ignoré, le reste du thème tient.
+  const fonds: NonNullable<FichiersFairePart['fonds']> = {};
+  const remplacements: NonNullable<FichiersFairePart['remplacements']> = {};
+  for (const [role, chemin] of Object.entries(f)) {
+    if (!estChemin(chemin)) continue;
+    const [genre, ...reste] = role.split('-');
+    const nom = reste.join('-');
+    if (genre === 'fond' && (INSTANTS_MUSICAUX as readonly string[]).includes(nom))
+      fonds[nom as InstantMusical] = chemin;
+    else if (genre === 'son' && estSonRemplacable(nom)) remplacements[nom] = chemin;
+    else if (genre === 'jingle' && (CODES_DE_JEU as readonly string[]).includes(nom))
+      remplacements[`jingle-${nom as GameCode}`] = chemin;
+  }
   // Un bonus mal formé est ignoré : le reste du thème tient.
   const bonus = r['bonus'] as Record<string, unknown> | undefined;
   const musiqueBonus =
@@ -115,6 +148,8 @@ export function themeDe(ligne: unknown): ThemeFairePart | null {
       grain: f['grain'] as string,
       musique: f['musique'] as string,
       ...(f['ambiance'] ? { ambiance: f['ambiance'] } : {}),
+      ...(Object.keys(fonds).length ? { fonds } : {}),
+      ...(Object.keys(remplacements).length ? { remplacements } : {}),
     },
     reglages: {
       date,
@@ -135,8 +170,13 @@ export function imagesDuTheme(theme: ThemeFairePart): string[] {
 
 /** Les sons du thème, pour l'écran projeté seulement (l'aperçu de la régie reste muet). */
 export function sonsDuTheme(theme: ThemeFairePart): string[] {
-  const { musique, ambiance } = theme.fichiers;
-  return ambiance ? [musique, ambiance] : [musique];
+  const { musique, ambiance, fonds = {}, remplacements = {} } = theme.fichiers;
+  return [
+    musique,
+    ...(ambiance ? [ambiance] : []),
+    ...Object.values(fonds),
+    ...Object.values(remplacements),
+  ];
 }
 
 /**

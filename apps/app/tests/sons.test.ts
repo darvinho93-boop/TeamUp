@@ -19,7 +19,14 @@ import {
   sonDuChrono,
   sonsDeLaFinale,
   sonsPour,
+  cleDuFond,
+  fondDuMoment,
+  instantMusical,
+  INSTANTS_MUSICAUX,
+  NIVEAU_FOND_SOUS_LES_VOIX,
+  NIVEAU_MUSIQUE,
   type Instant,
+  type InstantMusical,
 } from '../src/lib/sons';
 import { FINALE } from '../src/lib/ouverture';
 import type { EtatSalle, MancheSalle } from '../src/lib/salle';
@@ -436,6 +443,135 @@ describe('la musique sous les chronos (2026-11-15)', () => {
     // « a » désactivée : la rotation se fait sur ce qui reste.
     expect(musiqueA(salle('qcm2', 'question', 'p1'), T0, new Set(['b']))?.id).toBe('b');
     expect(musiqueA(salle('qcm2', 'question', 'p1'), T0, new Set())).toBeNull();
+  });
+});
+
+describe('le fond de chaque instant (2026-11-28)', () => {
+  const T0 = 1_000_000;
+  const manche = (jeu: MancheSalle['jeu'], musiques: unknown = []): MancheSalle => ({
+    id: 'm1',
+    jeu,
+    ordre: 1,
+    statut: 'en_cours',
+    options: { musiques },
+    passages: [
+      {
+        id: 'p1',
+        ordre: 1,
+        statut: 'en_cours',
+        equipe_id: null,
+        points: null,
+        resultat: {},
+        contenu_id: null,
+        public: {},
+        secret: null,
+      },
+    ],
+  });
+  const salle = (
+    scene: EtatSalle['pilotage']['scene'],
+    etape: string | null,
+    jeu: MancheSalle['jeu'] = 'list2',
+    { duree = 60, musiques }: { duree?: number | null; musiques?: unknown } = {},
+  ): Pick<EtatSalle, 'pilotage' | 'programme'> => ({
+    pilotage: {
+      scene,
+      manche_id: 'm1',
+      passage_id: 'p1',
+      etape,
+      indices: 0,
+      chrono_depart_ms: duree === null ? null : T0,
+      chrono_duree_s: duree,
+      version: 'v1',
+    },
+    programme: [manche(jeu, musiques)],
+  });
+  const tous = new Set(INSTANTS_MUSICAUX);
+  const avec = (fonds: ReadonlySet<InstantMusical> = tous, musiqueJeux = true) => ({
+    fonds,
+    musiqueJeux,
+  });
+
+  it('nomme l’instant : hors jeu, puis le jeu à son étape de jeu, jamais un verdict', () => {
+    expect(instantMusical(salle('programme', null))).toBe('programme');
+    expect(instantMusical(salle('scores', null))).toBe('classement');
+    expect(instantMusical(salle('connaissance', null))).toBe('connaissance');
+    expect(instantMusical(salle('intro', 'explication'))).toBe('explication');
+    expect(instantMusical(salle('intro', 'explication-telephones'))).toBe('explication');
+    expect(instantMusical(salle('intro', null))).toBeNull();
+    expect(instantMusical(salle('jeu', 'lance', 'list2'))).toBe('list2');
+    expect(instantMusical(salle('jeu', 'trouve', 'list2'))).toBeNull();
+    expect(instantMusical(salle('jeu', 'chrono', 'enchere2'))).toBe('enchere2');
+    expect(instantMusical(salle('jeu', 'lance', 'cinemime'))).toBe('cinemime');
+    // La scène muette du Ciné-mime se regarde en silence.
+    expect(instantMusical(salle('jeu', 'extrait', 'cinemime'))).toBeNull();
+    expect(instantMusical(salle('jeu', 'jeu', 'cup'))).toBe('cup');
+    expect(instantMusical(salle('jeu', 'appel', 'cup'))).toBeNull();
+    // Le Blind test n'a pas de fond : l'extrait, c'est le jeu.
+    expect(instantMusical(salle('jeu', 'ecoute', 'blind'))).toBeNull();
+    // Une question du quiz affichée, chrono pas lancé : rien.
+    expect(instantMusical(salle('jeu', 'question', 'qcm2', { duree: null }))).toBeNull();
+    for (const scene of ['ouverture', 'accueil', 'podium', 'cloture'] as const)
+      expect(instantMusical(salle(scene, null))).toBeNull();
+  });
+
+  it('joue le fond du thème, très bas sous les voix, au niveau de l’ambiance hors jeu', () => {
+    expect(fondDuMoment(salle('jeu', 'lance', 'list2'), T0, new Set(), avec())).toEqual({
+      id: cleDuFond('list2'),
+      niveau: NIVEAU_FOND_SOUS_LES_VOIX,
+      // Points communs : son chrono s'arrête entre les paliers, le fond reste dessous.
+      jusquA: null,
+    });
+    expect(fondDuMoment(salle('jeu', 'jeu', 'cup'), T0, new Set(), avec())?.niveau).toBe(
+      NIVEAU_MUSIQUE,
+    );
+    expect(fondDuMoment(salle('programme', null), T0, new Set(), avec())?.niveau).toBe(
+      NIVEAUX.ambiance,
+    );
+  });
+
+  it('s’efface avant les dix dernières secondes d’un chrono de jeu, comme la musique sous chrono', () => {
+    const chaine = salle('jeu', 'lance', 'cinemime', { duree: 150 });
+    const jusquA = T0 + 139_000 - FONDU_MUSIQUE_MS;
+    expect(fondDuMoment(chaine, T0 + 1000, new Set(), avec())?.jusquA).toBe(jusquA);
+    expect(fondDuMoment(chaine, jusquA, new Set(), avec())).toBeNull();
+  });
+
+  it('finit l’explication avec son script', () => {
+    const explication = salle('intro', 'explication', 'list2', { duree: 40 });
+    expect(fondDuMoment(explication, T0, new Set(), avec())).toEqual({
+      id: cleDuFond('explication'),
+      niveau: NIVEAUX.explication,
+      jusquA: T0 + 40_000,
+    });
+    expect(fondDuMoment(explication, T0 + 40_000, new Set(), avec())).toBeNull();
+  });
+
+  it('laisse passer devant les musiques cochées à la préparation', () => {
+    const surenchere = salle('jeu', 'chrono', 'enchere2', { musiques: ['a'] });
+    expect(fondDuMoment(surenchere, T0, new Set(['a']), avec())).toMatchObject({
+      id: 'a',
+      niveau: NIVEAU_MUSIQUE,
+    });
+    // Décochée ou désactivée : le fond du thème reprend.
+    expect(fondDuMoment(surenchere, T0, new Set(), avec())?.id).toBe(cleDuFond('enchere2'));
+  });
+
+  it('sans fichier du thème pour l’instant, rien : le son de Team Up! reste', () => {
+    expect(fondDuMoment(salle('jeu', 'lance', 'list2'), T0, new Set(), avec(new Set()))).toBeNull();
+    expect(
+      fondDuMoment(salle('intro', 'explication'), T0, new Set(), avec(new Set(['programme']))),
+    ).toBeNull();
+  });
+
+  it('se tait pendant les jeux quand la régie coupe leur musique, jamais hors jeu ni les cochées', () => {
+    const coupe = avec(tous, false);
+    expect(fondDuMoment(salle('jeu', 'lance', 'list2'), T0, new Set(), coupe)).toBeNull();
+    expect(fondDuMoment(salle('scores', null), T0, new Set(), coupe)?.id).toBe(
+      cleDuFond('classement'),
+    );
+    const cochee = salle('jeu', 'chrono', 'enchere2', { musiques: ['a'] });
+    expect(fondDuMoment(cochee, T0, new Set(['a']), coupe)?.id).toBe('a');
   });
 });
 

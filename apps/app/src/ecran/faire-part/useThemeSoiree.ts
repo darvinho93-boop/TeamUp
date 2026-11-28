@@ -2,6 +2,7 @@
 
 import { createContext, useEffect, useMemo, useState } from 'react';
 import { imagesDuTheme, sonsDuTheme, themeDe, type ThemeFairePart } from '@/lib/faire-part';
+import type { InstantMusical } from '@/lib/sons';
 import { supabaseNavigateur } from '@/lib/supabase-navigateur';
 import { useFichiersLocaux } from '../useFichiersLocaux';
 import { illustrationDe } from './illustration';
@@ -14,7 +15,17 @@ export interface ThemeCharge {
   /** L'illustration nettoyée, prête à se dessiner (`illustrationDe`). */
   illustration: string;
   /** Les musiques du thème, une fois téléchargées ; `null` dans l'aperçu de la régie, muet. */
-  sons: { musique: string | null; ambiance: string | null } | null;
+  sons: SonsDuTheme | null;
+}
+
+/** Les adresses locales des sons d'un thème : chacun dès qu'il est téléchargé. */
+export interface SonsDuTheme {
+  musique: string | null;
+  ambiance: string | null;
+  /** Les fonds de chaque instant (2026-11-28). */
+  fonds: Partial<Record<InstantMusical, string>>;
+  /** Les sons qui remplacent ceux de Team Up!, par nom (`reussite`, `jingle-list2`…). */
+  remplacements: Record<string, string>;
 }
 
 /** Le thème de la soirée, pour les scènes qui s'en habillent ; `null` sans thème. */
@@ -76,6 +87,24 @@ export function useThemeSoiree(
   const musique = theme && sons ? (fichiers.get(theme.fichiers.musique) ?? null) : null;
   const ambianceChemin = theme?.fichiers.ambiance;
   const ambiance = ambianceChemin && sons ? (fichiers.get(ambianceChemin) ?? null) : null;
+  // Les musiques de chaque instant et les sons remplacés arrivent après les images : le thème
+  // habille l'écran sans les attendre, chacune joue dès qu'elle est là.
+  const sonsCharges = useMemo<SonsDuTheme | null>(() => {
+    if (!theme || !sons) return null;
+    const local = <K extends string>(roles: Partial<Record<K, string>> = {}) =>
+      Object.fromEntries(
+        Object.entries<string | undefined>(roles).flatMap(([role, chemin]) => {
+          const adresse = chemin ? fichiers.get(chemin) : undefined;
+          return adresse ? [[role, adresse]] : [];
+        }),
+      ) as Partial<Record<K, string>>;
+    return {
+      musique,
+      ambiance,
+      fonds: local(theme.fichiers.fonds),
+      remplacements: local(theme.fichiers.remplacements),
+    };
+  }, [theme, sons, fichiers, musique, ambiance]);
   return useMemo(
     () =>
       pret && theme && illustration
@@ -83,9 +112,9 @@ export function useThemeSoiree(
             theme,
             url: (chemin: string) => fichiers.get(chemin) ?? '',
             illustration,
-            sons: sons ? { musique, ambiance } : null,
+            sons: sonsCharges,
           }
         : null,
-    [pret, theme, illustration, fichiers, sons, musique, ambiance],
+    [pret, theme, illustration, fichiers, sonsCharges],
   );
 }
