@@ -2250,6 +2250,14 @@ plume** dans son ouverture et **son morceau de clôture**. Les autres soirées g
   thème (`docs/soiree-sur-pc.md`).
 - **Wi-Fi de la salle** : `soiree:pc` pose `NEXT_PUBLIC_WIFI_SALLE` sur le réseau du routeur
   seulement ; l'accueil demande alors de le rejoindre avant de scanner, à la place du prénom.
+- **Gobelet sans chrono** (écart assumé à la spec v3, 45 s par duel) : l'animateur mène, au tournoi
+  comme en duel. « Lancer le jeu » démarre la musique (`fond-cup`), qui dure toute l'étape ;
+  « Arrêter le jeu » la coupe ; il se relance tant qu'il manque un résultat. Le `top` suit l'étape.
+  `chronoDuelS('cup')` vaut `null` ; les 45 s du catalogue ne servent qu'à la durée prévue.
+- **Jamais une valeur discrète (`visibility`) posée seulement dans le `to` d'une animation** :
+  Chrome peut finir à 0,9999999999994458 selon le délai, et elle ne bascule qu'à 1. Le logo de la
+  passe finale restait ainsi figé à côté de celui qui vole. Écrire `from, to`. Pour le reproduire,
+  `animation.finish()` : un `currentTime` placé après la fin ne montre rien.
 - **Relecture avant les points** : si l'état ne se relit pas (Surenchère, Portrait mystère, fin du
   quiz), la régie n'écrit aucun point et le dit.
 - **E2e sur le PC des soirées** (2 cœurs) : `E2E_CHROME=1 pnpm exec playwright test <fichier>

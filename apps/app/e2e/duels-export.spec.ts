@@ -130,7 +130,9 @@ test('un duel donne +50 au vainqueur ; l’export porte les scores et les photos
   await expect(regie.locator('.tu-regie-timer')).toHaveCount(0);
   // La séquence du gobelet : sur la régie, jamais à l'écran.
   await expect(regie.getByTestId('sequence')).toContainText('GOBELET');
-  await expect(ecran.getByText('GOBELET')).toHaveCount(0);
+  // En majuscules : la consigne dit « gobelet », c'est la règle, pas la séquence.
+  await expect(ecran.getByText(/GOBELET/)).toHaveCount(0);
+  await expect(ecran.getByTestId('sequence')).toHaveCount(0);
 
   // La touche nomme le gagnant, l'équipe qui marque et le gain (2026-11-27).
   await expect(regie.getByTestId('duel-question')).toHaveText('Qui a gagné le duel ?');
