@@ -1338,6 +1338,12 @@
   );
 }
 
+/* Personne n'a trouvé (2026-11-29) : sans équipe, la ligne se remplit de leur or, comme le bonus. */
+.tu-stage[data-theme-scenes='faire-part'] .tu-karaoke--sans-gagnant {
+  --tu-team-color: var(--tu-fp-or-vrai);
+  --tu-team-on: var(--tu-fp-sapin);
+}
+
 /* Le cachet de cire d'une équipe (`CachetCire`) : la cire à sa couleur, éclairée en haut à gauche,
    un anneau frappé, le numéro en Cormorant. */
 .tu-cachet {

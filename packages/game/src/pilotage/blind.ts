@@ -5,6 +5,7 @@
  *                      ▲                │
  *                      └──relancer── pause ◀──mauvaise
  *   ecoute, pause ──reveler──▶ revele
+ *   ecoute (extrait fini), pause, revele (personne n'a trouvé) ──chanter──▶ karaoke
  *
  * `ecoute` : la musique joue sur l'écran commun, le chrono de la salle montre ce qui reste de
  * l'extrait ; tant qu'il court, le capitaine d'une équipe qui a encore la main peut buzzer (côté
@@ -13,7 +14,8 @@
  * la régie juge. Une mauvaise réponse bloque l'équipe sur ce titre, et la musique ne reprend que
  * quand la régie la relance, là où elle s'était arrêtée. `karaoke` (2026-11-23) : la bonne réponse
  * donne ses points et la chanson repart là où le buzz l'a coupée, paroles à l'écran, jusqu'à ce que
- * la régie la coupe en fondu. Personne n'a trouvé : pas de karaoké.
+ * la régie la coupe en fondu. Personne n'a trouvé (2026-11-29) : la régie choisit, révéler le titre
+ * ou le faire chanter, sans aucun point.
  */
 
 import type { Chrono } from './transition';
@@ -45,6 +47,7 @@ export type ActionBlind =
   | { type: 'mauvaise' }
   | { type: 'relancer' }
   | { type: 'reveler' }
+  | { type: 'chanter' }
   | { type: 'couper' };
 
 /** Ce qu'un titre garde de son déroulé (le résultat du passage). */
@@ -107,19 +110,20 @@ export function actionsBlind(etat: EtatBlind): ActionBlind['type'][] {
       return ['lancer'];
     case 'ecoute': {
       const ouvert = ecouteA(etat) < etat.extraitS * 1000;
-      return ouvert ? ['buzz', 'reveler'] : ['reveler'];
+      return ouvert ? ['buzz', 'reveler'] : ['reveler', 'chanter'];
     }
     case 'buzz':
       return ['bonne', 'mauvaise'];
     case 'pause': {
       const reste = resteExtraitMs(etat.extraitS, etat.resultat.ecouteMs) > 0;
       const quelquUn = etat.equipes.some((e) => peutBuzzer(etat, e));
-      return reste && quelquUn ? ['relancer', 'reveler'] : ['reveler'];
+      return reste && quelquUn ? ['relancer', 'reveler', 'chanter'] : ['reveler', 'chanter'];
     }
     case 'karaoke':
       return ['couper'];
     case 'revele':
-      return [];
+      // Un titre trouvé a déjà eu son karaoké.
+      return etat.resultat.trouvePar === null ? ['chanter'] : [];
   }
 }
 
@@ -177,6 +181,13 @@ export function appliquerBlind(etat: EtatBlind, action: ActionBlind): Transition
       return {
         etape: 'revele',
         chrono: 'arreter',
+        resultat: { ...r, ecouteMs: ecouteA(etat), buzz: null, trouvePar: null },
+      };
+    case 'chanter':
+      // Personne n'a trouvé : la chanson repart là où l'écoute s'est arrêtée, sans aucun point.
+      return {
+        etape: 'karaoke',
+        chrono: { demarrer: KARAOKE_MAX_S },
         resultat: { ...r, ecouteMs: ecouteA(etat), buzz: null, trouvePar: null },
       };
   }

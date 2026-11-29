@@ -36,6 +36,7 @@ import {
   chronoCinemime,
   chronoSurenchere,
   extraitBlind,
+  placeDuTitre,
   titresBlind,
   jeuParEquipe,
   mancheATerminer,
@@ -1396,12 +1397,26 @@ function PanneauBlind({ etat, manche, decalageMs, agir }: PanneauProps) {
   const musique = titre?.musique ? musiques.get(titre.musique) : undefined;
   const nom = (numero: number | null) => etat.equipes.find((e) => e.numero === numero)?.nom ?? '—';
   const suivant = passageSuivant(manche);
+  const place = placeDuTitre(manche, passage);
+  // Le titre bonus (2026-11-29) se propose après les autres : on peut toujours finir sans lui.
+  const bonusSuit = suivant !== null && placeDuTitre(manche, suivant).bonus;
+  const sansBonus = (
+    <BoutonConfirme
+      variant="ghost"
+      className="tu-regie-keys__wide"
+      confirmation={t('confirmer', { action: tb('sansBonusAction') })}
+      onConfirm={() => agir({ type: 'terminer' })}
+      data-testid="blind-sans-bonus"
+    >
+      {tb('sansBonus')}
+    </BoutonConfirme>
+  );
   const bloquees = resultat.bloquees.map((n) => nom(n));
 
   return (
     <section className="tu-regie__section" aria-label={tb('titre')} data-testid="panneau-blind">
       <p className="tu-regie__muted">
-        {tb('numero', { n: passage.ordre, total: manche.passages.length })}
+        {place.bonus ? tb('titreBonus') : tb('numero', { n: place.n, total: place.total })}
       </p>
       <div className="tu-regie-secret">
         <p className="tu-regie__muted">{tb('reponse')}</p>
@@ -1460,6 +1475,7 @@ function PanneauBlind({ etat, manche, decalageMs, agir }: PanneauProps) {
             {tb('lancer')}
           </Button>
         )}
+        {etape === 'pret' && place.bonus && sansBonus}
         {etape === 'buzz' && (
           <>
             <Button
@@ -1503,16 +1519,30 @@ function PanneauBlind({ etat, manche, decalageMs, agir }: PanneauProps) {
             {tb('reveler')}
           </Button>
         )}
+        {/* Personne n'a trouvé (2026-11-29) : la salle peut chanter quand même, sans aucun point. */}
+        {permises.includes('chanter') && (
+          <Button
+            variant="ghost"
+            className="tu-regie-keys__wide"
+            onClick={() => agir({ type: 'blind', action: { type: 'chanter' } })}
+            data-testid="blind-chanter"
+          >
+            {etape === 'revele' ? tb('chanter') : tb('revelerEtChanter')}
+          </Button>
+        )}
         {etape === 'revele' &&
           (suivant ? (
-            <Button
-              variant="accent"
-              size="lg"
-              className="tu-regie-keys__wide"
-              onClick={() => agir({ type: 'suivant' })}
-            >
-              {tb('suivant')}
-            </Button>
+            <>
+              <Button
+                variant="accent"
+                size="lg"
+                className="tu-regie-keys__wide"
+                onClick={() => agir({ type: 'suivant' })}
+              >
+                {bonusSuit ? tb('jouerBonus') : tb('suivant')}
+              </Button>
+              {bonusSuit && sansBonus}
+            </>
           ) : (
             <Button
               variant="accent"

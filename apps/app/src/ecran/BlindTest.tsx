@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { cx, teamModifier } from '@teamup/ui/react';
 import { POINTS_BLIND, resultatBlindDe, type EtapeBlind } from '@teamup/game';
 import type { LigneParoles } from '@/lib/paroles';
-import { extraitBlind, titresBlind } from '@/lib/pilotage';
+import { extraitBlind, placeDuTitre, titresBlind } from '@/lib/pilotage';
 import { passageCourant, type EtatSalle, type MancheSalle } from '@/lib/salle';
 import { Celebration, useArrivee } from './Celebration';
 import { Chrono } from './Chrono';
@@ -23,7 +23,8 @@ const AUCUNE_PAROLE: readonly LigneParoles[] = [];
 /**
  * Le blind test à l'écran commun (2026-11-15). Écoute : un égaliseur, le temps d'extrait qui
  * reste, les équipes qui n'ont plus la main estompées. Buzz : l'équipe en grand, à sa couleur,
- * avec ses 7 s. Bonne réponse : le karaoké (2026-11-23), jusqu'à la coupure de la régie. Révélé :
+ * avec ses 7 s. Bonne réponse, ou titre que personne n'a trouvé et que la régie fait chanter
+ * (2026-11-29) : le karaoké (2026-11-23), jusqu'à la coupure de la régie. Révélé :
  * titre et artiste, l'équipe qui a trouvé, la fête. La musique, elle, part du lecteur de l'écran
  * (`useSons`), jamais de cette scène.
  */
@@ -63,10 +64,11 @@ export function BlindTest({
   const titre = titres[passage.ordre - 1];
   const musique = titre?.musique ? musiques.get(titre.musique) : undefined;
   const enJeu = etat.equipes.filter((e) => e.joueurs > 0);
+  const place = placeDuTitre(manche, passage);
   const numero = (
     <p className="tu-stage__m tu-stage-blind__numero">
       {theme && `${tJeux('blind')} · `}
-      {t('titre', { n: passage.ordre, total: manche.passages.length })}
+      {place.bonus ? t('titreBonus') : t('titre', { n: place.n, total: place.total })}
     </p>
   );
 
@@ -132,6 +134,7 @@ export function BlindTest({
         artiste={musique?.artiste ?? null}
         equipe={equipe(resultat.trouvePar)}
         points={points}
+        sansGagnant={resultat.trouvePar === null}
         fete={fete}
         paroles={(titre?.musique && paroles.get(titre.musique)) || AUCUNE_PAROLE}
         debutS={titre?.debutS ?? 0}

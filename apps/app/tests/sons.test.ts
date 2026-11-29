@@ -634,6 +634,9 @@ describe('l’extrait du blind test (2026-11-15)', () => {
     expect(sonsPour({ ...jeu, etape: 'pause' }, { ...jeu, etape: 'revele' })).toEqual([
       'revelation',
     ]);
+    // Le karaoké qu'on lance alors (2026-11-29) révèle le titre ; déjà révélé, il part seul.
+    expect(sonsPour({ ...jeu, etape: 'pause' }, karaoke)).toEqual(['revelation']);
+    expect(sonsPour({ ...jeu, etape: 'revele' }, karaoke)).toEqual([]);
   });
 
   it('au karaoké, repart du buzz et continue au-delà de l’extrait', () => {

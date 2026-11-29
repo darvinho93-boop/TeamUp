@@ -48,6 +48,7 @@ export function Karaoke({
   artiste,
   equipe,
   points,
+  sansGagnant = false,
   fete,
   paroles,
   debutS,
@@ -59,6 +60,8 @@ export function Karaoke({
   artiste: string | null;
   equipe: { numero: number; nom: string } | undefined;
   points: number;
+  /** Blind test : personne n'a trouvé ce titre (2026-11-29), la salle le chante quand même. */
+  sansGagnant?: boolean;
   fete: boolean;
   paroles: readonly LigneParoles[];
   debutS: number;
@@ -112,6 +115,7 @@ export function Karaoke({
       className={cx(
         'tu-stage__body tu-stage-verdict tu-karaoke',
         equipe && teamModifier(equipe.numero),
+        sansGagnant && 'tu-karaoke--sans-gagnant',
       )}
       data-scene="blind"
       data-etape="karaoke"
@@ -124,6 +128,11 @@ export function Karaoke({
         {equipe && (
           <p className="tu-karaoke__equipe" data-testid="blind-verdict">
             {equipe.nom} · {tEcran('points', { points })}
+          </p>
+        )}
+        {sansGagnant && (
+          <p className="tu-karaoke__equipe" data-testid="blind-verdict">
+            {t('personne')}
           </p>
         )}
       </header>

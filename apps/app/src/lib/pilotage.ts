@@ -386,6 +386,23 @@ export function titresBlind(
   });
 }
 
+/**
+ * La place d'un titre du blind test. Le titre bonus (2026-11-29) est le dernier, quand la
+ * préparation le dit (`options.bonus`) : il se joue comme les autres, qui se comptent sans lui.
+ */
+export function placeDuTitre(
+  manche: Pick<MancheSalle, 'options' | 'passages'>,
+  passage: Pick<PassageSalle, 'ordre'>,
+): { bonus: boolean; n: number; total: number } {
+  const aUnBonus = manche.options['bonus'] === true && manche.passages.length > 1;
+  const dernier = Math.max(...manche.passages.map((p) => p.ordre));
+  return {
+    bonus: aUnBonus && passage.ordre === dernier,
+    n: passage.ordre,
+    total: manche.passages.length - (aUnBonus ? 1 : 0),
+  };
+}
+
 /** Les mots non rayés de chaque équipe sur ce thème, par numéro (Surenchère en mode téléphones). */
 export function comptesDesMots(passage: PassageSalle): Record<number, number> {
   const comptes: Record<number, number> = {};

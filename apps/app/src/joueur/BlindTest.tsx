@@ -80,7 +80,9 @@ export function BlindTest({
     <div className="tu-quiz" data-testid="blind-joueur" data-etape={b.etape ?? ''}>
       {b.titre !== null && (
         <div className="tu-quiz__tete">
-          <span className="tu-quiz__numero">{t('titre', { n: b.titre, total: b.titres })}</span>
+          <span className="tu-quiz__numero">
+            {b.bonus ? t('titreBonus') : t('titre', { n: b.titre, total: b.titres })}
+          </span>
         </div>
       )}
       {capitaine && (b.etape === 'ecoute' || b.etape === 'pause') && !b.bloquee && (

@@ -3,6 +3,7 @@ import { KARAOKE_MAX_S } from '@teamup/game';
 import {
   calculerEtape,
   mancheATerminer,
+  placeDuTitre,
   quizEnSuspens,
   scriptEnCours,
   survivantsComptes,
@@ -1238,6 +1239,64 @@ describe('le blind test, touche par touche', () => {
       pilotage: { passage_id: 'b2', etape: 'pret', chrono: 'arreter' },
       passage: { id: 'b2', statut: 'en_cours' },
     });
+  });
+
+  it('personne n’a trouvé : le karaoké se lance sans donner un seul point (2026-11-29)', () => {
+    const chanter = { type: 'blind', action: { type: 'chanter' } } as const;
+    const attendu = {
+      pilotage: { etape: 'karaoke', chrono: 'demarrer', chrono_duree_s: KARAOKE_MAX_S },
+      passage: { id: 'b1', statut: 'termine', points: 0, resultat: { trouve_par: null } },
+      scores: [],
+    };
+    expect(etape(enJeu('pause', { ecoute_ms: 5000, bloquees: [2] }), chanter)).toMatchObject({
+      ...attendu,
+      passage: { ...attendu.passage, resultat: { ecoute_ms: 5000, trouve_par: null } },
+    });
+    // Extrait fini, l'animateur attend encore : la chanson reprend à la fin de l'extrait.
+    expect(etape(enJeu('ecoute'), chanter, 47_000)).toMatchObject({
+      ...attendu,
+      passage: { ...attendu.passage, resultat: { ecoute_ms: 30_000 } },
+    });
+    expect(etape(enJeu('revele', { ecoute_ms: 5000 }), chanter)).toMatchObject(attendu);
+    // Trouvé, il a déjà eu son karaoké ; pendant l'écoute ou une réponse, on ne chante pas.
+    expect(etape(enJeu('revele', { trouve_par: 2 }), chanter)).toBeNull();
+    expect(etape(enJeu('ecoute'), chanter, 5000)).toBeNull();
+    expect(etape(enJeu('buzz', { buzz: 2 }), chanter)).toBeNull();
+  });
+
+  it('le titre bonus est le dernier : les autres se comptent sans lui (2026-11-29)', () => {
+    const avecBonus = { ...blind(), options: { ...blind().options, bonus: true } };
+    const [premier, dernier] = avecBonus.passages as [PassageSalle, PassageSalle];
+    expect(placeDuTitre(avecBonus, premier)).toEqual({ bonus: false, n: 1, total: 1 });
+    expect(placeDuTitre(avecBonus, dernier)).toEqual({ bonus: true, n: 2, total: 1 });
+    // Sans le réglage, ou seul de son jeu, un titre reste un titre.
+    expect(placeDuTitre(blind(), dernier)).toEqual({ bonus: false, n: 2, total: 2 });
+    const seul = { ...avecBonus, passages: [premier] };
+    expect(placeDuTitre(seul, premier)).toEqual({ bonus: false, n: 1, total: 1 });
+  });
+
+  it('le titre bonus rapporte 100 points ; on peut aussi finir sans le jouer', () => {
+    const e = enJeu('revele', { trouve_par: 1 });
+    e.programme[0]!.options['bonus'] = true;
+    e.programme[0]!.passages[0]!.statut = 'termine';
+    expect(etape(e, { type: 'suivant' })).toMatchObject({
+      pilotage: { passage_id: 'b2', etape: 'pret' },
+    });
+    expect(mancheATerminer(e.programme[0]!)).toBe(false);
+    const fin = { pilotage: { scene: 'programme' }, manche: { id: 'bt', statut: 'terminee' } };
+    expect(etape(e, { type: 'terminer' })).toMatchObject(fin);
+
+    // Déjà sur le bonus, pas encore lancé : même issue.
+    const pret = enJeu('pret', { trouve_par: 1 }, 'b2');
+    pret.programme[0]!.options['bonus'] = true;
+    expect(etape(pret, { type: 'terminer' })).toMatchObject({ ...fin, scores: [] });
+
+    const buzz = enJeu('buzz', {}, 'b2');
+    buzz.programme[0]!.options['bonus'] = true;
+    buzz.programme[0]!.passages[1]!.resultat = { ecoute_ms: 4000, buzz: 2 };
+    expect(etape(buzz, { type: 'blind', action: { type: 'bonne' } })?.scores).toEqual([
+      { equipe_id: 'e2', points: 100, motif: 'Blind 2', manche_id: 'bt' },
+    ]);
   });
 });
 

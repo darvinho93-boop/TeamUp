@@ -142,6 +142,52 @@ avecBase('le buzzer du blind test', () => {
     expect((await buzzer('Chloé')).erreur).toMatch(/extrait fini/);
   });
 
+  it('annonce le titre bonus au téléphone, et compte les autres sans lui (2026-11-29)', async () => {
+    const service = clientService();
+    const options = { extrait_s: 30, titres: [{ musique: null, debut_s: 0 }] };
+    const regler = (extra: Record<string, unknown>) =>
+      service
+        .from('manches')
+        .update({ options: { ...options, ...extra } })
+        .eq('id', manche);
+    const blindDe = async () =>
+      (
+        await appeler<{ blind: Record<string, unknown> }>(service, 'etat_joueur', {
+          p_jeton_hash: hacher(jeton('Alice')),
+        })
+      ).data!.blind;
+    await ecoute();
+    // Seul de son jeu, un titre n'est jamais un bonus.
+    await regler({ bonus: true });
+    expect(await blindDe()).toMatchObject({ titre: 1, titres: 1, bonus: false });
+
+    const { data: second } = await service
+      .from('passages')
+      .insert({ manche_id: manche, evenement_id: evenement.id, ordre: 2 })
+      .select('id')
+      .single();
+    try {
+      expect(await blindDe()).toMatchObject({ titre: 1, titres: 1, bonus: false });
+      await service
+        .from('pilotage')
+        .update({ passage_id: second!['id'] as string })
+        .eq('evenement_id', evenement.id);
+      expect(await blindDe()).toMatchObject({ titre: 2, titres: 1, bonus: true });
+      // Sans le réglage (une soirée d'avant, ou la case décochée), c'est un titre comme les autres.
+      for (const extra of [{}, { bonus: false }]) {
+        await regler(extra);
+        expect(await blindDe()).toMatchObject({ titre: 2, titres: 2, bonus: false });
+      }
+    } finally {
+      await ecoute();
+      await service
+        .from('passages')
+        .delete()
+        .eq('id', second!['id'] as string);
+      await regler({});
+    }
+  });
+
   it('montre au téléphone l’étape et qui a la main, jamais la musique ni la réponse', async () => {
     const service = clientService();
     const { data: musique } = await service

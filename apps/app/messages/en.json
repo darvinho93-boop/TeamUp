@@ -208,6 +208,7 @@
   },
   "blind": {
     "titre": "Song {n} of {total}",
+    "titreBonus": "Bonus song",
     "pret": "Get ready: the music is coming on the big screen!",
     "buzz": "BUZZ",
     "aide": "Your team knows the song? Buzz!",
@@ -470,6 +471,8 @@
         "debutDe": "Start of the excerpt for song {numero}, in seconds",
         "aChoisir": "— choose a track —",
         "extrait": "{secondes} s of listening per song",
+        "bonus": "The last song is a bonus",
+        "bonusEnregistrer": "Save",
         "enregistrer": "Save"
       },
       "portrait": {
@@ -794,9 +797,15 @@
         "suivant": "Next song",
         "trouvePar": "Found by {equipe}",
         "personne": "Nobody found it",
-        "extraitFini": "Excerpt over: reveal the song.",
+        "extraitFini": "Excerpt over: reveal the song, or start the karaoke.",
         "karaoke": "Karaoke running: cut the song when the room has sung enough.",
-        "couper": "Fade out"
+        "couper": "Fade out",
+        "titreBonus": "Bonus song",
+        "revelerEtChanter": "Reveal and start the karaoke",
+        "chanter": "Start the karaoke",
+        "jouerBonus": "Play the bonus song",
+        "sansBonus": "Finish without the bonus",
+        "sansBonusAction": "finish without the bonus"
       },
       "avis": {
         "titre": "Player feedback",
@@ -1219,6 +1228,7 @@
     "equipesAVenir": "The teams are being formed…",
     "blind": {
       "titre": "Song {n} of {total}",
+      "titreBonus": "Bonus song",
       "pret": "Captains, hands on the buzzer!",
       "ecoute": "Who knows this song?",
       "aVous": "Your turn to answer!",

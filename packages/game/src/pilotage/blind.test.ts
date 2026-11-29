@@ -92,7 +92,7 @@ describe('le blind test, titre par titre', () => {
     const enPause = etat({ etape: 'pause', resultat: pause.resultat });
     expect(peutBuzzer(enPause, 2)).toBe(false);
     expect(peutBuzzer(enPause, 1)).toBe(true);
-    expect(actionsBlind(enPause)).toEqual(['relancer', 'reveler']);
+    expect(actionsBlind(enPause)).toEqual(['relancer', 'reveler', 'chanter']);
     // Le chrono reprend sur ce qui reste de l'extrait : 30 − 8,4 = 21,6, arrondi à 22 s.
     const relance = appliquerBlind(enPause, { type: 'relancer' });
     expect(relance.etape).toBe('ecoute');
@@ -102,13 +102,19 @@ describe('le blind test, titre par titre', () => {
     expect(() => appliquerBlind(ecoute, { type: 'buzz', equipe: 2 })).toThrow(/plus la main/);
   });
 
-  it('toutes les équipes bloquées, ou l’extrait fini : il ne reste qu’à révéler', () => {
+  it('toutes les équipes bloquées, ou l’extrait fini : il reste à révéler ou à faire chanter', () => {
     const toutes = { ...RESULTAT_BLIND_VIDE, ecouteMs: 5_000, bloquees: [1, 2, 3] };
-    expect(actionsBlind(etat({ etape: 'pause', resultat: toutes }))).toEqual(['reveler']);
+    expect(actionsBlind(etat({ etape: 'pause', resultat: toutes }))).toEqual([
+      'reveler',
+      'chanter',
+    ]);
     const fini = { ...RESULTAT_BLIND_VIDE, ecouteMs: 30_000, bloquees: [1] };
-    expect(actionsBlind(etat({ etape: 'pause', resultat: fini }))).toEqual(['reveler']);
+    expect(actionsBlind(etat({ etape: 'pause', resultat: fini }))).toEqual(['reveler', 'chanter']);
     // À l'écoute, une fois le chrono écoulé, plus de buzz.
-    expect(actionsBlind(etat({ etape: 'ecoute', ecouleMs: 31_000 }))).toEqual(['reveler']);
+    expect(actionsBlind(etat({ etape: 'ecoute', ecouleMs: 31_000 }))).toEqual([
+      'reveler',
+      'chanter',
+    ]);
   });
 
   it('révéler sans gagnant : 0 point, l’écoute faite est gardée', () => {
@@ -119,13 +125,54 @@ describe('le blind test, titre par titre', () => {
       resultat: { ...RESULTAT_BLIND_VIDE, ecouteMs: 30_000 },
     });
     expect(revele.points).toBeUndefined();
-    expect(actionsBlind(etat({ etape: 'revele' }))).toEqual([]);
+    expect(actionsBlind(etat({ etape: 'revele' }))).toEqual(['chanter']);
     // Pas de révélation pendant qu'une équipe répond : on juge d'abord.
     expect(() =>
       appliquerBlind(etat({ etape: 'buzz', resultat: { ...RESULTAT_BLIND_VIDE, buzz: 1 } }), {
         type: 'reveler',
       }),
     ).toThrow(/impossible/);
+  });
+});
+
+describe('le karaoké quand personne n’a trouvé (2026-11-29)', () => {
+  it('après une mauvaise réponse : la chanson repart de là, sans aucun point', () => {
+    const pause = etat({
+      etape: 'pause',
+      resultat: { ...RESULTAT_BLIND_VIDE, ecouteMs: 8_400, bloquees: [2] },
+    });
+    const chante = appliquerBlind(pause, { type: 'chanter' });
+    expect(chante).toEqual({
+      etape: 'karaoke',
+      chrono: { demarrer: KARAOKE_MAX_S },
+      resultat: { ecouteMs: 8_400, bloquees: [2], buzz: null, trouvePar: null },
+    });
+    expect(chante.points).toBeUndefined();
+    expect(positionKaraokeMs(10, chante.resultat, 2_000)).toBe(20_400);
+  });
+
+  it('extrait fini : elle repart de la fin de l’extrait, quel que soit le temps attendu', () => {
+    const fini = etat({ etape: 'ecoute', ecouleMs: 95_000 });
+    expect(appliquerBlind(fini, { type: 'chanter' }).resultat.ecouteMs).toBe(30_000);
+  });
+
+  it('déjà révélé : permis si personne n’a trouvé, même après une coupure, jamais sinon', () => {
+    const sans = etat({ etape: 'revele', resultat: { ...RESULTAT_BLIND_VIDE, ecouteMs: 30_000 } });
+    const chante = appliquerBlind(sans, { type: 'chanter' });
+    const enKaraoke = etat({ etape: 'karaoke', resultat: chante.resultat });
+    const coupe = appliquerBlind(enKaraoke, { type: 'couper' });
+    expect(coupe.etape).toBe('revele');
+    expect(actionsBlind(etat({ etape: 'revele', resultat: coupe.resultat }))).toEqual(['chanter']);
+    const trouve = etat({ etape: 'revele', resultat: { ...RESULTAT_BLIND_VIDE, trouvePar: 1 } });
+    expect(actionsBlind(trouve)).toEqual([]);
+    expect(() => appliquerBlind(trouve, { type: 'chanter' })).toThrow(/impossible/);
+  });
+
+  it('jamais pendant l’écoute ni pendant qu’une équipe répond', () => {
+    const ecoute = etat({ etape: 'ecoute', ecouleMs: 5_000 });
+    expect(() => appliquerBlind(ecoute, { type: 'chanter' })).toThrow(/impossible/);
+    const buzz = etat({ etape: 'buzz', resultat: { ...RESULTAT_BLIND_VIDE, buzz: 1 } });
+    expect(() => appliquerBlind(buzz, { type: 'chanter' })).toThrow(/impossible/);
   });
 });
 

@@ -59,6 +59,7 @@ import {
   choisirContenuReserve,
   choisirNoirePortrait,
   choisirTitreBlind,
+  reglerBonusBlind,
   deplacerManche,
   enregistrerCarte,
   enregistrerEquipesPrevues,
@@ -563,6 +564,25 @@ export default async function Preparation({
                           </li>
                         ))}
                       </ul>
+                    )}
+                    {/* Le titre bonus (2026-11-29) : le dernier, que la régie peut ne pas jouer. */}
+                    {m.jeu === 'blind' && m.passages.length > 1 && (
+                      <form action={reglerBonusBlind.bind(null, code, m.id)} className="tu-cluster">
+                        <label className="tu-regie__choices">
+                          <input
+                            type="checkbox"
+                            name="bonus"
+                            defaultChecked={m.options['bonus'] === true}
+                            disabled={!modifiable}
+                          />
+                          {t('blind.bonus')}
+                        </label>
+                        {modifiable && (
+                          <Button type="submit" variant="ghost">
+                            {t('blind.bonusEnregistrer')}
+                          </Button>
+                        )}
+                      </form>
                     )}
                     {preparable && m.passages.length > 0 && (
                       <ul className="tu-regie-list">

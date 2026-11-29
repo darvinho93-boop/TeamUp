@@ -448,6 +448,26 @@ export async function choisirTitreBlind(
   rafraichir();
 }
 
+/** Le dernier titre d'un blind test est un bonus, ou non (2026-11-29) ; avant le lancement. */
+export async function reglerBonusBlind(code: string, mancheId: string, donnees: FormData) {
+  const { supabase, evenement, rafraichir } = await contexte(code);
+  const { data: manche } = await supabase
+    .from('manches')
+    .select('jeu, options')
+    .eq('id', mancheId)
+    .eq('evenement_id', evenement.id)
+    .eq('statut', 'a_venir')
+    .maybeSingle();
+  if (manche?.jeu !== 'blind') return;
+  const options = (manche.options ?? {}) as { [cle: string]: Json };
+  await supabase
+    .from('manches')
+    .update({ options: { ...options, bonus: donnees.get('bonus') === 'on' } })
+    .eq('id', mancheId)
+    .eq('statut', 'a_venir');
+  rafraichir();
+}
+
 const Surenchere = z.object({
   themes: z.coerce.number().int().min(1).max(6).catch(3),
   chrono: z.coerce.number().int().min(10).max(300).catch(CHRONO_SURENCHERE_DEFAUT_S),

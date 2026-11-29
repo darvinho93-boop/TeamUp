@@ -303,7 +303,13 @@ export function sonsPour(avant: Instant, apres: Instant): Son[] {
     // Le titre qui suit un karaoké est déjà connu : rien ne couvre le fondu de la chanson.
     const apresKaraoke =
       apres.jeu === 'blind' && apres.etape === 'revele' && avant.etape === 'karaoke';
-    if (nouvelleEtape && son && !apresKaraoke) sons.push(son);
+    // Personne n'avait trouvé, et le titre est déjà révélé (2026-11-29) : la chanson part seule.
+    const dejaRevele =
+      apres.jeu === 'blind' &&
+      apres.etape === 'karaoke' &&
+      avant.etape === 'revele' &&
+      avant.passageId === apres.passageId;
+    if (nouvelleEtape && son && !apresKaraoke && !dejaRevele) sons.push(son);
     // Plateau (2026-11-19) : la question du quiz qui paraît, puis chacune de ses réponses.
     if (apres.jeu === 'qcm2' && apres.etape === 'question') {
       const memeQuestion = !nouvelleEtape;

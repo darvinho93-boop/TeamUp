@@ -30,6 +30,12 @@
   --tu-team-on: var(--tu-navy-900);
 }
 
+/* Personne n'a trouvé (2026-11-29) : sans équipe, pas de couleur d'équipe ; une teinte neutre. */
+.tu-karaoke--sans-gagnant {
+  --tu-team-color: var(--tu-navy-200);
+  --tu-team-on: var(--tu-navy-900);
+}
+
 /* Entre les deux marques des coins. */
 .tu-karaoke__tete {
   display: flex;

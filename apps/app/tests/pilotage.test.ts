@@ -212,6 +212,44 @@ avecBase("ce que l'écran montre des secrets", () => {
     expect(JSON.stringify(secret)).not.toContain('lunettes');
   });
 
+  it('Points communs : raté, l’écran découvre le point commun ; trouvé, non (2026-11-29)', async () => {
+    const service = clientService();
+    const jeton = hacher(`points-communs-${evenement.id}`);
+    const { error } = await service.from('joueurs').insert({
+      evenement_id: evenement.id,
+      prenom: 'Curieuse',
+      langue: 'fr',
+      jeton_hash: jeton,
+    });
+    expect(error).toBeNull();
+    const base = { scene: 'jeu', manche_id: manchePC, passage_id: passagePC, indices: 1 };
+    try {
+      await piloter({ ...base, etape: 'echec' });
+      // Le point commun dans chaque langue, et pas un indice de plus que ceux déjà donnés.
+      const secret = secretDe((await etat()).data, passagePC);
+      expect(secret?.['fr']).toEqual({
+        reponse: 'les personnes qui portent des lunettes',
+        indices: ['Regardez les visages'],
+      });
+      expect(secret?.['ta']?.['reponse']).toBe('கண்ணாடி அணிந்தவர்கள்');
+      const telephone = async () =>
+        JSON.stringify(
+          (await appeler<unknown>(service, 'etat_joueur', { p_jeton_hash: jeton })).data,
+        );
+      expect(await telephone()).toContain('Curieuse');
+      expect(await telephone()).not.toContain('lunettes');
+
+      for (const etape of ['trouve', 'lance', 'masque', 'pret']) {
+        await piloter({ ...base, etape });
+        const visible = JSON.stringify(secretDe((await etat()).data, passagePC));
+        expect(visible, etape).not.toContain('lunettes');
+        expect(await telephone(), etape).not.toContain('lunettes');
+      }
+    } finally {
+      await service.from('joueurs').delete().eq('jeton_hash', jeton);
+    }
+  });
+
   it('Surenchère : le sujet reste caché tant qu’il n’est pas dévoilé', async () => {
     await piloter({ scene: 'jeu', passage_id: null, etape: 'themes' });
     expect(secretDe((await etat()).data, passageSE)).toBeNull();

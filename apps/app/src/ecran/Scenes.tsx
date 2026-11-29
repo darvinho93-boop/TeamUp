@@ -749,6 +749,8 @@ function PointsCommuns({ etat, decalageMs }: Props) {
   if (etape === 'trouve' || etape === 'echec') {
     const trouve = etape === 'trouve';
     const multiplicateur = PALIERS[palier]?.multiplicateur;
+    // Sans la migration du 2026-11-29, la base ne le donne pas : le verdict reste tel quel.
+    const pointCommun = texteParLangue(passage.secret, 'reponse', langues);
     return (
       <Verdict
         scene="list2"
@@ -761,6 +763,16 @@ function PointsCommuns({ etat, decalageMs }: Props) {
             <p className="tu-verdict__detail">
               {t('palierVerdict', { n: palier + 1, mult: multiplicateur })}
             </p>
+          ) : !trouve && pointCommun.length > 0 ? (
+            // Raté : la salle découvre enfin le point commun (2026-11-29).
+            <div className="tu-stage-centre">
+              <p className="tu-stage__m">{t('pointCommun')}</p>
+              <Multilingue
+                testId="point-commun"
+                className="tu-stage-multi--geant"
+                textes={pointCommun}
+              />
+            </div>
           ) : undefined
         }
         points={trouve ? (passage.points ?? 0) : null}

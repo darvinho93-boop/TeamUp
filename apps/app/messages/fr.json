@@ -208,6 +208,7 @@
   },
   "blind": {
     "titre": "Titre {n} sur {total}",
+    "titreBonus": "Titre bonus",
     "pret": "Préparez-vous : la musique arrive sur le grand écran !",
     "buzz": "BUZZ",
     "aide": "Votre équipe reconnaît la musique ? Buzzez !",
@@ -470,6 +471,8 @@
         "debutDe": "Début de l’extrait du titre {numero}, en secondes",
         "aChoisir": "— musique à choisir —",
         "extrait": "écoute de {secondes} s par titre",
+        "bonus": "Le dernier titre est un bonus",
+        "bonusEnregistrer": "Enregistrer",
         "enregistrer": "Enregistrer"
       },
       "portrait": {
@@ -794,9 +797,15 @@
         "suivant": "Titre suivant",
         "trouvePar": "Trouvé par {equipe}",
         "personne": "Personne n’a trouvé",
-        "extraitFini": "Extrait terminé : révèle le titre.",
+        "extraitFini": "Extrait terminé : révèle le titre, ou lance le karaoké.",
         "karaoke": "Karaoké en cours : coupe la chanson quand la salle a assez chanté.",
-        "couper": "Couper en fondu"
+        "couper": "Couper en fondu",
+        "titreBonus": "Titre bonus",
+        "revelerEtChanter": "Révéler et lancer le karaoké",
+        "chanter": "Lancer le karaoké",
+        "jouerBonus": "Jouer le titre bonus",
+        "sansBonus": "Terminer sans le bonus",
+        "sansBonusAction": "terminer sans le bonus"
       },
       "avis": {
         "titre": "Avis des joueurs",
@@ -1219,6 +1228,7 @@
     "equipesAVenir": "Les équipes se forment…",
     "blind": {
       "titre": "Titre {n} sur {total}",
+      "titreBonus": "Titre bonus",
       "pret": "Capitaines, la main sur le buzzer !",
       "ecoute": "Qui reconnaît ce titre ?",
       "aVous": "À vous de répondre !",

@@ -131,7 +131,10 @@ export interface BlindJoueur {
   /** `pret`, `ecoute`, `buzz`, `pause`, `karaoke` ou `revele` (`packages/game`, blind test). */
   etape: string | null;
   titre: number | null;
+  /** Le nombre de titres, sans le bonus. */
   titres: number;
+  /** Le titre en cours est le bonus (2026-11-29) ; absent sans la migration. */
+  bonus?: boolean;
   /** Le numéro de l'équipe du joueur, `null` sans équipe. */
   equipe: number | null;
   /** L'équipe qui a la main, pendant `buzz`. */
