@@ -1083,6 +1083,7 @@ export type Database = {
           manche_id: string | null;
           membres_mode: string;
           messages_ouverts: boolean;
+          musique_jeux: boolean;
           passage_id: string | null;
           podium_depart: string | null;
           podium_publie: Json | null;
@@ -1103,6 +1104,7 @@ export type Database = {
           manche_id?: string | null;
           membres_mode?: string;
           messages_ouverts?: boolean;
+          musique_jeux?: boolean;
           passage_id?: string | null;
           podium_depart?: string | null;
           podium_publie?: Json | null;
@@ -1123,6 +1125,7 @@ export type Database = {
           manche_id?: string | null;
           membres_mode?: string;
           messages_ouverts?: boolean;
+          musique_jeux?: boolean;
           passage_id?: string | null;
           podium_depart?: string | null;
           podium_publie?: Json | null;
@@ -1772,6 +1775,10 @@ export type Database = {
       };
       regler_messages: {
         Args: { p_evenement: string; p_ouverts: boolean };
+        Returns: undefined;
+      };
+      regler_musique_jeux: {
+        Args: { p_actif: boolean; p_evenement: string };
         Returns: undefined;
       };
       regler_son: {

@@ -841,6 +841,8 @@
         "buzzer": "Son « buzzer »",
         "habillageActif": "Habillage du plateau : affiché",
         "habillageRetire": "Habillage du plateau : retiré",
+        "musiqueJeuxActive": "Musique pendant les jeux : active",
+        "musiqueJeuxCoupee": "Musique pendant les jeux : coupée",
         "erreur": "Ça n'a pas marché : réessayez."
       },
       "motifCinemime": "Ciné-mime – {equipe}",
@@ -1086,6 +1088,9 @@
     },
     "scores": "Classement",
     "podium": "Podium",
+    "lePodium": "Le podium",
+    "podiumRang": "{place, selectordinal, one {#<sup>er</sup>} other {#<sup>e</sup>}}",
+    "rangDuJeu": "{n, select, 1 {Premier jeu} 2 {Deuxième jeu} 3 {Troisième jeu} 4 {Quatrième jeu} 5 {Cinquième jeu} 6 {Sixième jeu} 7 {Septième jeu} 8 {Huitième jeu} other {Jeu n° {n}}}",
     "merci": "Bravo et merci à toutes et à tous !",
     "instagram": {
       "titre": "Suivez-nous sur Instagram !",
@@ -1093,6 +1098,7 @@
       "scanner": "Scannez le QR code"
     },
     "cloture": "Merci à toutes et à tous pour cette soirée !",
+    "uneSoiree": "Une soirée Team Up!",
     "question": "Question {n} sur {total}",
     "croix": "placez-vous dans la zone de votre réponse !",
     "reponses": "{n, plural, =0 {aucune réponse} one {# réponse} other {# réponses}}",

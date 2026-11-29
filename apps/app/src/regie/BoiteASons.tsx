@@ -10,20 +10,24 @@ import { supabaseNavigateur } from '@/lib/supabase-navigateur';
  * Boîte à sons et habillage du plateau (2026-11-19, audit « jeu télé »), au pilotage, sous le
  * réglage du son. Une touche, un son à l'écran commun, quand l'animateur veut relancer
  * l'ambiance : le son demandé s'écrit en base (`jouer_bruitage`), puis le signal que seuls
- * l'écran et la régie écoutent. L'habillage (halo, ronds en fond) se retire pour une soirée.
+ * l'écran et la régie écoutent. L'habillage (halo, ronds en fond) se retire pour une soirée ; la
+ * musique pendant les jeux (les fonds d'une soirée à thème) se coupe aussi (2026-11-28).
  */
 export function BoiteASons({
   evenementId,
   habillage,
+  musiqueJeux,
   sonActif,
   apresBruitage,
-  apresHabillage,
+  apresReglage,
 }: {
   evenementId: string;
   habillage: boolean;
+  /** Les fonds musicaux pendant les jeux (2026-11-28) : actifs sans la migration. */
+  musiqueJeux: boolean;
   sonActif: boolean;
   apresBruitage: () => void;
-  apresHabillage: () => Promise<void>;
+  apresReglage: () => Promise<void>;
 }) {
   const t = useTranslations('regie.pilotage.bruitages');
   const [enCours, setEnCours] = useState<Bruitage | null>(null);
@@ -41,13 +45,13 @@ export function BoiteASons({
     else apresBruitage();
   };
 
-  const basculer = async () => {
-    const { error } = await supabaseNavigateur().rpc('regler_habillage', {
+  const basculer = async (reglage: 'regler_habillage' | 'regler_musique_jeux', actif: boolean) => {
+    const { error } = await supabaseNavigateur().rpc(reglage, {
       p_evenement: evenementId,
-      p_actif: !habillage,
+      p_actif: !actif,
     });
     if (error) setErreur(true);
-    else await apresHabillage();
+    else await apresReglage();
   };
 
   return (
@@ -71,10 +75,18 @@ export function BoiteASons({
         <Button
           variant={habillage ? 'primary' : 'ghost'}
           aria-pressed={habillage}
-          onClick={() => void basculer()}
+          onClick={() => void basculer('regler_habillage', habillage)}
           data-testid="habillage"
         >
           {habillage ? t('habillageActif') : t('habillageRetire')}
+        </Button>
+        <Button
+          variant={musiqueJeux ? 'primary' : 'ghost'}
+          aria-pressed={musiqueJeux}
+          onClick={() => void basculer('regler_musique_jeux', musiqueJeux)}
+          data-testid="musique-jeux"
+        >
+          {musiqueJeux ? t('musiqueJeuxActive') : t('musiqueJeuxCoupee')}
         </Button>
       </div>
       {erreur && (

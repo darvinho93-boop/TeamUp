@@ -700,9 +700,10 @@ export function Pilotage({
           <BoiteASons
             evenementId={etat.evenement.id}
             habillage={etat.habillage}
+            musiqueJeux={etat.musique_jeux !== false}
             sonActif={reglageDe(etat).actif}
             apresBruitage={() => signaler(SIGNAL_MISES)}
-            apresHabillage={async () => {
+            apresReglage={async () => {
               signaler();
               await relire();
             }}

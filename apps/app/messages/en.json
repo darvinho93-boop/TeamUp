@@ -841,6 +841,8 @@
         "buzzer": "Buzzer sound",
         "habillageActif": "Stage dressing: shown",
         "habillageRetire": "Stage dressing: hidden",
+        "musiqueJeuxActive": "Music during games: on",
+        "musiqueJeuxCoupee": "Music during games: off",
         "erreur": "That didn't work: try again."
       },
       "motifCinemime": "Movie mime – {equipe}",
@@ -1086,6 +1088,9 @@
     },
     "scores": "Standings",
     "podium": "Podium",
+    "lePodium": "The podium",
+    "podiumRang": "{place, selectordinal, one {#<sup>st</sup>} two {#<sup>nd</sup>} few {#<sup>rd</sup>} other {#<sup>th</sup>}}",
+    "rangDuJeu": "{n, select, 1 {First game} 2 {Second game} 3 {Third game} 4 {Fourth game} 5 {Fifth game} 6 {Sixth game} 7 {Seventh game} 8 {Eighth game} other {Game {n}}}",
     "merci": "Well done, and thank you all!",
     "instagram": {
       "titre": "Follow us on Instagram!",
@@ -1093,6 +1098,7 @@
       "scanner": "Scan the QR code"
     },
     "cloture": "Thank you all for this evening!",
+    "uneSoiree": "A Team Up! evening",
     "question": "Question {n} of {total}",
     "croix": "stand in the zone of your answer!",
     "reponses": "{n, plural, =0 {no answers} one {# answer} other {# answers}}",
