@@ -66,8 +66,12 @@ export function BlindTest({
   const enJeu = etat.equipes.filter((e) => e.joueurs > 0);
   const place = placeDuTitre(manche, passage);
   const numero = (
-    <p className="tu-stage__m tu-stage-blind__numero">
-      {theme && `${tJeux('blind')} · `}
+    // Le titre bonus s'annonce : c'est une manche de plus (2026-11-29).
+    <p
+      className={cx(place.bonus ? 'tu-stage__xl' : 'tu-stage__m', 'tu-stage-blind__numero')}
+      data-bonus={place.bonus || undefined}
+    >
+      {theme && !place.bonus && `${tJeux('blind')} · `}
       {place.bonus ? t('titreBonus') : t('titre', { n: place.n, total: place.total })}
     </p>
   );

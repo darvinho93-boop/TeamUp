@@ -180,13 +180,23 @@ export function AccueilFairePart({ etat, qrSvg, adresse }: Props) {
         cote: b.width / k,
       };
     };
-    const depart = centre(scene.querySelector('.tu-fp-ronds .tu-ronds__logo .tu-picto'));
+    // Le départ se lit sans les animations : au montage, le logo entier est encore réduit autour de
+    // son milieu, et le pictogramme qui prend le relais partait 10 px trop bas (2026-11-29).
+    const picto = scene.querySelector<HTMLElement>('.tu-fp-ronds .tu-ronds__logo .tu-picto');
+    const origine = placeDe(scene);
+    const place = picto && placeDe(picto);
+    const depart =
+      picto && place
+        ? {
+            x: place.x - origine.x + picto.offsetWidth / 2,
+            y: place.y - origine.y + picto.offsetHeight / 2,
+          }
+        : null;
     const arrivee = centre(scene.querySelector('.tu-fp-marque .tu-picto'));
     const illustration = scene.querySelector('.tu-fp-illustration')?.getBoundingClientRect();
     const vol = scene.querySelector<HTMLElement>('.tu-fp-vol');
     if (!depart || !arrivee || !illustration || !vol) return;
-    // Le pictogramme de la passe finale est encore réduit à l'arrivée (ses images clés) : sa
-    // place se déduit de son centre, qui ne bouge pas, et de sa taille d'arrivée.
+    // Celui qui vole a sa taille d'arrivée : sa place se déduit du même centre.
     const cote = vol.offsetWidth;
     const x0 = depart.x - cote / 2;
     const y0 = depart.y - cote / 2;

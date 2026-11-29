@@ -765,7 +765,7 @@ function PointsCommuns({ etat, decalageMs }: Props) {
             </p>
           ) : !trouve && pointCommun.length > 0 ? (
             // Raté : la salle découvre enfin le point commun (2026-11-29).
-            <div className="tu-stage-centre">
+            <div className="tu-verdict__reponse">
               <p className="tu-stage__m">{t('pointCommun')}</p>
               <Multilingue
                 testId="point-commun"

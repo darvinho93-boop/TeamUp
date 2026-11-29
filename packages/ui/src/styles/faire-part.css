@@ -2212,6 +2212,15 @@
   text-transform: uppercase;
 }
 
+/* Le titre bonus s'annonce (2026-11-29) : en grand, comme un titre, plus comme un repère. */
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-blind__numero[data-bonus] {
+  font-family: var(--tu-fp-serif);
+  font-size: var(--tu-size-4xl);
+  font-style: italic;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
 .tu-stage[data-theme-scenes='faire-part']:has(.tu-stage-verdict) .tu-stage-blind__numero {
   color: var(--tu-fp-champagne);
 }
