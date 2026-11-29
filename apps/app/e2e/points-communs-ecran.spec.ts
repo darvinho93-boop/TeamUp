@@ -3,6 +3,7 @@ import {
   appeler,
   clientAnimateur,
   clientService,
+  copierLeTheme,
   creerEvenementJetable,
   supprimerEvenements,
 } from '../tests/base';
@@ -12,6 +13,8 @@ import {
  * paliers et indices tiennent dans la scène en 1 920 × 1 080, le texte se réduisant au besoin.
  * Empilés, trois indices en trois langues sortaient de l'écran. Depuis le 2026-11-19, le verdict
  * prend toute la scène (verdict commun) : il doit y tenir aussi.
+ *
+ * `CAPTURES=<dossier>` capture le « raté » ; `CAPTURES_THEME=<CODE>`, au thème de cette soirée.
  */
 
 const CONTENU = {
@@ -75,6 +78,8 @@ async function debords(ecran: Page): Promise<number[]> {
 test('trois indices en trois langues tiennent dans la scène', async ({ browser }) => {
   test.setTimeout(120_000);
   evenement = await creerEvenementJetable({ equipes: 4, langues: ['fr', 'en', 'ta'] });
+  const theme = process.env['CAPTURES_THEME'];
+  if (theme) await copierLeTheme(theme, evenement.id);
   const service = clientService();
   const { data: c } = await service
     .from('contenus')
@@ -183,4 +188,28 @@ test('trois indices en trois langues tiennent dans la scène', async ({ browser 
   await expect(verdict).toContainText('+120 points');
   await expect.poll(() => debords(ecran), { message: 'débords (trouve)' }).toEqual([]);
   await expect(ecran.getByTestId('verdict')).toBeInViewport({ ratio: 1 });
+  // Trouvé : la salle ne voit pas le point commun.
+  await expect(ecran.getByTestId('point-commun')).toHaveCount(0);
+
+  // Raté (2026-11-29) : elle le découvre, dans chaque langue, et tout tient encore.
+  await service
+    .from('passages')
+    .update({ statut: 'termine', points: 0, resultat: { ecoule_ms: 130_000 } })
+    .eq('id', passage);
+  await etape({ etape: 'echec', indices: 3, chrono: 'arreter' });
+  await ecran.goto(`/ecran/${evenement.code}`);
+  // Avant de mesurer ou de photographier : sinon, c'est l'écran Team Up! habituel.
+  if (theme)
+    await expect(ecran.locator('.tu-stage[data-theme-scenes]')).toBeVisible({ timeout: 30_000 });
+  const rate = ecran.locator('[data-scene="list2"][data-etape="echec"]');
+  await expect(rate).toHaveAttribute('data-ton', 'rouge', { timeout: 15_000 });
+  for (const { reponse } of Object.values(CONTENU))
+    await expect(ecran.getByTestId('point-commun')).toContainText(reponse);
+  await expect.poll(() => debords(ecran), { message: 'débords (echec)' }).toEqual([]);
+  for (const id of ['verdict', 'point-commun'])
+    await expect(ecran.getByTestId(id)).toBeInViewport({ ratio: 1 });
+  await ecran.waitForTimeout(1000);
+  await ecran.screenshot({ path: test.info().outputPath('points-communs-echec.png') });
+  if (process.env['CAPTURES'])
+    await ecran.screenshot({ path: `${process.env['CAPTURES']}/points-communs-rate.png` });
 });

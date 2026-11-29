@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { DEPART_MUSIQUE_MS } from '../src/lib/faire-part';
+import { tousLesGestes } from '../src/lib/annonce';
+import { DEPART_MUSIQUE_MS, entreeFairePart } from '../src/lib/faire-part';
 import { fabriquerPng } from '../tests/png';
 import {
   appeler,
@@ -328,7 +329,16 @@ test('au thème, chaque moment a sa musique, elle sort vraiment, et la régie la
   try {
     // Le thème, avec une ambiance, deux fonds et une réussite de 4 s (celle de Team Up! dure 2,4 s).
     await copierLeTheme(evenement.code, soiree.id);
-    const roles = ['ambiance', 'fond-list2', 'fond-classement', 'son-reussite'];
+    const roles = [
+      'ambiance',
+      'fond-list2',
+      'fond-classement',
+      'son-reussite',
+      // Un son par moment (2026-11-29).
+      'son-classement',
+      'son-depart-list2',
+      'son-cloture',
+    ];
     const ajouts: Record<string, string> = {};
     for (const role of roles) {
       const chemin = `${dossier}/${role}.wav`;
@@ -444,23 +454,33 @@ test('au thème, chaque moment a sa musique, elle sort vraiment, et la régie la
     await regie.getByRole('button', { name: 'Scores', exact: true }).click();
     await scene('scores');
     await joue('musique:fond:classement');
+    await joue('classement');
     await sort();
+    // Le journal dit ce qui a vraiment joué : le son du thème, à la place du tambour.
+    expect((await lecteur()).sons).not.toContain('presentation');
 
-    // --- Le jeu a le sien ; l'interrupteur de la régie le coupe, puis le remet.
-    await etape(
-      {
-        scene: 'jeu',
-        manche_id: mancheId,
-        passage_id: passageId,
-        etape: 'lance',
-        chrono: 'demarrer',
-        chrono_duree_s: 130,
-      },
-      {
-        p_manche: { id: mancheId, statut: 'en_cours' },
-        p_passage: { id: passageId, statut: 'en_cours' },
-      },
-    );
+    // --- Le départ d'une équipe à Points communs a le sien, vu par l'écran.
+    await regie.getByRole('button', { name: 'Présenter' }).first().click();
+    await scene('intro');
+    const departDuJeu = {
+      scene: 'jeu',
+      manche_id: mancheId,
+      passage_id: passageId,
+      etape: 'lance',
+      chrono: 'demarrer',
+      chrono_duree_s: 130,
+    };
+    await etape(departDuJeu, {
+      p_manche: { id: mancheId, statut: 'en_cours' },
+      p_passage: { id: passageId, statut: 'en_cours' },
+    });
+    // Le signal d'une touche qui ne joue rien : l'écran relit aussitôt.
+    await regie.getByTestId('habillage').click();
+    await joue('depart-list2');
+    expect((await lecteur()).sons).not.toContain('top');
+
+    // --- Le jeu a son fond ; l'interrupteur de la régie le coupe, puis le remet.
+    await etape(departDuJeu);
     await ouvrir();
     await joue('musique:fond:list2');
     await sort();
@@ -500,9 +520,196 @@ test('au thème, chaque moment a sa musique, elle sort vraiment, et la régie la
       return l.mesure().niveau;
     });
     expect(apres3s).toBeGreaterThan(0.005);
+
+    // --- La clôture : son morceau, pas la piste du logo Team Up!.
+    await regie.reload();
+    await regie.getByRole('button', { name: 'Clôture', exact: true }).click();
+    await scene('cloture');
+    await joue('cloture');
+    await sort();
+    expect((await lecteur()).sons).not.toContain('finale');
   } finally {
     await supprimerEvenements([soiree.id]);
     if (deposes.length) await service.storage.from('themes').remove(deposes);
+  }
+});
+
+test('l’annonce s’écrit à la plume entre le logo et la musique, sur un vrai silence', async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const service = clientService();
+  const annonce = { cote: 'Oui, mais…', dessous: 'Ce soir, c’est la fête !' };
+  const soiree = await creerEvenementJetable({ equipes: 2, langues: ['fr'] });
+  const chemin = `${dossier}/son-ecriture.wav`;
+  try {
+    await copierLeTheme(evenement.code, soiree.id);
+    const minutage = entreeFairePart({ orchestreMs: 1000, tempsMs: 937, annonce });
+    const gestes = tousLesGestes(minutage.annonce!);
+    const [premier, dernier] = [gestes[0]!, gestes.at(-1)!];
+    const finPlume = dernier.debut + dernier.duree;
+    const { error } = await service.storage
+      .from('themes')
+      .upload(chemin, wav((finPlume - premier.debut) / 1000), {
+        contentType: 'audio/wav',
+        upsert: true,
+      });
+    if (error) throw new Error(error.message);
+    await service
+      .from('themes_soiree')
+      .update({
+        fichiers: { ...fichiers, 'son-ecriture': chemin },
+        reglages: {
+          date: 'Samedi 5 décembre 2026',
+          orchestre_ms: 1000,
+          notes_ms: [50, 400],
+          annonce,
+        },
+      })
+      .eq('evenement_id', soiree.id);
+
+    const regie = await (
+      await browser.newContext({ viewport: { width: 1366, height: 768 }, isMobile: false })
+    ).newPage();
+    await connecter(regie);
+    const ecran = await (
+      await browser.newContext({
+        storageState: await regie.context().storageState(),
+        viewport: { width: 1920, height: 1080 },
+        isMobile: false,
+      })
+    ).newPage();
+    type Lecteur = {
+      journal: { son: string; a: number; audio?: number }[];
+      mesure: () => { niveau: number };
+    };
+    /** L'écran sur l'ouverture, son activé, puis l'accueil : le départ de la passe, en ms. */
+    const lancer = async () => {
+      await service.from('pilotage').update({ scene: 'ouverture' }).eq('evenement_id', soiree.id);
+      await ecran.goto(`/ecran/${soiree.code}`);
+      await expect(ecran.locator('.tu-stage[data-theme-soiree="faire-part"]')).toBeVisible({
+        timeout: 20_000,
+      });
+      await ecran.getByRole('button', { name: 'Activer le son' }).click();
+      await expect(ecran.getByRole('button', { name: 'Activer le son' })).toHaveCount(0);
+      await expect(ecran.locator('[data-en-direct="true"]')).toBeVisible({ timeout: 15_000 });
+      // La plume se télécharge et se décode à part : elle doit être prête avant l'entrée.
+      await ecran.waitForTimeout(1500);
+      await regie.goto(`/regie/${soiree.code}/pilotage`);
+      await regie.getByTestId('ouvrir-inscriptions').click();
+      const entree = ecran.locator('.tu-fp-accueil--entree.tu-fp-accueil--annonce');
+      await expect(entree).toBeVisible({ timeout: 8000 });
+      const depuis = Number(await entree.getAttribute('data-depuis'));
+      const departs = await entree.evaluate((el) => [
+        ...new Set(el.getAnimations({ subtree: true }).map((a) => Number(a.startTime))),
+      ]);
+      // Les gestes de la plume aussi : une seule horloge pour toute l'entrée.
+      expect(departs).toHaveLength(1);
+      return { depart: departs[0]! - depuis, depuis };
+    };
+
+    const { depart } = await lancer();
+    // Le niveau de sortie, relevé toutes les 20 ms jusqu'à la musique.
+    const releve = ecran.evaluate(
+      (fin) =>
+        new Promise<{ t: number; niveau: number }[]>((resolu) => {
+          const releves: { t: number; niveau: number }[] = [];
+          const l = (window as unknown as { __tuLecteur: Lecteur }).__tuLecteur;
+          const minuteur = setInterval(() => {
+            releves.push({ t: performance.now(), niveau: l.mesure().niveau });
+            if (performance.now() >= fin) {
+              clearInterval(minuteur);
+              resolu(releves);
+            }
+          }, 20);
+        }),
+      depart + minutage.notes - 60,
+    );
+
+    // Rien ne remonte entre la plume et la musique : ni l'ambiance, ni autre chose.
+    const niveaux = await releve;
+    const entre = (a: number, b: number) =>
+      niveaux.filter(({ t }) => t > depart + a && t < depart + b).map(({ niveau }) => niveau);
+    const pendant = entre(premier.debut + 200, finPlume - 200);
+    const silence = entre(finPlume + 250, minutage.notes - 150);
+    expect(silence.length).toBeGreaterThan(20);
+    expect(Math.max(...pendant)).toBeGreaterThan(0.05);
+    expect(Math.max(...silence)).toBeLessThan(0.001);
+
+    // Le reel, la plume, puis la musique : leurs écarts sur l'horloge audio, à 10 ms près.
+    const journalDe = () =>
+      ecran.evaluate(() => (window as unknown as { __tuLecteur: Lecteur }).__tuLecteur.journal);
+    await expect
+      .poll(async () => (await journalDe()).map((j) => j.son), { timeout: 15_000 })
+      .toContain('faire-part');
+    const sons = await journalDe();
+    const a = (son: string) => sons.find((j) => j.son === son)!.audio! * 1000;
+    const mesures = {
+      plume: a('ecriture') - a('finale'),
+      musique: a('faire-part') - a('finale'),
+    };
+    expect(Math.abs(mesures.plume - (premier.debut - 2332))).toBeLessThan(10);
+    expect(Math.abs(mesures.musique - (minutage.notes - 2332))).toBeLessThan(10);
+    test.info().annotations.push({ type: 'annonce', description: JSON.stringify(mesures) });
+    console.log('annonce (ms après le reel)', mesures, 'silence max', Math.max(...silence));
+
+    // --- La régie quitte l'accueil pendant l'annonce : la musique prévue ne part pas ailleurs.
+    const { depart: second, depuis } = await lancer();
+    // Écrite, elle se lit : le nom à sa place, les deux lignes au milieu de la scène. Animations
+    // figées sur cet instant (les sons, eux, suivent leur horloge) : à l'heure dite, un minuteur en
+    // retard tombait pendant le retour du nom, 7 px plus loin (vu le 2026-11-29). La police italique
+    // range le nom en arrivant : on attend qu'il y soit.
+    const lecture = (finPlume + minutage.annonce!.efface) / 2 - depuis;
+    const lirePlaces = () =>
+      ecran.evaluate((t) => {
+        const entree = document.querySelector('.tu-fp-accueil--entree')!;
+        for (const animation of entree.getAnimations({ subtree: true })) {
+          animation.pause();
+          animation.currentTime = t;
+        }
+        const boite = (e: Element) => {
+          const { left, right, top, bottom } = e.getBoundingClientRect();
+          return { left, right, top, bottom };
+        };
+        const [ligne1, ligne2] = [...document.querySelectorAll('.tu-fp-annonce__texte')];
+        return {
+          scene: boite(document.querySelector('.tu-stage')!),
+          nom: boite(document.querySelector('.tu-ronds--finale .tu-ronds__nom')!),
+          copie: boite(document.querySelector('.tu-fp-annonce__nom')!),
+          ligne1: boite(ligne1!),
+          ligne2: boite(ligne2!),
+          textes: [ligne1!.textContent, ligne2!.textContent],
+        };
+      }, lecture);
+    await expect
+      .poll(async () => {
+        const { nom, copie } = await lirePlaces();
+        return Math.max(Math.abs(nom.left - copie.left), Math.abs(nom.top - copie.top));
+      })
+      .toBeLessThanOrEqual(2);
+    const places = await lirePlaces();
+    expect(places.textes).toEqual(['Oui, mais...', annonce.dessous]);
+    const milieu = (places.scene.left + places.scene.right) / 2;
+    const ecartDuMilieu = (gauche: number, droite: number) =>
+      Math.abs((gauche + droite) / 2 - milieu);
+    expect(ecartDuMilieu(places.nom.left, places.ligne1.right)).toBeLessThanOrEqual(3);
+    expect(ecartDuMilieu(places.ligne2.left, places.ligne2.right)).toBeLessThanOrEqual(3);
+    expect(places.ligne2.bottom).toBeLessThan(places.scene.bottom);
+
+    await ecran.evaluate(
+      (quand) => new Promise((f) => setTimeout(f, Math.max(0, quand - performance.now()))),
+      second + finPlume,
+    );
+    await regie.getByRole('button', { name: 'Programme', exact: true }).click();
+    await expect(ecran.locator('[data-scene="programme"]')).toBeVisible({ timeout: 8000 });
+    await ecran.evaluate(
+      (quand) => new Promise((f) => setTimeout(f, Math.max(0, quand - performance.now()))),
+      second + minutage.notes + 1500,
+    );
+    expect((await journalDe()).map((j) => j.son)).not.toContain('faire-part');
+  } finally {
+    await supprimerEvenements([soiree.id]);
+    await service.storage.from('themes').remove([chemin]);
   }
 });
 

@@ -18,6 +18,18 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
+    // `E2E_CHROME=1` : le vrai Chrome et sa carte graphique, comme un soir d'événement. Sur le PC des
+    // soirées, sans elle, le processeur dessine les animations et tout ralentit ; et le navigateur
+    // de Playwright y fige par moments le réseau 10 s. Des tests y échouaient sans raison (mesuré
+    // le 2026-11-29). La CI n'est pas touchée.
+    ...(process.env['E2E_CHROME']
+      ? {
+          channel: 'chrome',
+          launchOptions: {
+            args: ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'],
+          },
+        }
+      : {}),
   },
   projects: [{ name: 'mobile', use: { ...devices['Pixel 7'] } }],
   webServer: {

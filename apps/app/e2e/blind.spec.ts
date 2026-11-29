@@ -11,7 +11,8 @@ import {
  * Blind test (2026-11-15), de la préparation au dernier titre : l'admin dépose la musique,
  * l'animateur prépare les titres, deux capitaines buzzent depuis leur téléphone. Mauvaise réponse
  * (équipe bloquée, la régie relance), bonne réponse (+100, puis le karaoké jusqu'au fondu de la
- * régie, 2026-11-23), buzz de secours par la régie, révélation sans gagnant.
+ * régie, 2026-11-23), buzz de secours par la régie, karaoké d'un titre que personne n'a trouvé,
+ * puis le titre bonus (2026-11-29).
  */
 
 // 60 s : la chanson doit encore jouer pendant tout le karaoké, jusqu'au fondu mesuré.
@@ -202,6 +203,25 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
       .toBe(id);
   }
   await expect(regie.getByTestId('sans-contenu')).toContainText('1 question, thème ou titre');
+  // Le troisième, en titre bonus (2026-11-29) : il a sa musique, et la case le dit.
+  const options = async () => {
+    const { data } = await service
+      .from('manches')
+      .select('options')
+      .eq('evenement_id', ev.id)
+      .single();
+    return (data as { options: { bonus?: boolean; titres: { musique: string | null }[] } }).options;
+  };
+  const troisieme = titres.locator('li').nth(2);
+  await troisieme.locator('select').selectOption(id);
+  await troisieme.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect.poll(async () => (await options()).titres[2]!.musique).toBe(id);
+  const bonus = regie.locator('form').filter({ hasText: 'Le dernier titre est un bonus' });
+  await bonus.getByRole('checkbox').check();
+  await bonus.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect.poll(async () => (await options()).bonus).toBe(true);
+  // Choisir la case n'a pas touché aux titres.
+  expect((await options()).titres.map((x) => x.musique)).toEqual([id, id, id]);
 
   // --- L'écran commun, son activé.
   const ecran = await (
@@ -209,6 +229,9 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
       storageState: await regie.context().storageState(),
       viewport: { width: 1920, height: 1080 },
       isMobile: false,
+      // La taille d'un vrai écran : en 5 040 px (le téléphone du projet), chaque capture bloque la
+      // page des secondes, et la chanson de 60 s finissait avant le fondu (2026-11-29).
+      deviceScaleFactor: 1,
     })
   ).newPage();
   await ecran.goto(`/ecran/${ev.code}`);
@@ -222,6 +245,10 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
   await regie.getByRole('button', { name: 'Commencer : Blind test' }).click();
   await expect(regie.getByTestId('blind-reponse')).toHaveText(`${titre} — Les Testeurs`);
   await expect(scene('pret')).toBeVisible({ timeout: 10_000 });
+  // Deux titres et un bonus : les titres se comptent sans lui, partout.
+  for (const page of [regie.getByTestId('panneau-blind'), ecran.locator('[data-scene="blind"]')])
+    await expect(page).toContainText('Titre 1 sur 2');
+  await expect(ana.getByTestId('blind-joueur')).toContainText('Titre 1 sur 2', { timeout: 10_000 });
   await capturer(ecran, 'ecran-pret');
   await regie.getByRole('button', { name: 'Lancer la musique' }).click();
   await expect(scene('ecoute')).toBeVisible({ timeout: 10_000 });
@@ -324,7 +351,8 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
     }
     console.log(`ligne chantée, opacité : ${releves.join(' ')}`);
     // Les lignes du test changent vite, chacune entre en fondu : elle doit devenir pleinement visible.
-    expect(Math.max(...releves)).toBe(1);
+    // Un relevé toutes les 100 ms tombe parfois juste avant la fin du fondu (0,99 vu le 2026-11-29).
+    expect(Math.max(...releves)).toBeGreaterThan(0.95);
   }
   // Fondus terminés : sinon l'image tombe souvent sur l'entrée d'une ligne, encore invisible.
   if (CAPTURES)
@@ -370,7 +398,7 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
     })
     .toEqual(numeroDe('Bao') === 1 ? [100, 0] : [0, 100]);
 
-  // --- Deuxième titre : buzz de secours par la régie, mauvaise réponse, révélation sans gagnant.
+  // --- Deuxième titre : buzz de secours par la régie, mauvaise réponse ; personne ne trouve.
   await regie.getByRole('button', { name: 'Titre suivant' }).click();
   await expect(scene('pret')).toBeVisible({ timeout: 10_000 });
   await regie.getByRole('button', { name: 'Lancer la musique' }).click();
@@ -379,7 +407,75 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
   await expect(scene('buzz')).toBeVisible({ timeout: 10_000 });
   await regie.getByRole('button', { name: 'Réponse incorrecte' }).click();
   await expect(scene('pause')).toBeVisible({ timeout: 10_000 });
-  await regie.getByRole('button', { name: 'Révéler le titre' }).click();
+  await expect(regie.getByRole('button', { name: 'Révéler le titre' })).toBeVisible();
+
+  // La régie le fait chanter quand même (2026-11-29) : la chanson repart, sans donner un point.
+  const points = async () => {
+    const { data } = await service
+      .from('classement')
+      .select('numero, points')
+      .eq('evenement_id', ev.id)
+      .order('numero');
+    return (data as { numero: number; points: number }[]).map((l) => l.points);
+  };
+  const avantLeChant = await points();
+  const extraits = async () => (await journal(ecran)).filter((s) => s === `extrait:${id}`).length;
+  const departs = await extraits();
+  await regie.getByRole('button', { name: 'Révéler et lancer le karaoké' }).click();
+  await expect(scene('karaoke')).toBeVisible({ timeout: 10_000 });
+  await expect(ecran.getByTestId('blind-verdict')).toHaveText('Personne ne l’a trouvé !');
+  await expect(ecran.getByTestId('karaoke-ligne')).toContainText('Ligne chantée', {
+    timeout: 10_000,
+  });
+  await expect.poll(extraits, { timeout: 10_000 }).toBe(departs + 1);
+  await expect.poll(() => niveau(ecran), { timeout: 10_000 }).toBeGreaterThan(0.02);
+  // Sans équipe, la ligne se remplit quand même d'une vraie couleur.
+  const remplissage = await ecran
+    .locator('.tu-karaoke__rempli')
+    .first()
+    .evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(remplissage).not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+  for (const t of telephones) await expect(t.getByText(/Ligne chantée/)).toHaveCount(0);
+  if (CAPTURES)
+    await ecran.screenshot({
+      path: `${CAPTURES}/blind-ecran-karaoke-sans-gagnant.png`,
+      animations: 'disabled',
+    });
+  await capturer(regie, 'regie-karaoke-sans-gagnant');
+  await regie.getByRole('button', { name: 'Couper en fondu' }).click();
   await expect(scene('revele')).toBeVisible({ timeout: 10_000 });
   await expect(ecran.getByTestId('blind-verdict')).toHaveText(/Personne/);
+  // Déjà révélé, il peut encore se chanter ; un titre trouvé, non (vérifié plus haut : une touche).
+  await expect(regie.getByRole('button', { name: 'Lancer le karaoké', exact: true })).toBeVisible();
+  expect(await points()).toEqual(avantLeChant);
+
+  // --- Le titre bonus : proposé, jamais imposé, puis joué comme un vrai titre.
+  await expect(regie.getByTestId('blind-sans-bonus')).toHaveText('Terminer sans le bonus');
+  await capturer(regie, 'regie-bonus-propose');
+  await regie.getByRole('button', { name: 'Jouer le titre bonus' }).click();
+  await expect(scene('pret')).toBeVisible({ timeout: 10_000 });
+  for (const page of [regie.getByTestId('panneau-blind'), ecran.locator('[data-scene="blind"]')])
+    await expect(page).toContainText('Titre bonus');
+  await expect(bao.getByTestId('blind-joueur')).toContainText('Titre bonus', { timeout: 10_000 });
+  await expect(regie.getByTestId('blind-sans-bonus')).toBeVisible();
+  await capturer(ecran, 'ecran-bonus');
+  await capturer(bao, 'telephone-bonus');
+  await regie.getByRole('button', { name: 'Lancer la musique' }).click();
+  await expect(scene('ecoute')).toBeVisible({ timeout: 10_000 });
+  await expect(regie.getByTestId('blind-sans-bonus')).toHaveCount(0);
+  await expect(bao.getByTestId('buzzer')).toBeEnabled({ timeout: 10_000 });
+  await bao.getByTestId('buzzer').click();
+  await expect(scene('buzz')).toBeVisible({ timeout: 5000 });
+  await regie
+    .getByRole('button', { name: `Titre trouvé · +100 pour Équipe ${numeroDe('Bao')}` })
+    .click();
+  await expect(scene('karaoke')).toBeVisible({ timeout: 10_000 });
+  await expect
+    .poll(points)
+    .toEqual(avantLeChant.map((p, i) => (i + 1 === numeroDe('Bao') ? p + 100 : p)));
+  await regie.getByRole('button', { name: 'Couper en fondu' }).click();
+  await expect(scene('revele')).toBeVisible({ timeout: 10_000 });
+  await expect(regie.getByTestId('blind-chanter')).toHaveCount(0);
+  await regie.getByRole('button', { name: 'Terminer la manche' }).click();
+  await expect(ecran.locator('[data-scene="programme"]')).toBeVisible({ timeout: 10_000 });
 });
