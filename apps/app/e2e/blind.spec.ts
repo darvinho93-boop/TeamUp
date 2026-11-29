@@ -1,6 +1,11 @@
 import { fileURLToPath } from 'node:url';
 import { devices, expect, request, test, type Browser, type Page } from '@playwright/test';
-import { clientService, creerEvenementJetable, supprimerEvenements } from '../tests/base';
+import {
+  clientService,
+  copierLeTheme,
+  creerEvenementJetable,
+  supprimerEvenements,
+} from '../tests/base';
 
 /**
  * Blind test (2026-11-15), de la préparation au dernier titre : l'admin dépose la musique,
@@ -43,8 +48,12 @@ async function connecter(browser: Browser, email: string): Promise<Page> {
   return page;
 }
 
-/** `CAPTURES=<dossier>` : une capture de l'écran et des téléphones à chaque étape (revue visuelle). */
+/**
+ * `CAPTURES=<dossier>` : une capture de l'écran et des téléphones à chaque étape (revue visuelle).
+ * `CAPTURES_THEME=<CODE>` : au thème de cette soirée de la base locale (`copierLeTheme`).
+ */
 const CAPTURES = process.env['CAPTURES'];
+const CAPTURES_THEME = process.env['CAPTURES_THEME'];
 const capturer = async (page: Page, nom: string) => {
   if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/blind-${nom}.png` });
 };
@@ -135,6 +144,7 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
 
   // --- Une soirée à deux équipes, deux capitaines au téléphone.
   const ev = await creerEvenementJetable({ equipes: 2, langues: ['fr'] });
+  if (CAPTURES_THEME) await copierLeTheme(CAPTURES_THEME, ev.id);
   crees.push(ev.id);
   const telephones: Page[] = [];
   for (const prenom of ['Ana', 'Bao']) {
@@ -235,6 +245,21 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
   await expect(bao.getByTestId('statut-blind')).toHaveText(/Une autre équipe a buzzé/, {
     timeout: 10_000,
   });
+  if (CAPTURES_THEME) {
+    // Au thème, l'anneau et le chiffre disent la même chose, à la seconde affichée près.
+    const { chiffre, anneau } = await ecran.evaluate(() => {
+      const arc = document.querySelector('.tu-fp-anneau__arc')!;
+      return {
+        chiffre: Number(
+          document.querySelector('.tu-fp-anneau [data-testid="chrono"]')!.textContent,
+        ),
+        anneau: (1 - parseFloat(getComputedStyle(arc).strokeDashoffset)) * 7,
+      };
+    });
+    console.log(`buzz : chiffre ${chiffre}, anneau ${anneau.toFixed(2)} s`);
+    expect(anneau).toBeGreaterThan(chiffre - 0.5);
+    expect(anneau).toBeLessThan(chiffre + 1.3);
+  }
   await capturer(ecran, 'ecran-buzz');
   await capturer(ana, 'telephone-a-vous');
   await capturer(regie, 'regie-buzz');
@@ -282,7 +307,31 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
       .locator('.tu-karaoke')
       .evaluate((el: HTMLElement) => Number(el.style.getPropertyValue('--tu-karaoke-avance')));
   await expect.poll(avance, { timeout: 3000 }).toBeGreaterThan(0);
-  await capturer(ecran, 'ecran-karaoke');
+  if (CAPTURES_THEME) {
+    // La ligne chantée se lit vraiment : son opacité, ancêtres compris, relevée pendant 3 s. Une
+    // capture peut tomber pendant son entrée, elle ne prouve rien (2026-11-28).
+    const releves: number[] = [];
+    for (let i = 0; i < 30; i++) {
+      releves.push(
+        await ecran.getByTestId('karaoke-ligne').evaluate((ligne) => {
+          let opacite = ligne.getBoundingClientRect().width > 1 ? 1 : 0;
+          for (let e: Element | null = ligne; e; e = e.parentElement)
+            opacite *= Number(getComputedStyle(e).opacity);
+          return Math.round(opacite * 100) / 100;
+        }),
+      );
+      await ecran.waitForTimeout(100);
+    }
+    console.log(`ligne chantée, opacité : ${releves.join(' ')}`);
+    // Les lignes du test changent vite, chacune entre en fondu : elle doit devenir pleinement visible.
+    expect(Math.max(...releves)).toBe(1);
+  }
+  // Fondus terminés : sinon l'image tombe souvent sur l'entrée d'une ligne, encore invisible.
+  if (CAPTURES)
+    await ecran.screenshot({
+      path: `${CAPTURES}/blind-ecran-karaoke.png`,
+      animations: 'disabled',
+    });
 
   // Le téléphone voit le verdict, jamais les paroles.
   await expect(bao.getByTestId('statut-blind')).toHaveText(/Bravo/, { timeout: 10_000 });

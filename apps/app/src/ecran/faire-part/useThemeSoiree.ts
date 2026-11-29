@@ -4,7 +4,7 @@ import { createContext, useEffect, useMemo, useState } from 'react';
 import { imagesDuTheme, sonsDuTheme, themeDe, type ThemeFairePart } from '@/lib/faire-part';
 import type { InstantMusical } from '@/lib/sons';
 import { supabaseNavigateur } from '@/lib/supabase-navigateur';
-import { useFichiersLocaux } from '../useFichiersLocaux';
+import { NOUVEL_ESSAI_MS, useFichiersLocaux } from '../useFichiersLocaux';
 import { illustrationDe } from './illustration';
 
 /** Un thème prêt à habiller l'écran : ses fichiers sont tous là, en adresses locales. */
@@ -51,20 +51,37 @@ export function useThemeSoiree(
   const [theme, setTheme] = useState<ThemeFairePart | null>(null);
   useEffect(() => {
     let actif = true;
-    void supabaseNavigateur()
-      .from('themes_soiree')
-      .select('theme, fichiers, reglages')
-      .eq('evenement_id', evenementId)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (actif) setTheme(themeDe(data));
-      });
+    let relance: ReturnType<typeof setTimeout> | undefined;
+    const lire = () => {
+      void supabaseNavigateur()
+        .from('themes_soiree')
+        .select('theme, fichiers, reglages')
+        .eq('evenement_id', evenementId)
+        .maybeSingle()
+        .then(({ data, error, status }) => {
+          if (!actif) return;
+          // La bibliothèque réessaie seule quelques secondes, puis renonce : après une panne plus
+          // longue, l'écran restait sans thème jusqu'à son rechargement (2026-11-28). Une table
+          // absente (404, base sans la migration) ne viendra pas : on n'insiste pas.
+          if (error && status !== 404) relance = setTimeout(lire, NOUVEL_ESSAI_MS);
+          else setTheme(themeDe(data));
+        });
+    };
+    lire();
     return () => {
       actif = false;
+      clearTimeout(relance);
     };
   }, [evenementId]);
 
-  const chemins = theme ? [...imagesDuTheme(theme), ...(sons ? sonsDuTheme(theme) : [])] : [];
+  // L'arche, un ornement, se télécharge avec les images mais ne retient pas le thème.
+  const chemins = theme
+    ? [
+        ...imagesDuTheme(theme),
+        ...(theme.fichiers.arche ? [theme.fichiers.arche] : []),
+        ...(sons ? sonsDuTheme(theme) : []),
+      ]
+    : [];
   const fichiers = useFichiersLocaux('themes', chemins);
 
   const adresseIllustration = theme ? fichiers.get(theme.fichiers.illustration) : undefined;

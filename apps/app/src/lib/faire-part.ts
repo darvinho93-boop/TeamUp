@@ -29,6 +29,8 @@ export interface FichiersFairePart {
   grain: string;
   /** La musique de l'arrivée : les premières notes, puis l'orchestre (WAV). */
   musique: string;
+  /** L'ornement au-dessus du nom d'un jeu (SVG), facultatif : sans lui, le thème tient. */
+  arche?: string;
   /** L'ambiance de la soirée, en boucle (WAV ou MP3) ; sans elle, l'ambiance Team Up! reste. */
   ambiance?: string;
   /**
@@ -147,6 +149,7 @@ export function themeDe(ligne: unknown): ThemeFairePart | null {
       rinceau: f['rinceau'] as string,
       grain: f['grain'] as string,
       musique: f['musique'] as string,
+      ...(estChemin(f['arche']) ? { arche: f['arche'] } : {}),
       ...(f['ambiance'] ? { ambiance: f['ambiance'] } : {}),
       ...(Object.keys(fonds).length ? { fonds } : {}),
       ...(Object.keys(remplacements).length ? { remplacements } : {}),

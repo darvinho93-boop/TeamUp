@@ -10,6 +10,7 @@ import {
   appeler,
   clientAnimateur,
   clientService,
+  copierLeTheme,
   creerEvenementJetable,
   hacher,
   supprimerEvenements,
@@ -46,6 +47,12 @@ test.afterAll(async () => {
 
 /** `CAPTURES=<dossier>` : une capture à chaque moment clé (revue visuelle). */
 const CAPTURES = process.env['CAPTURES'];
+/** `CAPTURES_THEME=<CODE>` : au thème de cette soirée de la base locale (`copierLeTheme`). */
+const CAPTURES_THEME = process.env['CAPTURES_THEME'];
+/** `TOURNOI_JOUEURS=29` : le grand tableau avec cet effectif, pour une soirée précise. */
+const JOUEURS = Number(process.env['TOURNOI_JOUEURS'] ?? 100);
+const PLACES = 2 ** Math.ceil(Math.log2(JOUEURS));
+const MATCHS = JOUEURS - PLACES / 2;
 const capturer = async (page: Page, nom: string) => {
   if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/tournoi-${nom}.png` });
 };
@@ -82,6 +89,7 @@ test('tournoi : du tirage au podium, avec les perdants notés à la régie', asy
   test.setTimeout(300_000);
   const service = clientService();
   const ev = await creerEvenementJetable({ equipes: 4, langues: ['fr'] });
+  if (CAPTURES_THEME) await copierLeTheme(CAPTURES_THEME, ev.id);
   crees.push(ev.id);
 
   // --- Deux vrais téléphones, puis la salle complétée à quatre équipes de quatre.
@@ -332,12 +340,13 @@ test('tournoi : du tirage au podium, avec les perdants notés à la régie', asy
   await expect(ecran.locator('[data-scene="programme"]')).toBeVisible({ timeout: 10_000 });
 });
 
-test('100 joueurs : le tour des 128 et ses exemptés tiennent, chaque prénom entier', async ({
+test(`${JOUEURS} joueurs : le tour des ${PLACES} et ses exemptés tiennent, chaque prénom entier`, async ({
   browser,
 }) => {
   test.setTimeout(120_000);
   const service = clientService();
   const ev = await creerEvenementJetable({ equipes: 8, langues: ['fr'] });
+  if (CAPTURES_THEME) await copierLeTheme(CAPTURES_THEME, ev.id);
   crees.push(ev.id);
   const { data: lesEquipes } = await service
     .from('equipes')
@@ -348,7 +357,7 @@ test('100 joueurs : le tour des 128 et ses exemptés tiennent, chaque prénom en
   const { data: lus, error } = await service
     .from('joueurs')
     .insert(
-      Array.from({ length: 100 }, (_, i) => ({
+      Array.from({ length: JOUEURS }, (_, i) => ({
         evenement_id: ev.id,
         equipe_id: equipes[i % 8]!.id,
         // Des prénoms longs, tous différents.
@@ -425,7 +434,7 @@ test('100 joueurs : le tour des 128 et ses exemptés tiennent, chaque prénom en
     poste: null,
   }));
   const sequence = prochaineSequence(matchs, 32)!;
-  expect(sequence.matchs).toHaveLength(32);
+  expect(sequence.matchs).toHaveLength(Math.min(32, MATCHS));
   const { data: version } = await service
     .from('pilotage')
     .select('maj_le')
@@ -450,15 +459,23 @@ test('100 joueurs : le tour des 128 et ses exemptés tiennent, chaque prénom en
 
   const regie = await connecter(browser, 'anna@teamup.test');
   const ecran = await ouvrirEcran(browser, regie, ev.code);
-  // Tout l'arbre à l'écran : les 100 prénoms, les 32 matchs lancés portant leur poste.
-  await expect(ecran.locator('.tu-arbre__place[data-tour="1"]')).toHaveCount(100, {
+  // Le thème n'habille la scène qu'une fois ses fichiers là : sans l'attendre, on mesurait (et on
+  // photographiait) l'écran de Team Up! (2026-11-28).
+  if (CAPTURES_THEME) {
+    await expect(ecran.locator('.tu-stage[data-theme-soiree="faire-part"]')).toBeVisible({
+      timeout: 20_000,
+    });
+    await ecran.waitForLoadState('networkidle');
+  }
+  // Tout l'arbre à l'écran : tous les prénoms, les matchs lancés (32 au plus) portant leur poste.
+  await expect(ecran.locator('.tu-arbre__place[data-tour="1"]')).toHaveCount(JOUEURS, {
     timeout: 10_000,
   });
-  await expect(ecran.locator('[data-testid^="poste-"]')).toHaveCount(32);
-  await expect(ecran.getByTestId('tournoi-exemptes')).toContainText('28 exemptés');
+  await expect(ecran.locator('[data-testid^="poste-"]')).toHaveCount(Math.min(32, MATCHS));
+  await expect(ecran.getByTestId('tournoi-exemptes')).toContainText(`${PLACES - JOUEURS} exemptés`);
   await ecran.evaluate(() => document.fonts.ready);
 
-  await expect(ecran.getByTestId('tournoi-tour')).toHaveText('Tour des 128');
+  await expect(ecran.getByTestId('tournoi-tour')).toHaveText(`Tour des ${PLACES}`);
   await capturer(ecran, 'ecran-32-postes');
 
   const mesure = await ecran.evaluate(() => {
@@ -500,7 +517,14 @@ test('100 joueurs : le tour des 128 et ses exemptés tiennent, chaque prénom en
     type: 'plus petit prénom à l’écran',
     description: `${mesure.taille.toFixed(1)} px`,
   });
-  expect(mesure).toMatchObject({ places: 100, hors: 0, chevauchent: 0, prenoms: 100, coupes: 0 });
+  console.log(`${JOUEURS} joueurs : plus petit prénom ${mesure.taille.toFixed(1)} px`, mesure);
+  expect(mesure).toMatchObject({
+    places: JOUEURS,
+    hors: 0,
+    chevauchent: 0,
+    prenoms: JOUEURS,
+    coupes: 0,
+  });
 });
 
 test('l’arbre tient dans le cadre à chaque tour, de 16 à 150 joueurs', async ({ browser }) => {

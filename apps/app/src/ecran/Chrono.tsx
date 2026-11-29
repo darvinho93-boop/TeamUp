@@ -41,6 +41,7 @@ export function Chrono({
   decalageMs,
   className,
   arret,
+  secondesSeules = false,
 }: {
   departMs: number | null;
   dureeS: number;
@@ -48,6 +49,8 @@ export function Chrono({
   className?: string;
   /** Temps écoulé figé (passage terminé) : le chrono ne tourne plus. */
   arret?: number;
+  /** « 5 » au lieu de « 0:05 » : un chrono de quelques secondes, dans l'anneau d'un thème. */
+  secondesSeules?: boolean;
 }) {
   const maintenant = useMaintenant(departMs !== null && arret === undefined);
 
@@ -76,7 +79,7 @@ export function Chrono({
       data-testid="chrono"
       role="timer"
     >
-      {formatChrono(reste)}
+      {secondesSeules ? reste : formatChrono(reste)}
     </span>
   );
 }

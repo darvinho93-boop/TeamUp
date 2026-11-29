@@ -6,6 +6,7 @@ import {
   appeler,
   clientAnimateur,
   clientService,
+  copierLeTheme,
   creerEvenementJetable,
   hacher,
   supprimerEvenements,
@@ -21,11 +22,18 @@ import {
  * `INVENTAIRE_LOGO=<fichier.png>` dépose ce logo de partenaire sur la soirée (2026-11-11) : chaque
  * scène se relit alors avec le coin haut gauche occupé. `INVENTAIRE_ECRAN=1` ne capture que
  * l'écran commun en 1 920, sans la régie ni les téléphones : la passe rapide.
+ * `INVENTAIRE_THEME=<CODE>` recopie le thème d'une soirée de la base locale (posé par
+ * `scripts/theme-soiree.mjs`) sur la soirée de l'inventaire (2026-11-28, T2) : chaque scène se
+ * relit au thème. Les fichiers des hôtes restent ceux de cette soirée, hors du dépôt.
+ * `INVENTAIRE_SEULEMENT=equipes,mime-trouve` ne capture que les états dont le nom contient l'un de
+ * ces mots : la soirée se déroule en entier, sans s'arrêter sur les autres.
  */
 
 const DOSSIER = process.env['INVENTAIRE'];
 const LOGO = process.env['INVENTAIRE_LOGO'];
 const ECRAN_SEUL = process.env['INVENTAIRE_ECRAN'] === '1';
+const THEME = process.env['INVENTAIRE_THEME'];
+const SEULEMENT = process.env['INVENTAIRE_SEULEMENT']?.split(',');
 /** Fausses photos : une étiquette lisible au milieu (des images de test, hors de la charte). */
 const TAILLE_ETIQUETTE = 120;
 test.skip(!DOSSIER, 'inventaire visuel : INVENTAIRE=<dossier> pour le lancer');
@@ -284,6 +292,7 @@ test('inventaire visuel de l’écran commun et du téléphone', async ({ browse
   test.setTimeout(30 * 60_000);
   const service = clientService();
   evenement = await creerEvenementJetable({ equipes: 6, langues: ['fr', 'en', 'ta'] });
+  if (THEME) await copierLeTheme(THEME, evenement.id);
   if (LOGO) {
     // Un PNG déjà rogné et à la taille (celui que la préparation aurait envoyé).
     const chemin = cheminLogo(evenement.id, randomUUID());
@@ -556,6 +565,7 @@ test('inventaire visuel de l’écran commun et du téléphone', async ({ browse
     } = {},
   ) => {
     numero++;
+    if (SEULEMENT && !SEULEMENT.some((mot) => nom.includes(mot))) return;
     const prefixe = String(numero).padStart(2, '0');
     for (const t of tailles) {
       await ecran.setViewportSize({ width: t.width, height: t.height });
@@ -564,6 +574,12 @@ test('inventaire visuel de l’écran commun et du téléphone', async ({ browse
         .locator('[data-en-direct="true"]')
         .waitFor({ timeout: 20_000 })
         .catch(() => {});
+      // Le thème n'habille la scène qu'une fois ses fichiers téléchargés.
+      if (THEME)
+        await ecran
+          .locator('.tu-stage[data-theme-soiree]')
+          .waitFor({ timeout: 30_000 })
+          .catch(() => {});
       await ecran.waitForTimeout(options.attente ?? 1500);
       await ecran.screenshot({ path: `${DOSSIER}/ecran-${t.nom}/${prefixe}-${nom}.png` });
     }
@@ -739,7 +755,14 @@ test('inventaire visuel de l’écran commun et du téléphone', async ({ browse
   await capturer('surenchere-themes');
   await etape(
     { ...sp(0), etape: 'chrono', chrono: 'demarrer', chrono_duree_s: 30 },
-    { p_passage: { id: sur.passages[0], statut: 'en_cours' } },
+    {
+      p_passage: {
+        id: sur.passages[0],
+        statut: 'en_cours',
+        // L'équipe adjugée, que l'écran nomme pendant le défi.
+        resultat: { equipe_champion: 5 },
+      },
+    },
   );
   await capturer('surenchere-chrono');
   await service

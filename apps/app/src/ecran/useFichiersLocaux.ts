@@ -5,7 +5,8 @@ import { supabaseNavigateur } from '@/lib/supabase-navigateur';
 
 /** Le temps d'une URL signée : seulement celui du téléchargement, le fichier est gardé ensuite. */
 const SIGNATURE_S = 600;
-const NOUVEL_ESSAI_MS = 10_000;
+/** Un téléchargement (ou la lecture d'un thème) raté se retente au bout de 10 s. */
+export const NOUVEL_ESSAI_MS = 10_000;
 
 /**
  * Des fichiers d'un bucket privé, téléchargés dès l'ouverture de l'écran sous la session de

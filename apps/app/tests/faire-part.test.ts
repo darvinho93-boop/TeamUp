@@ -25,6 +25,17 @@ const LIGNE = {
 };
 
 describe('un thème faire-part', () => {
+  it('prend une arche, et tient sans elle ou si elle est mal formée', () => {
+    const avec = (arche: unknown) =>
+      themeDe({ ...LIGNE, fichiers: { ...LIGNE.fichiers, ...(arche ? { arche } : {}) } });
+    expect(avec('essai/arche.svg')?.fichiers.arche).toBe('essai/arche.svg');
+    expect(avec(undefined)?.fichiers.arche).toBeUndefined();
+    expect(avec(42)).not.toBeNull();
+    expect(avec(42)?.fichiers.arche).toBeUndefined();
+    // Un ornement ne retient pas le thème : il n'est pas dans les images attendues.
+    expect(imagesDuTheme(avec('essai/arche.svg')!)).not.toContain('essai/arche.svg');
+  });
+
   it('se lit de la ligne de la base', () => {
     const theme = themeDe(LIGNE);
     expect(theme?.fichiers.musique).toBe('essai/musique.wav');
@@ -173,5 +184,15 @@ describe('l’ambiance d’une soirée à thème', () => {
     expect(fondDuTheme('ambiance', { ...accueil, ambianceTheme: false })).toBe('ambiance');
     expect(fondDuTheme('explication', accueil)).toBe('explication');
     expect(fondDuTheme(null, accueil)).toBeNull();
+  });
+
+  it('continue sur les équipes, le programme et Faisons connaissance, sauf fond propre', () => {
+    for (const scene of ['equipes', 'programme', 'connaissance']) {
+      expect(fondDuTheme(null, { ...accueil, scene })).toBe('ambiance-theme');
+      expect(fondDuTheme(null, { ...accueil, scene, fondPropre: true })).toBeNull();
+      expect(fondDuTheme(null, { ...accueil, scene, ambianceTheme: false })).toBeNull();
+    }
+    expect(fondDuTheme(null, { ...accueil, scene: 'jeu' })).toBeNull();
+    expect(fondDuTheme(null, { ...accueil, scene: 'scores' })).toBeNull();
   });
 });

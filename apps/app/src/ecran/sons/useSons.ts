@@ -205,7 +205,14 @@ export function useSons(
       return;
     }
     if (fond !== 'explication' || depart === null || duree === null) {
-      lecteur.fond(fondDuTheme(fond, { scene, ambianceTheme: !!ambianceTheme, entreeEnCours }));
+      lecteur.fond(
+        fondDuTheme(fond, {
+          scene,
+          ambianceTheme: !!ambianceTheme,
+          entreeEnCours,
+          fondPropre: fondsPrevus.has(scene as InstantMusical),
+        }),
+      );
       return;
     }
     const reste = depart + duree * 1000 - (Date.now() + decalageMs);

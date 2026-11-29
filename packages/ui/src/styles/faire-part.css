@@ -8,9 +8,13 @@
 @import '@fontsource/cormorant/latin-400.css';
 @import '@fontsource/cormorant/latin-400-italic.css';
 @import '@fontsource/cormorant/latin-500.css';
+@import '@fontsource/cormorant/latin-500-italic.css';
+@import '@fontsource/cormorant/latin-600.css';
+@import '@fontsource/cormorant/latin-700.css';
 @import '@fontsource/jost/latin-300.css';
 @import '@fontsource/jost/latin-400.css';
 @import '@fontsource/jost/latin-500.css';
+@import '@fontsource/jost/latin-600.css';
 
 /* ---------------------------------------------------------------- L'accueil, formé */
 
@@ -95,19 +99,19 @@
 }
 
 /* Le pictogramme dans leurs couleurs : sapin, or, champagne, sauge. */
-.tu-fp-accueil .tu-picto__teinte--navy {
+:is(.tu-fp-accueil, [data-theme-scenes='faire-part']) .tu-picto__teinte--navy {
   --tu-picto-teinte: var(--tu-fp-sapin);
 }
 
-.tu-fp-accueil .tu-picto__teinte--corail {
+:is(.tu-fp-accueil, [data-theme-scenes='faire-part']) .tu-picto__teinte--corail {
   --tu-picto-teinte: var(--tu-fp-or-vrai);
 }
 
-.tu-fp-accueil .tu-picto__teinte--sable {
+:is(.tu-fp-accueil, [data-theme-scenes='faire-part']) .tu-picto__teinte--sable {
   --tu-picto-teinte: var(--tu-fp-champagne);
 }
 
-.tu-fp-accueil .tu-picto__teinte--vert {
+:is(.tu-fp-accueil, [data-theme-scenes='faire-part']) .tu-picto__teinte--vert {
   --tu-picto-teinte: var(--tu-fp-sauge);
 }
 
@@ -1161,4 +1165,975 @@
   .tu-fp-bonus[data-coupe] .tu-karaoke__lignes {
     animation: tu-sortie 3s ease forwards;
   }
+}
+
+/* ---------------------------------------------------------------- Toute la soirée (T2) */
+
+/* Plan validé le 2026-11-27 (§ 4) : sur une soirée à thème, toutes les scènes prennent le papier,
+   l'encre sapin et l'or de leur carte ; Cormorant pour les titres et les textes, Jost pour les
+   chiffres, nets de loin. Couleurs d'équipe et rouge de « raté » gardés ; le vert d'un verdict
+   devient leur sapin. Le décor (`DecorFairePart`) est derrière la scène, qui laisse ses bords aux
+   rinceaux. `data-theme-scenes` est absent à l'ouverture et à l'accueil : rien de T2 n'y touche
+   (la surprise, et les styles propres à l'entrée, qui partent du beige de Team Up!). */
+.tu-stage[data-theme-scenes='faire-part'] {
+  --tu-bg: var(--tu-fp-papier);
+  --tu-surface: var(--tu-fp-papier-coeur);
+  --tu-surface-muted: var(--tu-fp-ivoire);
+  --tu-border: var(--tu-fp-filet);
+  --tu-text: var(--tu-fp-sapin);
+  --tu-text-muted: var(--tu-fp-doux);
+  --tu-primary: var(--tu-fp-sapin);
+  --tu-on-primary: var(--tu-fp-papier);
+  --tu-success: var(--tu-fp-sapin);
+  --tu-font-display: var(--tu-fp-serif);
+  --tu-font-body: var(--tu-fp-sans);
+  --tu-font-numeric: var(--tu-fp-sans);
+  --tu-font-display-ta: 'Cormorant', var(--tu-font-tamil);
+  --tu-font-body-ta: 'Jost', var(--tu-font-tamil);
+
+  isolation: isolate;
+  padding-inline: var(--tu-fp-scene-cote);
+}
+
+/* Les blocs qui prennent toute la largeur suivent les nouveaux bords. */
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-verdict {
+  margin-inline: calc(var(--tu-fp-scene-cote) * -1);
+  padding-inline: var(--tu-fp-scene-cote);
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-bandeau {
+  margin-inline: calc(var(--tu-fp-scene-cote) * -1);
+}
+
+/* Le décor ne crée pas de calque : le papier passe sous la scène, les rinceaux dessus (ils restent
+   dans les bords, que rien n'occupe), ce qui les garde visibles sur un verdict plein écran. */
+.tu-fp-decor {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.tu-fp-decor > * {
+  position: absolute;
+}
+
+.tu-fp-decor .tu-fp-fond {
+  z-index: -1;
+}
+
+/* Peint par un masque (le rinceau est d'une seule couleur, la sauge) : il passe à l'or sur le sapin. */
+.tu-fp-decor .tu-fp-rinceau {
+  z-index: 1;
+  background: var(--tu-fp-rinceau-couleur, var(--tu-fp-sauge));
+  mask: var(--tu-fp-rinceau-image) 0 0 / var(--tu-fp-rinceau) auto repeat-y;
+  transition:
+    background-color var(--tu-dur-base) var(--tu-ease),
+    opacity var(--tu-dur-base) var(--tu-ease);
+}
+
+.tu-stage[data-theme-scenes='faire-part']:has(.tu-stage-verdict, .tu-karaoke) {
+  --tu-fp-rinceau-couleur: var(--tu-fp-or);
+}
+
+/* Les marques des coins, dans le style de l'accueil, à la hauteur habituelle des scènes : plus
+   bas, comme à l'accueil, le compte Instagram chevauchait un en-tête aligné à gauche (quiz, sujet
+   de la Surenchère, photo). */
+.tu-fp-coin {
+  position: absolute;
+  z-index: 1;
+}
+
+.tu-fp-coin.tu-fp-insta {
+  top: var(--tu-space-3);
+  left: var(--tu-fp-scene-cote);
+}
+
+.tu-fp-coin.tu-fp-marque {
+  top: var(--tu-space-3);
+  right: var(--tu-fp-scene-cote);
+}
+
+.tu-stage--partenaire .tu-fp-coin.tu-fp-insta {
+  top: auto;
+  bottom: var(--tu-fp-insta-haut);
+}
+
+.tu-stage:has(.tu-stage-verdict, .tu-karaoke) .tu-fp-coin.tu-fp-insta {
+  color: var(--tu-fp-champagne);
+}
+
+.tu-stage:has(.tu-stage-verdict, .tu-karaoke) .tu-fp-coin.tu-fp-marque {
+  color: var(--tu-fp-or-clair);
+}
+
+/* Entre deux jeux, le logo en plein écran prend aussi leurs couleurs, et arrive comme l'original. */
+[data-theme-scenes='faire-part'] .tu-interlude {
+  background: var(--tu-fp-papier);
+}
+
+[data-theme-scenes='faire-part'] .tu-interlude .tu-picto__teinte {
+  --tu-picto-teinte-opacite: 1;
+}
+
+.tu-picto__teinte--navy {
+  --tu-picto-dx: 0%;
+  --tu-picto-dy: -110%;
+  --tu-picto-rang: 0;
+}
+
+.tu-picto__teinte--corail {
+  --tu-picto-dx: 110%;
+  --tu-picto-dy: 0%;
+  --tu-picto-rang: 1;
+}
+
+.tu-picto__teinte--sable {
+  --tu-picto-dx: 0%;
+  --tu-picto-dy: 110%;
+  --tu-picto-rang: 2;
+}
+
+.tu-picto__teinte--vert {
+  --tu-picto-dx: -110%;
+  --tu-picto-dy: 0%;
+  --tu-picto-rang: 3;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tu-picto--anime .tu-picto__teinte {
+    animation: tu-picto-arrivee var(--tu-dur-logo) var(--tu-ease-logo) both;
+    animation-delay: calc(var(--tu-picto-rang) * var(--tu-dur-fast));
+  }
+}
+
+/* Verdicts plein écran : « trouvé » et le buzz sur leur sapin, éclairé au milieu, les rinceaux en
+   or (plus haut) ; le rouge de « raté » reste. */
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-verdict--vert {
+  background: radial-gradient(
+    ellipse 70% 70% at 50% 45%,
+    var(--tu-fp-sapin-lumiere) 0%,
+    var(--tu-fp-sapin) 55%,
+    var(--tu-fp-nuit) 100%
+  );
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-verdict--vert .tu-verdict__titre,
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-verdict--vert .tu-verdict__points {
+  color: var(--tu-fp-or-clair);
+}
+
+/* Le karaoké du Blind test sur leur sapin, comme le bonus ; la ligne garde la couleur de l'équipe. */
+.tu-stage[data-theme-scenes='faire-part'] .tu-karaoke {
+  --tu-navy-900: var(--tu-fp-nuit);
+}
+
+/* Mêlée à la nuit, la couleur d'une équipe virait au brun : la lumière vient de leur sapin. */
+.tu-stage[data-theme-scenes='faire-part'] .tu-karaoke:not(.tu-fp-bonus *) {
+  background: radial-gradient(
+    ellipse at center,
+    var(--tu-fp-sapin-lumiere) 0%,
+    var(--tu-fp-sapin) 45%,
+    var(--tu-fp-nuit) 100%
+  );
+}
+
+/* Le cachet de cire d'une équipe (`CachetCire`) : la cire à sa couleur, éclairée en haut à gauche,
+   un anneau frappé, le numéro en Cormorant. */
+.tu-cachet {
+  --tu-cachet-taille: var(--tu-fp-cachet);
+
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--tu-cachet-taille);
+  aspect-ratio: 1;
+  filter: drop-shadow(0 0.25rem 0.375rem var(--tu-fp-cire-ombre));
+}
+
+.tu-cachet__cire {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.tu-cachet__goutte {
+  fill: var(--tu-team-color);
+}
+
+.tu-cachet__reflet {
+  stop-color: var(--tu-fp-eclat-blanc);
+  stop-opacity: 0.4;
+}
+
+.tu-cachet__mat {
+  stop-color: var(--tu-fp-eclat-blanc);
+  stop-opacity: 0;
+}
+
+.tu-cachet__creux {
+  stop-color: var(--tu-fp-nuit);
+  stop-opacity: 0.35;
+}
+
+.tu-cachet__anneau {
+  fill: none;
+  stroke: var(--tu-fp-nuit);
+  stroke-opacity: 0.3;
+  stroke-width: 1.6;
+}
+
+.tu-cachet__anneau-clair {
+  fill: none;
+  stroke: var(--tu-fp-eclat-blanc);
+  stroke-opacity: 0.3;
+  stroke-width: 1.1;
+}
+
+.tu-cachet__numero {
+  position: relative;
+  color: var(--tu-fp-eclat-blanc);
+  font-family: var(--tu-fp-serif);
+  font-size: calc(var(--tu-cachet-taille) * 0.46);
+  font-weight: 600;
+  line-height: 1;
+  text-shadow: 0 -0.0625rem 0 var(--tu-fp-cire-frappe);
+}
+
+.tu-cachet--grand {
+  --tu-cachet-taille: var(--tu-fp-cachet-grand);
+}
+
+/* Dans un verdict, le cachet se réduit avec le reste (`useAjusterTexte`). */
+.tu-verdict .tu-cachet {
+  --tu-cachet-taille: calc(var(--tu-fp-cachet) * var(--tu-verdict-echelle, 1));
+}
+
+/* Les titres des scènes : Cormorant, centrés, sur le filet d'or à la feuille de leur carte. */
+.tu-stage[data-theme-scenes='faire-part'] :is(h1.tu-stage__xl, .tu-stage-intro__jeu) {
+  font-weight: 500;
+  text-align: center;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] :is(h1.tu-stage__xl, .tu-stage-intro__jeu)::after {
+  content: '';
+  display: block;
+  width: var(--tu-fp-filet-largeur);
+  height: var(--tu-fp-filet-hauteur);
+  margin: var(--tu-space-2) auto 0;
+  background: var(--tu-fp-or);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='1'%3E%3Cstop offset='0' stop-opacity='0'/%3E%3Cstop offset='.6'/%3E%3C/linearGradient%3E%3ClinearGradient id='d' x1='1' x2='0'%3E%3Cstop offset='0' stop-opacity='0'/%3E%3Cstop offset='.6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='11.5' width='178' height='1' fill='url(%23g)'/%3E%3Crect x='222' y='11.5' width='178' height='1' fill='url(%23d)'/%3E%3Cpath d='M200 3C207 9 207 15 200 21C193 15 193 9 200 3Z' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+/* Les équipes : des cartes de papier à double filet d'or, le cachet de cire à cheval sur le haut,
+   le nom en Cormorant, l'effectif en italique doré, les prénoms en petites capitales de Jost. */
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-equipes .tu-stage-teams--scene {
+  row-gap: calc(var(--tu-fp-cachet) * 0.75);
+  padding-top: calc(var(--tu-fp-cachet) * 0.5);
+}
+
+/* Ailleurs (fin du quiz, mots de la Surenchère), la carte garde le bandeau de son équipe ; sur la
+   scène des équipes, le cachet le remplace. */
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-team {
+  border: 0.0625rem solid var(--tu-fp-filet);
+  border-top: var(--tu-space-2) solid var(--tu-team-color);
+  border-radius: var(--tu-fp-encadre-rayon);
+  outline: 0.0625rem solid var(--tu-fp-filet);
+  outline-offset: calc(var(--tu-fp-carte-filet) * -1);
+  background: var(--tu-fp-papier-coeur);
+  box-shadow: var(--tu-fp-ombre);
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-equipes .tu-stage-team {
+  position: relative;
+  align-items: center;
+  padding-top: calc(var(--tu-fp-cachet) * 0.55);
+  border-top: 0.0625rem solid var(--tu-fp-filet);
+}
+
+.tu-stage-team > .tu-cachet {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% -50%;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-equipes .tu-stage-team__tete {
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-team__nom {
+  max-width: 100%;
+  font-weight: 500;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-team__nombre {
+  color: var(--tu-fp-or);
+  font-family: var(--tu-fp-serif);
+  font-style: italic;
+  font-weight: 500;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-membre {
+  font-family: var(--tu-fp-sans);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-membre:lang(ta),
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-membre :lang(ta) {
+  letter-spacing: normal;
+}
+
+/* Le capitaine : une feuille d'or à la place de l'étoile. Seule la feuille (::before) est
+   inclinée : `useTenirEnLargeur` mesure aussi les boîtes pivotées, et l'étoile inclinée sortait de
+   la ligne. Le prénom du capitaine, quand il était le plus long de sa colonne, tombait à 60 %. */
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-membre__capitaine {
+  position: relative;
+  color: transparent;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-membre__capitaine::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.32em;
+  height: 0.5em;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: var(--tu-fp-or);
+  translate: -50% -50%;
+  rotate: 35deg;
+}
+
+/* La clôture à thème (`ClotureFairePart`) : leur carte, au pas de la piste du reel. */
+.tu-fp-cloture {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tu-space-3);
+  text-align: center;
+}
+
+.tu-fp-cloture__illustration {
+  height: var(--tu-fp-cloture-illustration);
+}
+
+.tu-fp-cloture__mh {
+  height: var(--tu-fp-cloture-mh);
+}
+
+.tu-fp-cloture__prenoms {
+  width: var(--tu-fp-cloture-prenoms);
+}
+
+.tu-fp-cloture__date {
+  font-family: var(--tu-fp-serif);
+  font-size: var(--tu-fp-cloture-date);
+  font-style: italic;
+  font-weight: 500;
+}
+
+.tu-fp-filet {
+  flex: none;
+  width: var(--tu-fp-filet-largeur);
+  height: var(--tu-fp-filet-hauteur);
+  background: var(--tu-fp-or);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='1'%3E%3Cstop offset='0' stop-opacity='0'/%3E%3Cstop offset='.6'/%3E%3C/linearGradient%3E%3ClinearGradient id='d' x1='1' x2='0'%3E%3Cstop offset='0' stop-opacity='0'/%3E%3Cstop offset='.6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='11.5' width='178' height='1' fill='url(%23g)'/%3E%3Crect x='222' y='11.5' width='178' height='1' fill='url(%23d)'/%3E%3Cpath d='M200 3C207 9 207 15 200 21C193 15 193 9 200 3Z' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.tu-fp-cloture__merci {
+  --tu-multi-taille: var(--tu-fp-cloture-merci);
+
+  font-family: var(--tu-fp-serif);
+  font-size: var(--tu-fp-cloture-merci);
+  font-style: italic;
+  font-weight: 500;
+}
+
+.tu-fp-cloture__avis {
+  --tu-multi-taille: var(--tu-size-2xl);
+
+  color: var(--tu-fp-or);
+  font-style: italic;
+}
+
+.tu-fp-cloture__signature {
+  display: flex;
+  align-items: center;
+  gap: var(--tu-space-3);
+  margin-top: var(--tu-space-4);
+  color: var(--tu-fp-doux);
+  font-family: var(--tu-fp-sans);
+  font-size: var(--tu-fp-cloture-signature);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+
+.tu-fp-cloture__signature .tu-picto__teinte {
+  --tu-picto-teinte-opacite: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tu-stage:not([data-d-emblee]) .tu-fp-cloture__illustration {
+    animation: tu-fp-fond 2.4s ease 0.6s both;
+  }
+
+  .tu-stage:not([data-d-emblee]) .tu-fp-cloture__mh {
+    animation: tu-fp-cloture-sceau 0.9s var(--tu-ease) var(--tu-fp-c-logo) both;
+  }
+
+  .tu-stage:not([data-d-emblee]) .tu-fp-cloture__prenoms {
+    animation: tu-fp-fond 1.2s ease var(--tu-fp-c-nom) both;
+  }
+
+  .tu-stage:not([data-d-emblee])
+    :is(.tu-fp-cloture__date, .tu-fp-cloture__filet, .tu-fp-cloture__merci) {
+    animation: tu-fp-cloture-monte 0.9s var(--tu-ease) var(--tu-fp-c-merci) both;
+  }
+
+  .tu-stage:not([data-d-emblee]) :is(.tu-fp-cloture__signature, .tu-fp-cloture__avis--suite) {
+    animation: tu-fp-fond 1s ease var(--tu-fp-c-fin) both;
+  }
+}
+
+@keyframes tu-fp-cloture-sceau {
+  from {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+@keyframes tu-fp-cloture-monte {
+  from {
+    opacity: 0;
+    transform: translateY(var(--tu-space-4));
+  }
+}
+
+/* La fête au thème : des feuilles d'or, de sauge et de champagne qui tombent en tournoyant, à la
+   place des confettis ; pas de feux d'artifice. */
+.tu-stage[data-theme-scenes='faire-part'] {
+  --tu-dur-confetti: var(--tu-fp-dur-feuilles);
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-confetti {
+  width: var(--tu-fp-feuille-fete);
+  height: calc(var(--tu-fp-feuille-fete) * 1.9);
+  border-radius: 0 100% 0 100%;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-confetti:nth-child(3n + 1) {
+  --tu-celebration-couleur: var(--tu-fp-or-vrai);
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-confetti:nth-child(3n + 2) {
+  --tu-celebration-couleur: var(--tu-fp-sauge);
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-confetti:nth-child(3n + 3) {
+  --tu-celebration-couleur: var(--tu-fp-champagne);
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-feu {
+  display: none;
+}
+
+/* Le podium au thème : le cachet de l'équipe au-dessus de son nom en Cormorant, des marches de
+   papier à double filet d'or, une médaille dans chacune. */
+.tu-stage[data-theme-scenes='faire-part'] [data-scene='podium'] .tu-team--badge {
+  background: none;
+  color: var(--tu-text);
+  font-family: var(--tu-fp-serif);
+  font-weight: 500;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-podium__points {
+  color: var(--tu-fp-or);
+  font-weight: 500;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-podium__socle {
+  border: 0.0625rem solid var(--tu-fp-filet);
+  border-bottom: 0;
+  outline: 0.0625rem solid var(--tu-fp-filet);
+  outline-offset: calc(var(--tu-fp-carte-filet) * -1);
+  background: var(--tu-fp-papier-coeur);
+  box-shadow: var(--tu-fp-ombre);
+  color: var(--tu-fp-or);
+  font-family: var(--tu-fp-serif);
+  font-weight: 500;
+}
+
+.tu-stage[data-theme-scenes='faire-part']
+  [data-scene='podium']
+  .tu-stage-podium__marche--1
+  .tu-stage-podium__socle {
+  height: var(--tu-fp-podium-1);
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-podium-merci {
+  font-family: var(--tu-fp-serif);
+  font-style: italic;
+  font-weight: 500;
+}
+
+/* Le buzz du Blind test (et l'équipe qui vient de se tromper) : sur leur sapin, le cachet de
+   l'équipe, son nom en or. */
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-blind__main {
+  --tu-text: var(--tu-fp-papier);
+  --tu-text-muted: var(--tu-fp-champagne);
+
+  background: radial-gradient(
+    ellipse 70% 70% at 50% 45%,
+    var(--tu-fp-sapin-lumiere) 0%,
+    var(--tu-fp-sapin) 55%,
+    var(--tu-fp-nuit) 100%
+  );
+  color: var(--tu-text);
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-blind__equipe {
+  color: var(--tu-fp-or-clair);
+  font-weight: 500;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-blind__main .tu-stage__xl {
+  font-style: italic;
+  font-weight: 500;
+}
+
+/* Le verdict commun : le cachet au-dessus de l'équipe, qui n'a plus besoin de sa pastille. */
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-verdict--vert .tu-team--badge {
+  background: none;
+  color: var(--tu-fp-champagne);
+  font-family: var(--tu-fp-serif);
+  font-weight: 500;
+}
+
+/* Les marques des coins gardent la Jost de l'accueil (la scène, elle, est en Cormorant). */
+.tu-fp-coin {
+  font-family: var(--tu-fp-sans);
+}
+
+/* Les grands titres qui ne sont pas des chiffres (`tu-stage__giant` est la taille des chronos). */
+.tu-stage[data-theme-scenes='faire-part'] :is(.tu-stage-intro__jeu, .tu-stage-blind__equipe) {
+  font-family: var(--tu-fp-serif);
+}
+
+/* La règle d'un jeu : un encadré de papier à double filet d'or, son titre en capitales de Jost
+   dorées, la règle en italique. */
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-regle {
+  border: 0.0625rem solid var(--tu-fp-filet);
+  border-radius: var(--tu-fp-encadre-rayon);
+  outline: 0.0625rem solid var(--tu-fp-filet);
+  outline-offset: calc(var(--tu-fp-carte-filet) * -1);
+  background: var(--tu-fp-papier-coeur);
+  box-shadow: var(--tu-fp-ombre);
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-regle__titre {
+  color: var(--tu-fp-or);
+  font-family: var(--tu-fp-sans);
+  font-size: var(--tu-size-xl);
+  font-weight: 500;
+  letter-spacing: 0.3em;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-regle .tu-stage-multi {
+  font-style: italic;
+  font-weight: 500;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-regle .tu-stage-multi :lang(ta) {
+  font-style: normal;
+}
+
+/* Des chiffres alignés partout : ceux de Cormorant descendent sous la ligne par défaut. */
+.tu-stage[data-theme-scenes='faire-part'] {
+  font-variant-numeric: lining-nums;
+}
+
+/* Le programme : les jeux sur des cartes de papier à double filet ; celui en cours sur le sapin. */
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-list--programme .tu-stage-list__item {
+  border: 0.0625rem solid var(--tu-fp-filet);
+  border-radius: var(--tu-fp-encadre-rayon);
+  outline: 0.0625rem solid var(--tu-fp-filet);
+  outline-offset: calc(var(--tu-fp-carte-filet) * -1);
+  box-shadow: var(--tu-fp-ombre);
+  font-weight: 500;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-list--programme .tu-stage-list__item::before {
+  color: var(--tu-fp-or);
+}
+
+.tu-stage[data-theme-scenes='faire-part']
+  .tu-stage-list--programme
+  .tu-stage-list__item--courant::before {
+  color: var(--tu-fp-or-clair);
+}
+
+/* La carte centre son en-tête, mais la liste des prénoms (un conteneur de requête en taille) doit
+   garder toute la largeur : centrée, elle tombait à zéro. Les prénoms se centrent dans leur colonne. */
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-team > .tu-stage-membres {
+  align-self: stretch;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-equipes .tu-stage-membre {
+  text-align: center;
+}
+
+/* Les points d'un verdict : la Jost des chiffres, plus légère sur le sapin. */
+.tu-stage[data-theme-scenes='faire-part'] .tu-verdict__points {
+  font-weight: 500;
+}
+
+/* Au podium, le cachet prend la place de la coupe et des médailles : la marche dit déjà la place,
+   et la pile (récompense, cachet, nom, points) poussait le merci hors de l'écran. */
+.tu-stage[data-theme-scenes='faire-part'] [data-scene='podium'] .tu-stage-podium__recompense {
+  display: none;
+}
+
+/* Sur leur sapin, le personnage sapin du logo passe au papier ; sur le rouge et sur la couleur
+   d'une équipe, les marques et les rinceaux passent en blanc (l'or et le champagne s'y perdaient). */
+.tu-stage[data-theme-scenes='faire-part']:has(.tu-stage-verdict, .tu-karaoke)
+  .tu-fp-coin
+  .tu-picto__teinte--navy {
+  --tu-picto-teinte: var(--tu-fp-papier);
+}
+
+.tu-stage[data-theme-scenes='faire-part']:has(.tu-stage-verdict--rouge, .tu-stage-verdict--equipe) {
+  --tu-fp-rinceau-couleur: var(--tu-fp-eclat-blanc);
+}
+
+.tu-stage[data-theme-scenes='faire-part']:has(.tu-stage-verdict--rouge, .tu-stage-verdict--equipe)
+  .tu-fp-coin:is(.tu-fp-insta, .tu-fp-marque) {
+  color: var(--tu-fp-eclat-blanc);
+}
+
+.tu-stage[data-theme-scenes='faire-part']:has(.tu-stage-verdict--rouge, .tu-stage-verdict--equipe)
+  .tu-fp-coin
+  .tu-picto__teinte {
+  --tu-picto-teinte: var(--tu-fp-eclat-blanc);
+}
+
+/* Carrousel des équipes : l'en-tête et le cachet laissent moins de place. Les rangs se partagent
+   ce qui reste, au lieu de garder leur hauteur et de sortir de la carte (écart au plancher de
+   2 rem, pour une soirée à thème seulement). */
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-equipes .tu-stage-membres--carrousel {
+  grid-template-rows: repeat(var(--tu-stage-membres-rangs), minmax(0, 1fr));
+}
+
+.tu-stage[data-theme-scenes='faire-part']
+  .tu-stage-equipes
+  .tu-stage-membres--carrousel
+  .tu-stage-membre {
+  font-size: min(
+    100cqh / var(--tu-stage-membres-rangs) * var(--tu-stage-membre-ratio),
+    var(--tu-stage-membre-max)
+  );
+  line-height: calc(100cqh / var(--tu-stage-membres-rangs));
+  letter-spacing: 0.02em;
+}
+
+/* ---- Les éléments de la planche (2026-11-28) */
+
+/* Un petit libellé en capitales dorées : le jeu et son thème, « Le podium ». En flex, chaque
+   langue a sa boîte : en ligne, celle du tamoul dépassait de la ligne, `useAjusterTexte` y voyait
+   un débordement et réduisait toute la scène de moitié. */
+.tu-stage[data-theme-scenes='faire-part'] .tu-fp-lib {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  color: var(--tu-fp-or);
+  font-family: var(--tu-fp-sans);
+  font-size: var(--tu-fp-lib);
+  font-weight: 500;
+  letter-spacing: 0.36em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-fp-lib > span + span::before {
+  content: '·';
+  margin-inline: 0.6em;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-fp-lib :lang(ta) {
+  letter-spacing: normal;
+}
+
+/* La présentation d'un jeu : la branche, sa place au programme, son nom sur le filet, puis la
+   règle en italique, sans cadre, et l'ordre de passage. */
+.tu-fp-arche {
+  flex: none;
+  width: var(--tu-fp-arche-largeur);
+  height: var(--tu-fp-arche-hauteur);
+  background: var(--tu-fp-arche-image) center / contain no-repeat;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-fp-rang {
+  color: var(--tu-fp-or-heures);
+  font-size: var(--tu-fp-rang);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-intro {
+  align-items: center;
+  gap: var(--tu-space-4);
+  text-align: center;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-intro .tu-stage-centre {
+  display: contents;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-intro .tu-stage-intro__jeu {
+  font-size: var(--tu-fp-titre-jeu);
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-intro .tu-stage-regle {
+  order: 1;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-intro .tu-stage-regle__titre {
+  display: none;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-intro .tu-stage-regle .tu-stage-multi {
+  --tu-multi-taille: var(--tu-fp-regle);
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-intro .tu-stage-multi__premier {
+  font-weight: 400;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-intro .tu-stage-ordre {
+  order: 2;
+}
+
+/* Le chrono en anneau (`AnneauChrono`) : un filet d'or qui se vide ; orange puis rouge avec les
+   chiffres. Dans la Surenchère, il se réduit avec le sujet. */
+.tu-fp-anneau {
+  --tu-anneau-taille: calc(var(--tu-fp-anneau) * var(--tu-surenchere-echelle, 1));
+  --tu-anneau-chiffres: calc(var(--tu-fp-anneau-chiffres) * var(--tu-surenchere-echelle, 1));
+  --tu-anneau-fond: var(--tu-fp-anneau-fond);
+  --tu-anneau-trait: var(--tu-fp-or);
+
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--tu-anneau-taille);
+  height: var(--tu-anneau-taille);
+}
+
+.tu-fp-anneau:has(.tu-stage-chrono--alerte) {
+  --tu-anneau-trait: var(--tu-alerte);
+}
+
+.tu-fp-anneau:has(.tu-stage-chrono--critique) {
+  --tu-anneau-trait: var(--tu-danger);
+}
+
+.tu-fp-anneau__cercle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  rotate: -90deg;
+}
+
+.tu-fp-anneau__fond,
+.tu-fp-anneau__arc {
+  fill: none;
+  stroke: var(--tu-anneau-fond);
+  stroke-width: 2.2;
+}
+
+.tu-fp-anneau__arc {
+  stroke: var(--tu-anneau-trait);
+  stroke-dasharray: 1;
+  stroke-width: 3;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-fp-anneau .tu-stage-chrono.tu-stage__giant {
+  position: relative;
+  font-size: var(--tu-anneau-chiffres);
+  font-weight: 500;
+}
+
+/* Au buzz, sur le sapin : l'orange et le rouge n'y tiennent pas, tout reste clair. */
+.tu-fp-anneau.tu-fp-anneau--buzz {
+  --tu-anneau-taille: var(--tu-fp-anneau-buzz);
+  --tu-anneau-chiffres: var(--tu-fp-anneau-buzz-chiffres);
+  --tu-anneau-fond: var(--tu-fp-anneau-fond-sombre);
+  --tu-anneau-trait: var(--tu-fp-champagne);
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-fp-anneau--buzz .tu-stage-chrono {
+  color: var(--tu-fp-papier);
+}
+
+/* La Surenchère : l'équipe qui relève le défi avec son cachet, en italique ; le sujet sur le
+   filet, sans « Le sujet » au-dessus. */
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-surenchere .tu-fp-lib {
+  font-size: var(--tu-fp-lib);
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-surenchere .tu-stage__muted {
+  display: none;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-defi {
+  font-style: italic;
+  font-weight: 400;
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-defi .tu-team--badge {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--tu-fp-serif);
+  font-weight: 500;
+}
+
+.tu-stage-defi .tu-cachet {
+  --tu-cachet-taille: calc(var(--tu-fp-cachet) * 0.9 * var(--tu-surenchere-echelle, 1));
+}
+
+/* Le podium : leur monogramme et « Le podium » en tête ; les marches baissent d'autant, chacune
+   avec sa médaille. */
+.tu-fp-podium-tete {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--tu-space-2);
+}
+
+.tu-fp-podium-tete img {
+  height: var(--tu-fp-podium-mh);
+}
+
+.tu-stage[data-theme-scenes='faire-part']
+  [data-scene='podium']
+  .tu-stage-podium__marche--2
+  .tu-stage-podium__socle {
+  height: var(--tu-fp-podium-2);
+}
+
+.tu-stage[data-theme-scenes='faire-part']
+  [data-scene='podium']
+  .tu-stage-podium__marche--3
+  .tu-stage-podium__socle {
+  height: var(--tu-fp-podium-3);
+}
+
+.tu-fp-medaille {
+  display: grid;
+  place-items: center;
+  width: var(--tu-fp-medaille);
+  height: var(--tu-fp-medaille);
+  border-radius: var(--tu-radius-pill);
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--tu-fp-or-medaille),
+    var(--tu-fp-or-vrai) 55%,
+    var(--tu-fp-or-medaille-creux)
+  );
+  box-shadow: 0 0.375rem 0.75rem var(--tu-fp-cire-ombre);
+  color: var(--tu-fp-eclat-blanc);
+  font-family: var(--tu-fp-serif);
+  font-size: var(--tu-fp-medaille-chiffre);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.tu-fp-medaille--2 {
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--tu-fp-argent-clair),
+    var(--tu-fp-argent) 55%,
+    var(--tu-fp-argent-creux)
+  );
+}
+
+.tu-fp-medaille--3 {
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--tu-fp-bronze-clair),
+    var(--tu-fp-bronze) 55%,
+    var(--tu-fp-bronze-creux)
+  );
+}
+
+.tu-fp-medaille sup {
+  font-size: 0.5em;
+  line-height: 0;
+}
+
+/* « Capitaine : », pour les lecteurs d'écran seulement, compte aussi dans la largeur mesurée du
+   prénom (`useTenirEnLargeur`) : en capitales espacées, il pouvait dépasser un prénom court. */
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-membre .tu-visually-hidden {
+  font-size: 0.0625rem;
+  letter-spacing: normal;
+}
+
+/* Le Blind test : le libellé en capitales, l'égaliseur en sapin, sauge et or (plus d'orange). */
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-blind__numero {
+  color: var(--tu-fp-or);
+  font-family: var(--tu-fp-sans);
+  font-size: var(--tu-fp-lib);
+  font-weight: 500;
+  letter-spacing: 0.36em;
+  text-transform: uppercase;
+}
+
+.tu-stage[data-theme-scenes='faire-part']:has(.tu-stage-verdict) .tu-stage-blind__numero {
+  color: var(--tu-fp-champagne);
+}
+
+.tu-stage[data-theme-scenes='faire-part']
+  .tu-stage-blind__egaliseur:not(.tu-karaoke__egaliseur)
+  .tu-stage-blind__barre:nth-child(3n + 2) {
+  background: var(--tu-fp-sauge);
+}
+
+.tu-stage[data-theme-scenes='faire-part']
+  .tu-stage-blind__egaliseur:not(.tu-karaoke__egaliseur)
+  .tu-stage-blind__barre:nth-child(3n) {
+  background: var(--tu-fp-or-clair);
+}
+
+/* Le podium du tournoi garde sa coupe, ses médailles et la pastille de l'équipe : ses marches
+   portent des joueurs, sans cachet. L'arbre reste entre les rinceaux (il débordait de la marge de
+   la scène) et ses traits prennent leurs couleurs ; ceux des équipes gardent les leurs. */
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-tournoi {
+  --tu-navy-50: var(--tu-fp-ivoire);
+  --tu-navy-200: var(--tu-fp-champagne);
+  --tu-navy-500: var(--tu-fp-sauge-fonce);
+  --tu-navy-700: var(--tu-fp-sapin);
+}
+
+.tu-stage[data-theme-scenes='faire-part'] .tu-stage-tournoi .tu-arbre {
+  margin-inline: 0;
 }

@@ -7,6 +7,7 @@ import type { EquipeSalle } from '@/lib/salle';
 import { Celebration, type Force } from './Celebration';
 import { useAjusterTexte } from './useAjusterTexte';
 import { useCompteur } from './useCompteur';
+import { CachetCire } from './faire-part/CachetCire';
 
 /** Les points partent quand le titre a fini d'entrer (`--tu-dur-verdict`). */
 const DELAI_POINTS_MS = 500;
@@ -69,6 +70,8 @@ export function Verdict({
       data-ton={ton}
       data-en-direct={enDirect || undefined}
     >
+      {/* Sur la couleur de l'équipe, un cachet de la même couleur ne se verrait pas. */}
+      {equipe && ton !== 'equipe' && <CachetCire numero={equipe.numero} />}
       {equipe &&
         (ton === 'equipe' ? (
           // Sur la couleur de l'équipe, une pastille de la même couleur ne se verrait pas.

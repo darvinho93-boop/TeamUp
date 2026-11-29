@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { cx, teamModifier } from '@teamup/ui/react';
 import { POINTS_BLIND, resultatBlindDe, type EtapeBlind } from '@teamup/game';
@@ -13,6 +13,9 @@ import { Karaoke } from './Karaoke';
 import { useCompteur } from './useCompteur';
 import { useMusiquesDuJeu } from './useMusiquesDuJeu';
 import { useParoles } from './useParoles';
+import { AnneauChrono } from './faire-part/AnneauChrono';
+import { CachetCire } from './faire-part/CachetCire';
+import { ThemeContexte } from './faire-part/useThemeSoiree';
 
 /** Une référence stable : le suivi du karaoké ne repart pas à chaque rendu. */
 const AUCUNE_PAROLE: readonly LigneParoles[] = [];
@@ -35,6 +38,8 @@ export function BlindTest({
 }) {
   const t = useTranslations('ecran.blind');
   const tEcran = useTranslations('ecran');
+  const tJeux = useTranslations('jeux');
+  const theme = useContext(ThemeContexte) !== null;
   const passage = passageCourant(etat);
   const etape = etat.pilotage.etape as EtapeBlind | null;
   const resultat = resultatBlindDe(passage?.resultat);
@@ -60,6 +65,7 @@ export function BlindTest({
   const enJeu = etat.equipes.filter((e) => e.joueurs > 0);
   const numero = (
     <p className="tu-stage__m tu-stage-blind__numero">
+      {theme && `${tJeux('blind')} · `}
       {t('titre', { n: passage.ordre, total: manche.passages.length })}
     </p>
   );
@@ -79,6 +85,7 @@ export function BlindTest({
         data-etape={etape}
       >
         {numero}
+        {qui && <CachetCire numero={qui.numero} className="tu-cachet--grand" />}
         {/* Le nom seul en grand, puis la consigne : « Les Comètes a buzzé ! » sonnait faux avec
             un nom au pluriel (audit du 2026-11-26). */}
         <p className="tu-stage__giant tu-stage-blind__equipe" data-testid="blind-equipe">
@@ -89,12 +96,20 @@ export function BlindTest({
             <p className="tu-stage__xl" data-testid="blind-a-vous">
               {t('aVous')}
             </p>
-            <Chrono
+            <AnneauChrono
               departMs={etat.pilotage.chrono_depart_ms}
               dureeS={etat.pilotage.chrono_duree_s ?? 7}
               decalageMs={decalageMs}
-              className="tu-stage__giant"
-            />
+              className="tu-fp-anneau--buzz"
+            >
+              <Chrono
+                departMs={etat.pilotage.chrono_depart_ms}
+                dureeS={etat.pilotage.chrono_duree_s ?? 7}
+                decalageMs={decalageMs}
+                className="tu-stage__giant"
+                secondesSeules={theme}
+              />
+            </AnneauChrono>
             <p className="tu-stage__xl">{t('reponse')}</p>
           </>
         ) : (

@@ -182,3 +182,24 @@ export const TABLES = [
   'matchs_tournoi',
   'themes_soiree',
 ] as const;
+
+/**
+ * Recopie le thème d'une soirée de la base locale (posé par `scripts/theme-soiree.mjs`) sur une
+ * soirée de test, pour une revue visuelle au thème (2026-11-28). Les fichiers des hôtes restent
+ * ceux de la soirée d'origine, hors du dépôt ; la ligne part en cascade avec la soirée de test.
+ */
+export async function copierLeTheme(code: string, evenementId: string): Promise<void> {
+  const service = clientService();
+  const source = await service.from('evenements').select('id').eq('code', code).single();
+  if (source.error) throw new Error(`${code} : ${source.error.message}`);
+  const theme = await service
+    .from('themes_soiree')
+    .select('theme, fichiers, reglages')
+    .eq('evenement_id', (source.data as { id: string }).id)
+    .single();
+  if (theme.error) throw new Error(`${code} n'a pas de thème`);
+  const { error } = await service
+    .from('themes_soiree')
+    .insert({ evenement_id: evenementId, ...theme.data });
+  if (error) throw new Error(error.message);
+}

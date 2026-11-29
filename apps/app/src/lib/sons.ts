@@ -109,8 +109,12 @@ export type Fond = 'ambiance' | 'explication';
  * Soirée à thème (2026-11-27) : l'ambiance de ses hôtes remplace celle de Team Up!, sauf à
  * l'ouverture, qui reste celle de toutes les soirées. Elle ne part pas pendant l'entrée à thème :
  * jusqu'à la bascule, rien ne doit trahir la surprise (le lecteur la lance après leur musique).
+ * Elle continue, sans repartir du début, sur les équipes, le programme et « Faisons connaissance »
+ * (2026-11-28), muets ailleurs : sauf si le thème donne à la scène son propre fond (`fondPropre`).
  */
 export type FondJoue = Fond | 'ambiance-theme';
+
+const SCENES_A_L_AMBIANCE: ReadonlySet<string> = new Set(['equipes', 'programme', 'connaissance']);
 
 export function fondDuTheme(
   fond: Fond | null,
@@ -118,8 +122,16 @@ export function fondDuTheme(
     scene,
     ambianceTheme,
     entreeEnCours,
-  }: { scene: string; ambianceTheme: boolean; entreeEnCours: boolean },
+    fondPropre = false,
+  }: {
+    scene: string;
+    ambianceTheme: boolean;
+    entreeEnCours: boolean;
+    fondPropre?: boolean;
+  },
 ): FondJoue | null {
+  if (fond === null && ambianceTheme && !fondPropre && SCENES_A_L_AMBIANCE.has(scene))
+    return 'ambiance-theme';
   if (fond !== 'ambiance' || !ambianceTheme || scene === 'ouverture' || entreeEnCours) return fond;
   return 'ambiance-theme';
 }

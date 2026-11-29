@@ -345,6 +345,19 @@
   --tu-fp-ivoire: #f6f2e9;
   --tu-fp-sapin: #2e4638;
   --tu-fp-nuit: #223528;
+  --tu-fp-sapin-lumiere: #34503f;
+  --tu-fp-cire-ombre: rgb(46 35 20 / 32%);
+  --tu-fp-cire-frappe: rgb(0 0 0 / 22%);
+  --tu-fp-anneau-fond: #eee7da;
+  --tu-fp-anneau-fond-sombre: rgb(224 201 160 / 22%);
+  --tu-fp-or-medaille: #f0d27a;
+  --tu-fp-or-medaille-creux: #9c7a16;
+  --tu-fp-argent-clair: #e4e8ec;
+  --tu-fp-argent: #a7afb8;
+  --tu-fp-argent-creux: #7d858e;
+  --tu-fp-bronze-clair: #e2b07e;
+  --tu-fp-bronze: #b7773d;
+  --tu-fp-bronze-creux: #8a5528;
   --tu-fp-doux: #4f6553;
   --tu-fp-sauge-fonce: #6e8570;
   --tu-fp-sauge: #93a98d;
@@ -403,6 +416,38 @@
   --tu-fp-bandeau-bord: 10.625rem;
   --tu-fp-bandeau-bas: 1.25rem;
   --tu-fp-feuille: 0.625rem;
+  /* Toute la soirée au thème (T2, 2026-11-28) : la scène laisse les rinceaux des bords libres. */
+  --tu-fp-scene-cote: 9rem;
+  --tu-fp-cachet: 6.5rem;
+  --tu-fp-cachet-grand: 10rem;
+  --tu-fp-filet-largeur: 25rem;
+  --tu-fp-filet-hauteur: 1.5rem;
+  --tu-fp-carte-filet: 0.5625rem;
+  /* Les éléments de la planche validée le 2026-11-27 (px de maquette / 16). */
+  --tu-fp-arche-largeur: 26.875rem;
+  --tu-fp-arche-hauteur: 8rem;
+  --tu-fp-rang: 2.875rem;
+  --tu-fp-titre-jeu: 10rem; /* 14,75 sur la planche : « Tête, épaule, gobelet » ne tenait pas */
+  --tu-fp-regle: 3.25rem;
+  --tu-fp-lib: 1.375rem;
+  --tu-fp-anneau: 20.625rem;
+  --tu-fp-anneau-chiffres: 7.5rem;
+  --tu-fp-anneau-buzz: 13.125rem;
+  --tu-fp-anneau-buzz-chiffres: 6.5rem;
+  --tu-fp-podium-mh: 6rem;
+  --tu-fp-podium-1: 19rem;
+  --tu-fp-podium-2: 14rem;
+  --tu-fp-podium-3: 10rem;
+  --tu-fp-medaille: 6.5rem;
+  --tu-fp-medaille-chiffre: 2.875rem;
+  --tu-fp-cloture-illustration: 14rem;
+  --tu-fp-cloture-mh: 7.5rem;
+  --tu-fp-cloture-prenoms: 36rem;
+  --tu-fp-cloture-date: 2.75rem;
+  --tu-fp-cloture-merci: 4.5rem;
+  --tu-fp-cloture-signature: 1.5rem;
+  --tu-fp-feuille-fete: 0.875rem;
+  --tu-fp-dur-feuilles: 6s;
   /* L'entrée (maquette D v6) : l'encadré arrive de la droite, le × au point de la bascule. La boîte
      du monogramme (17 × 18,75 rem, réduite) vient de la v5, où il entrait en grand. */
   --tu-fp-arrivee-qr: 10rem;

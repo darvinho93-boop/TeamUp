@@ -27,6 +27,7 @@ import { ExtraitsContexte } from './VideoDeScene';
 import { extraitsDuProgramme } from '@/lib/extraits';
 import { entreeFairePart } from '@/lib/faire-part';
 import { EntreeContexte, ThemeContexte, useThemeSoiree } from './faire-part/useThemeSoiree';
+import { DecorFairePart, MarquesFairePart, variablesDuTheme } from './faire-part/DecorFairePart';
 
 /** Après l'entrée à thème, le temps que ses dernières animations se posent. */
 const MARGE_ENTREE_MS = 500;
@@ -75,10 +76,10 @@ export function Salle({
   useEffect(() => {
     themeRef.current = theme;
   }, [theme]);
-  const accueilATheme = theme !== null && scene === 'accueil';
   // L'habillage du plateau (2026-11-19) : actif sauf si la régie l'a retiré, jamais sous une
-  // photo de fond, ni sous l'accueil d'une soirée à thème (il a son propre décor).
-  const habille = etat.habillage !== false && !urlFond && !accueilATheme;
+  // photo de fond, ni sur une soirée à thème (son papier et ses rinceaux habillent les scènes),
+  // sauf à l'ouverture, qui reste celle de Team Up!.
+  const habille = etat.habillage !== false && !urlFond && !(theme && scene !== 'ouverture');
 
   // Entre deux jeux, le logo passe en plein écran, par-dessus une scène déjà à jour. Seulement
   // si cet écran a vu le jeu arriver : ni au chargement, ni dans l'aperçu de la régie.
@@ -125,6 +126,12 @@ export function Salle({
   const finDeBoucle = enCours && finaleDe < passage;
   const enFinale = enCours && finaleDe === passage;
   const sceneAffichee = finDeBoucle ? 'ouverture' : scene;
+  // Le thème des scènes (T2, 2026-11-28) ne commence qu'après l'accueil : jusqu'à la bascule de
+  // l'entrée, rien ne doit trahir la surprise. L'ouverture reste celle de Team Up!, et l'accueil à
+  // thème a ses propres styles, dont le beige et le nom d'avant la bascule (vu le 2026-11-29 : les
+  // rinceaux des hôtes paraissaient dès l'ouverture).
+  const sceneAuTheme =
+    theme !== null && sceneAffichee !== 'ouverture' && sceneAffichee !== 'accueil';
 
   // Les sons partent avec la passe finale, pas au clic : le lecteur du moment, pris au vol. Ils
   // visent, sur l'horloge audio, l'instant où la passe doit commencer (`departMs`), sur lequel ses
@@ -195,7 +202,10 @@ export function Salle({
                     data-fin-de-boucle={finDeBoucle || undefined}
                     data-d-emblee={premiere || undefined}
                     data-theme-soiree={theme?.theme.theme}
+                    data-theme-scenes={sceneAuTheme ? theme.theme.theme : undefined}
+                    style={theme ? variablesDuTheme(theme) : undefined}
                   >
+                    {sceneAuTheme && <DecorFairePart />}
                     {fonds.size > 0 && <FondDeScene url={urlFond} />}
                     {habille && <Habillage ronds={fondDeRonds(etat)} />}
                     {/* La clé remonte la scène quand elle change, ou le jeu : c'est ce qui la fait fondre. */}
@@ -221,24 +231,34 @@ export function Salle({
                         data-testid="logo-partenaire"
                       />
                     )}
-                    {/* Le compte Instagram en haut à gauche, sur toutes les scènes ; le logo animé en haut à
-              droite, sauf là où il est déjà en grand (2026-10-22). */}
-                    {!PAGES_INSTAGRAM.has(sceneAffichee) &&
-                      !(theme && sceneAffichee === 'accueil') && (
-                        <span className="tu-stage__insta" data-testid="insta-coin">
-                          <IconeInstagram />
-                          {INSTAGRAM.pseudo}
-                        </span>
-                      )}
-                    {!LOGO_EN_GRAND.has(sceneAffichee) && (
-                      <span className="tu-marque tu-stage__picto">
-                        <Ronds mode="coin" />
-                        <Wordmark className="tu-stage__nom" />
-                      </span>
+                    {sceneAuTheme ? (
+                      // Soirée à thème : les marques de l'accueil, à leurs places et dans leurs couleurs.
+                      <MarquesFairePart
+                        insta={!PAGES_INSTAGRAM.has(sceneAffichee)}
+                        logo={!LOGO_EN_GRAND.has(sceneAffichee)}
+                      />
+                    ) : (
+                      <>
+                        {/* Le compte Instagram en haut à gauche, sur toutes les scènes ; le logo animé en haut à
+                droite, sauf là où il est déjà en grand (2026-10-22). */}
+                        {!PAGES_INSTAGRAM.has(sceneAffichee) &&
+                          !(theme && sceneAffichee === 'accueil') && (
+                            <span className="tu-stage__insta" data-testid="insta-coin">
+                              <IconeInstagram />
+                              {INSTAGRAM.pseudo}
+                            </span>
+                          )}
+                        {!LOGO_EN_GRAND.has(sceneAffichee) && (
+                          <span className="tu-marque tu-stage__picto">
+                            <Ronds mode="coin" />
+                            <Wordmark className="tu-stage__nom" />
+                          </span>
+                        )}
+                      </>
                     )}
                     {interlude && (
                       <div key={interlude} className="tu-interlude" data-testid="interlude">
-                        <Pictogramme taille="lg" anime />
+                        <Pictogramme taille="lg" anime teinte={theme !== null} />
                       </div>
                     )}
                     {enFinale && !entreeThemee && (

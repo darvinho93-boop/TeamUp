@@ -3,6 +3,9 @@
 import { useContext, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useTranslations } from 'next-intl';
 import { cx, teamModifier, Wordmark } from '@teamup/ui/react';
+import { AnneauChrono } from './faire-part/AnneauChrono';
+import { CachetCire } from './faire-part/CachetCire';
+import { ClotureFairePart } from './faire-part/ClotureFairePart';
 import {
   CHRONO_MIME_S,
   CHRONO_POINTS_COMMUNS_S,
@@ -145,7 +148,8 @@ export function Scene(props: Props) {
     case 'instagram':
       return <Instagram etat={etat} />;
     case 'cloture':
-      return <Cloture etat={etat} />;
+      // Une soirée à thème finit sur leur carte (T2, 2026-11-28).
+      return theme ? <ClotureFairePart etat={etat} /> : <Cloture etat={etat} />;
   }
 }
 
@@ -460,6 +464,7 @@ function Equipes({
                   : undefined
               }
             >
+              <CachetCire numero={e.numero} />
               <span className="tu-stage-team__tete">
                 <span className="tu-stage-team__nom">{e.nom}</span>
                 {machine && ecouleMs !== null ? (
@@ -589,6 +594,7 @@ function Programme({ etat }: { etat: EtatSalle }) {
 
 function Intro({ etat, decalageMs }: { etat: EtatSalle; decalageMs: number }) {
   const t = useTranslations();
+  const theme = useContext(ThemeContexte);
   const manche = mancheCourante(etat);
   // Le nom du jeu entre en rebond quand le logo de l'interlude s'efface, sur le jingle
   // (2026-11-19) : seulement à la présentation vue en direct. Ni au chargement, ni dans l'aperçu,
@@ -626,7 +632,11 @@ function Intro({ etat, decalageMs }: { etat: EtatSalle; decalageMs: number }) {
       />
     );
   }
+  // Sa place au programme, numérotée comme sur la scène Programme.
+  const place =
+    etat.programme.filter((m) => m.statut !== 'annulee').findIndex((m) => m.id === manche.id) + 1;
   // La règle encadrée en haut, dans toutes les langues de la soirée (2026-10-22), puis le nom.
+  // Au thème (T2), la feuille de style la range sous le nom, sans cadre.
   return (
     <div className="tu-stage__body tu-stage-intro tu-stage-reveal" data-scene="intro">
       <section className="tu-stage-regle tu-stage-regle--sous-marques" data-testid="regle">
@@ -639,6 +649,12 @@ function Intro({ etat, decalageMs }: { etat: EtatSalle; decalageMs: number }) {
         />
       </section>
       <div className="tu-stage-centre">
+        {theme?.theme.fichiers.arche && <span className="tu-fp-arche" aria-hidden="true" />}
+        {theme && place > 0 && (
+          <p className="tu-fp-rang" data-testid="rang-du-jeu">
+            {t('ecran.rangDuJeu', { n: place })}
+          </p>
+        )}
         <h1
           className={cx(
             'tu-stage__giant tu-stage-intro__jeu',
@@ -853,6 +869,8 @@ function PointsCommuns({ etat, decalageMs }: Props) {
 
 function Surenchere({ etat, decalageMs, manche }: Props & { manche: MancheSalle }) {
   const t = useTranslations('ecran');
+  const tJeux = useTranslations('jeux');
+  const theme = useContext(ThemeContexte) !== null;
   const { etape, chrono_depart_ms: depart, chrono_duree_s: duree } = etat.pilotage;
   const langues = etat.evenement.langues;
   const passage = passageCourant(etat);
@@ -960,14 +978,29 @@ function Surenchere({ etat, decalageMs, manche }: Props & { manche: MancheSalle 
       data-scene="enchere2"
       data-etape={etape ?? ''}
     >
-      <Multilingue
-        className="tu-stage-multi--titre"
-        textes={texteParLangue(passage.public, 'theme', langues)}
-      />
+      {theme ? (
+        // « Surenchère · Cinéma · திரைப்படம் » : une ligne, un même texte une seule fois.
+        <p className="tu-fp-lib">
+          <span>{tJeux('enchere2')}</span>
+          {texteParLangue(passage.public, 'theme', langues)
+            .filter((x, i, tous) => tous.findIndex((y) => y.texte === x.texte) === i)
+            .map(({ langue, texte }) => (
+              <span key={langue} lang={langue}>
+                {texte}
+              </span>
+            ))}
+        </p>
+      ) : (
+        <Multilingue
+          className="tu-stage-multi--titre"
+          textes={texteParLangue(passage.public, 'theme', langues)}
+        />
+      )}
       <div className="tu-stage-centre tu-stage-reveal">
         {/* À la voix, l'équipe adjugée est nommée pendant le défi (2026-11-27). */}
         {etape === 'chrono' && champion && (
           <p className="tu-stage__l tu-stage-defi" data-testid="defi">
+            <CachetCire numero={champion.numero} />
             {t.rich('releveLeDefi', {
               nom: champion.nom,
               equipe: (morceaux) => (
@@ -989,14 +1022,17 @@ function Surenchere({ etat, decalageMs, manche }: Props & { manche: MancheSalle 
           className="tu-stage-multi--plateau"
           textes={texteParLangue(passage.secret, 'sujet', langues)}
         />
+        {theme && <i className="tu-fp-filet" aria-hidden="true" />}
         {/* Sous le sujet, au milieu : en bas à gauche, il passait inaperçu. */}
         {etape === 'chrono' && (
-          <Chrono
-            departMs={depart}
-            dureeS={duree ?? chronoS}
-            decalageMs={decalageMs}
-            className="tu-stage__giant"
-          />
+          <AnneauChrono departMs={depart} dureeS={duree ?? chronoS} decalageMs={decalageMs}>
+            <Chrono
+              departMs={depart}
+              dureeS={duree ?? chronoS}
+              decalageMs={decalageMs}
+              className="tu-stage__giant"
+            />
+          </AnneauChrono>
         )}
       </div>
     </div>
@@ -1131,6 +1167,7 @@ function LigneClassement({
  */
 function Podium({ etat }: { etat: EtatSalle }) {
   const t = useTranslations('ecran');
+  const theme = useContext(ThemeContexte);
   const [premier, deuxieme, troisieme, ...suite] = classement(etat);
   const marche = (equipe: EquipeSalle | undefined, place: 1 | 2 | 3) =>
     equipe && (
@@ -1140,9 +1177,18 @@ function Podium({ etat }: { etat: EtatSalle }) {
         data-testid={`podium-${place}`}
       >
         <Recompense place={place} className="tu-stage-podium__recompense" />
+        <CachetCire numero={equipe.numero} />
         <Pastille equipe={equipe} grande />
         <span className="tu-stage-podium__points">{equipe.points}</span>
-        <span className="tu-stage-podium__socle">{place}</span>
+        <span className="tu-stage-podium__socle">
+          {theme ? (
+            <span className={`tu-fp-medaille tu-fp-medaille--${place}`}>
+              <span>{t.rich('podiumRang', { place, sup: (texte) => <sup>{texte}</sup> })}</span>
+            </span>
+          ) : (
+            place
+          )}
+        </span>
       </li>
     );
   const marches = useRef<HTMLOListElement>(null);
@@ -1156,6 +1202,13 @@ function Podium({ etat }: { etat: EtatSalle }) {
       {/* Le titre ne se lit plus (2026-10-30) : la coupe parle d'elle-même, le podium gagne sa
           place. */}
       <h1 className="tu-visually-hidden">{t('podium')}</h1>
+      {theme && (
+        <div className="tu-fp-podium-tete" aria-hidden="true">
+          {/* Fichier du thème, déjà téléchargé (`blob:`) : rien à optimiser côté Next. */}
+          <img src={theme.url(theme.theme.fichiers.monogramme)} alt="" />
+          <p className="tu-fp-lib">{t('lePodium')}</p>
+        </div>
+      )}
       <ol ref={marches} className="tu-stage-podium">
         {marche(deuxieme, 2)}
         {marche(premier, 1)}

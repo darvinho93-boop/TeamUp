@@ -3,6 +3,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import {
   appeler,
   clientService,
+  copierLeTheme,
   creerEvenementJetable,
   hacher,
   supprimerEvenements,
@@ -21,6 +22,8 @@ import {
 
 /** `CAPTURES=<dossier>` : une capture de l'écran, de la régie et du back-office à chaque étape. */
 const CAPTURES = process.env['CAPTURES'];
+/** `CAPTURES_THEME=<CODE>` : au thème de cette soirée de la base locale (`copierLeTheme`). */
+const CAPTURES_THEME = process.env['CAPTURES_THEME'];
 const capturer = async (page: Page, nom: string) => {
   if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/cinemime-${nom}.png` });
 };
@@ -122,6 +125,7 @@ test('une scène muette, mimée de groupe en groupe, puis rejouée avec le son a
   // --- Une soirée : deux équipes, un Ciné-mime d'un passage, chrono de la chaîne à 60 s, et une
   // joueuse au téléphone.
   const ev = await creerEvenementJetable({ equipes: 2, langues: ['fr'] });
+  if (CAPTURES_THEME) await copierLeTheme(CAPTURES_THEME, ev.id);
   crees.push(ev.id);
   const { data: equipes } = await service
     .from('equipes')
