@@ -226,6 +226,21 @@ test('inscription : retour, groupe facultatif puis obligatoire, doublon au champ
   await expect(oblige.getByRole('heading', { name: 'Votre rôle' })).toBeVisible();
 });
 
+test('une vérification de prénom sans réponse laisse terminer l’inscription', async ({
+  browser,
+}) => {
+  const evenement = await soiree();
+  const page = await telephone(browser, 320);
+  await page.route('**/prenom', () => {});
+  await page.goto(`/${evenement.code}`);
+  await page.getByLabel('Votre prénom').fill('Nora');
+  await page.getByRole('button', { name: 'Continuer' }).click();
+  const confirmer = page.getByRole('button', { name: 'Confirmer mon inscription' });
+  await expect(confirmer).toBeVisible({ timeout: 6000 });
+  await confirmer.click();
+  await expect(page.getByText('Bienvenue, Nora')).toBeVisible();
+});
+
 test('la bulle explique le rôle ; le nom proposé suit seulement une candidature', async ({
   browser,
 }) => {

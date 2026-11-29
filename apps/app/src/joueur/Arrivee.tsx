@@ -136,6 +136,7 @@ export function Arrivee({
       const reponse = await fetch(`/api/partie/${code}/prenom`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
+        signal: AbortSignal.timeout(3000),
         body: JSON.stringify({ prenom }),
       });
       if (reponse.ok && !((await reponse.json()) as { libre: boolean }).libre) {
