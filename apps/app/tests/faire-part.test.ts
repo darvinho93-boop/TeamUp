@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { ecritureDe, PLACE_MS } from '../src/lib/annonce';
 import {
-  ANNONCE,
   APRES_LE_REEL_MS,
   DEPART_MUSIQUE_MS,
   eclatsDesNotes,
@@ -200,29 +200,14 @@ describe('un thème faire-part', () => {
     const dureeMs = ((octets.length - 44) / 2 / octets.readUInt32LE(24)) * 1000;
     expect(plume.debut).toBeGreaterThanOrEqual(FINALE.logo - COUP_FINALE_MS + dureeMs);
 
-    // Ses instants se suivent ; la musique attend que tout soit effacé.
-    const instants = [
-      plume.debut,
-      plume.cote,
-      plume.coteFin,
-      plume.dessous,
-      plume.dessousFin,
-      plume.efface,
-      avec.notes,
-    ];
-    expect([...instants].sort((a, b) => a - b)).toEqual(instants);
-    expect(new Set(instants).size).toBe(instants.length);
-    // Une bonne seconde pour lire, et le temps de s'effacer (0,45 s dans la feuille de style).
-    expect(plume.efface - plume.dessousFin).toBeGreaterThanOrEqual(1000);
+    // La musique attend que tout soit effacé (0,45 s dans la feuille de style).
+    expect(avec.notes).toBe(plume.fin);
     expect(avec.notes - plume.efface).toBeGreaterThanOrEqual(450);
-    // Le son de la plume est monté sur ces durées : 1,1 s, 0,3 s de silence, 1,6 s.
-    expect(plume.coteFin - plume.cote).toBe(1100);
-    expect(plume.dessous - plume.coteFin).toBe(300);
-    expect(plume.dessousFin - plume.dessous).toBe(1600);
+    expect(plume.cote[0]!.debut).toBe(plume.debut + PLACE_MS);
 
     // Ensuite, exactement la même entrée, décalée d'autant.
     const decalage = avec.notes - sans.notes;
-    expect(decalage).toBe(APRES_LE_REEL_MS + ANNONCE.fin);
+    expect(decalage).toBe(APRES_LE_REEL_MS + ecritureDe({ cote: 'Oui', dessous: 'Non' }).fin);
     const suite = ({ passages, bascule, coin, encadre, qr, textes, compte, fin }: typeof sans) => [
       ...passages,
       bascule,

@@ -6,6 +6,7 @@
  * télécharger, minutage de l'entrée.
  */
 import { BETA_DUELS, SOCLE_GAMES, type GameCode } from '@teamup/game';
+import { ecritureDe, type Annonce } from './annonce';
 import {
   estSonRemplacable,
   INSTANTS_MUSICAUX,
@@ -65,7 +66,7 @@ export interface ReglagesFairePart {
    * Une annonce écrite à la plume entre le logo Team Up! et la musique des hôtes (2026-11-29) :
    * `cote` à côté du nom, `dessous` en dessous. Facultative.
    */
-  annonce?: { cote: string; dessous: string };
+  annonce?: Annonce;
 }
 
 export interface ThemeFairePart {
@@ -210,23 +211,13 @@ export const DEPART_MUSIQUE_MS = 6950;
 export const APRES_LE_REEL_MS = 250;
 
 /**
- * L'annonce à la plume (2026-11-29), en ms depuis son début : le nom lui fait place, sa première
- * ligne se trace à côté, la seconde dessous ; le temps de la lire, elle s'efface et le nom revient.
- * La musique des hôtes part alors, et toute l'entrée avec elle. Le son de la plume est monté sur
- * ces instants, hors du dépôt : un trait de 1,1 s, 0,3 s de silence, un trait de 1,6 s.
+ * Quand part la musique des hôtes, en ms depuis le début de la passe finale : une fois l'annonce
+ * écrite, lue et effacée, si la soirée en a une (son minutage, geste par geste : `annonce.ts`).
  */
-export const ANNONCE = {
-  cote: 300,
-  coteFin: 1400,
-  dessous: 1700,
-  dessousFin: 3300,
-  efface: 4400,
-  fin: 4900,
-} as const;
-
-/** Quand part la musique des hôtes, en ms depuis le début de la passe finale. */
 function departDeLaMusique({ annonce }: Pick<ReglagesFairePart, 'annonce'>): number {
-  return annonce ? DEPART_MUSIQUE_MS + APRES_LE_REEL_MS + ANNONCE.fin : DEPART_MUSIQUE_MS;
+  return annonce
+    ? ecritureDe(annonce, DEPART_MUSIQUE_MS + APRES_LE_REEL_MS).fin
+    : DEPART_MUSIQUE_MS;
 }
 
 /** Après la bascule, un élément par temps de l'orchestre : le rythme grimpe. */
@@ -249,21 +240,13 @@ export function entreeFairePart(
   reglages: Pick<ReglagesFairePart, 'orchestreMs' | 'tempsMs' | 'annonce'>,
 ) {
   const notes = departDeLaMusique(reglages);
-  const ecrite = DEPART_MUSIQUE_MS + APRES_LE_REEL_MS;
   const bascule = notes + reglages.orchestreMs;
   const temps = reglages.tempsMs;
   const passage = (mesuresAvant: number) => Math.max(notes, bascule - mesuresAvant * 4 * temps);
   const apres = (n: number) => bascule + n * temps;
   return {
     annonce: reglages.annonce
-      ? {
-          debut: ecrite,
-          cote: ecrite + ANNONCE.cote,
-          coteFin: ecrite + ANNONCE.coteFin,
-          dessous: ecrite + ANNONCE.dessous,
-          dessousFin: ecrite + ANNONCE.dessousFin,
-          efface: ecrite + ANNONCE.efface,
-        }
+      ? ecritureDe(reglages.annonce, DEPART_MUSIQUE_MS + APRES_LE_REEL_MS)
       : null,
     notes,
     passages: [passage(3), passage(2), passage(1)] as const,

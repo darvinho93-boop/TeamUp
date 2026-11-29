@@ -2234,11 +2234,17 @@ plume** dans son ouverture et **son morceau de clôture**. Les autres soirées g
   fichier (5 s pour `devoilement`, `ordre` et `cloture`).
 - **Annonce** : `reglages.annonce = { cote, dessous }`, facultative (30 caractères par ligne).
   `entreeFairePart` la place entre la fin du reel et la musique des hôtes ; toute la suite se décale
-  d'un bloc, et rien ne change sans elle. Le son `son-ecriture` est monté sur `ANNONCE` (1,1 s,
-  0,3 s de silence, 1,6 s) ; sans fichier, elle est muette. Le fond se tait dès la fin du reel.
+  d'un bloc, et rien ne change sans elle. Le fond se tait dès la fin du reel.
+- **Son et image sur le même minutage** : `src/lib/annonce.ts` (`ecritureDe`) donne l'instant de
+  chaque geste (un mot, un point, un « ! »). L'écran les trace, et le son `son-ecriture` est monté
+  dessus, hors du dépôt, par un script qui lit ce fichier : **il n'importe donc rien** (testé).
+  Texte ou minutage changé : remonter le son. Mesuré : chaque geste à moins de 1 ms de l'image.
 - Une copie invisible du nom sert à ranger l'annonce : mesurer par `offsetLeft` / `offsetTop`, jamais
-  `getBoundingClientRect`, faussé par les animations. Le nom bouge par `translate`, car son
-  `transform` est déjà animé.
+  `getBoundingClientRect`, faussé par les animations ; et une fois **la police chargée**
+  (`document.fonts.load`, pas `fonts.ready`, qui peut être tenue trop tôt : 39 px d'écart). Le nom
+  bouge par `translate`, car son `transform` est déjà animé.
+- La longue fin presque muette d'un son garde la musique du jeu baissée (`effacerLeFond` suit la
+  durée du fichier) : la couper à la préparation.
 - Quitter l'accueil annule aussi les sons de l'entrée **encore programmés** (`arreterFairePart`).
 - **Après chaque descente vers le PC**, relancer le script de la soirée : la copie ramène l'ancien
   thème (`docs/soiree-sur-pc.md`).

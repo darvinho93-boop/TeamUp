@@ -164,12 +164,15 @@ export function Salle({
         jouerARef.current?.(pas.son, departMs + pas.apresMs - (pas.dansLeSonMs ?? 0));
       if (minutage) {
         // Avec une annonce (2026-11-29), le fond se tait quand le reel s'éteint, là où la musique
-        // des hôtes partait, et la plume se cale sur sa première ligne.
+        // des hôtes partait, et la plume se cale sur son premier geste.
         const a = (instant: number) => departMs + instant - depuis;
         jouerFairePartRef.current?.(
           a(minutage.notes),
           minutage.annonce
-            ? { silenceAMs: a(DEPART_MUSIQUE_MS), plumeAMs: a(minutage.annonce.cote) }
+            ? {
+                silenceAMs: a(DEPART_MUSIQUE_MS),
+                plumeAMs: a(minutage.annonce.cote[0]?.debut ?? minutage.annonce.debut),
+              }
             : undefined,
         );
       }

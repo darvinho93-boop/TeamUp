@@ -1,8 +1,9 @@
 'use client';
 
-import { useContext, useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { Fragment, useContext, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { useTranslations } from 'next-intl';
 import { cx, Wordmark } from '@teamup/ui/react';
+import type { Geste } from '@/lib/annonce';
 import { eclatsDesNotes, entreeFairePart } from '@/lib/faire-part';
 import type { EtatSalle } from '@/lib/salle';
 import { INSTAGRAM } from '@/marque/instagram';
@@ -49,6 +50,26 @@ function rangerAnnonce(scene: HTMLElement) {
   const voulu = placeDe(copie);
   annonce.style.setProperty('--tu-fp-annonce-y', rem(vrai.y - voulu.y));
   nom.style.setProperty('--tu-fp-annonce-dx', rem(voulu.x - vrai.x));
+}
+
+/** Une ligne de l'annonce : chaque geste se trace à son instant, celui du son de la plume. */
+function LigneEcrite({ gestes, ms }: { gestes: Geste[]; ms: (instant: number) => string }) {
+  return gestes.map((geste) => (
+    <Fragment key={geste.debut}>
+      <span
+        className={cx('tu-fp-geste', geste.type === 'point' && 'tu-fp-geste--point')}
+        style={
+          {
+            '--tu-fp-geste-debut': ms(geste.debut),
+            '--tu-fp-geste-duree': `${geste.duree}ms`,
+          } as CSSProperties
+        }
+      >
+        {geste.texte}
+      </span>
+      {geste.espace && ' '}
+    </Fragment>
+  ));
 }
 
 /** Les éclats des premières notes, autour du pictogramme (px de scène depuis son centre). */
@@ -203,7 +224,13 @@ export function AccueilFairePart({ etat, qrSvg, adresse }: Props) {
       if (actif) rangerAnnonce(scene);
     };
     ranger();
-    void document.fonts.ready.then(ranger);
+    // Demander la police elle-même : `fonts.ready` peut être déjà tenue, avant que l'italique ne se
+    // charge, et le nom se rangeait alors 39 px trop loin (mesuré le 2026-11-29).
+    const texte = scene.querySelector('.tu-fp-annonce__texte');
+    if (texte)
+      void document.fonts
+        .load(getComputedStyle(texte).font, `${annonce.cote}${annonce.dessous}`)
+        .then(ranger, () => undefined);
     return () => {
       actif = false;
     };
@@ -226,10 +253,6 @@ export function AccueilFairePart({ etat, qrSvg, adresse }: Props) {
       '--tu-fp-temps': `${minutage.temps}ms`,
       ...(minutage.annonce && {
         '--tu-fp-an': ms(minutage.annonce.debut),
-        '--tu-fp-an-cote': ms(minutage.annonce.cote),
-        '--tu-fp-an-cote-fin': ms(minutage.annonce.coteFin),
-        '--tu-fp-an-dessous': ms(minutage.annonce.dessous),
-        '--tu-fp-an-dessous-fin': ms(minutage.annonce.dessousFin),
         '--tu-fp-an-efface': ms(minutage.annonce.efface),
       }),
       '--tu-fp-n': ms(minutage.notes),
@@ -266,13 +289,17 @@ export function AccueilFairePart({ etat, qrSvg, adresse }: Props) {
           <div className="tu-fp-ronds">
             <Ronds mode="finale" />
           </div>
-          {annonce && (
+          {annonce && minutage.annonce && (
             <div className="tu-fp-annonce" data-testid="annonce">
               <p className="tu-fp-annonce__ligne">
                 <Wordmark className="tu-fp-annonce__nom" aria-hidden="true" />
-                <span className="tu-fp-annonce__texte tu-fp-annonce__cote">{annonce.cote}</span>
+                <span className="tu-fp-annonce__texte">
+                  <LigneEcrite gestes={minutage.annonce.cote} ms={ms} />
+                </span>
               </p>
-              <p className="tu-fp-annonce__texte tu-fp-annonce__dessous">{annonce.dessous}</p>
+              <p className="tu-fp-annonce__texte">
+                <LigneEcrite gestes={minutage.annonce.dessous} ms={ms} />
+              </p>
             </div>
           )}
           <div className="tu-fp-halo" />

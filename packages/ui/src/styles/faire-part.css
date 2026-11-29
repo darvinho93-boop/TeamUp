@@ -396,8 +396,9 @@
 
 /* L'annonce à la plume (2026-11-29), entre le logo et la musique des hôtes : ses lignes en
    Cormorant, dans l'encre de Team Up!, car rien de leurs couleurs ne paraît avant la bascule. Une
-   copie invisible du nom, sur la première ligne, donne sa place au vrai (AccueilFairePart). Ses
-   instants : --tu-fp-an (début), -cote, -cote-fin, -dessous, -dessous-fin, -efface. */
+   copie invisible du nom, sur la première ligne, donne sa place au vrai (AccueilFairePart). Chaque
+   geste (un mot, un point, un « ! ») a son instant et sa durée, ceux du son de la plume
+   (lib/annonce.ts) ; --tu-fp-an en est le début, --tu-fp-an-efface le moment où tout s'efface. */
 .tu-fp-annonce {
   position: absolute;
   top: var(--tu-fp-annonce-y, 0);
@@ -422,17 +423,22 @@
   visibility: hidden;
 }
 
-/* Le tracé est un masque : sa marge garde entiers les bords de l'italique et les jambages. */
 .tu-fp-annonce__texte {
   margin: 0;
-  padding: 0.1em 0.2em;
   color: var(--tu-text);
   font-family: var(--tu-fp-serif);
   font-size: var(--tu-fp-annonce-taille);
   font-style: italic;
   font-weight: 500;
-  line-height: 1.1;
+  line-height: 1.3;
   white-space: nowrap;
+}
+
+/* Le tracé est un masque : sa marge, reprise autour, garde entiers l'italique et les jambages. */
+.tu-fp-geste {
+  display: inline-block;
+  margin: -0.1em -0.15em;
+  padding: 0.1em 0.15em;
 }
 
 .tu-fp-halo,
@@ -835,8 +841,8 @@
   }
 
   /* L'annonce : le nom lui fait place (`translate`, car son `transform` est déjà animé), les lignes
-     se tracent, puis tout s'efface et le nom revient, avant les premières notes. Seules ces deux
-     lignes sont masquées, comme les prénoms : rien de large n'est repeint. */
+     se tracent geste par geste, puis tout s'efface et le nom revient, avant les premières notes.
+     Seuls ces mots sont masqués, comme les prénoms : rien de large n'est repeint. */
   .tu-fp-accueil--annonce .tu-ronds--finale .tu-ronds__nom {
     animation:
       tu-ronds-nom-finale var(--tu-dur-ronds-cycle) var(--tu-ease)
@@ -847,19 +853,15 @@
       tu-sortie 0.5s ease var(--tu-fp-a-coin) forwards;
   }
 
-  .tu-fp-annonce__cote,
-  .tu-fp-annonce__dessous {
-    mask: linear-gradient(90deg, black 0 45%, transparent 55% 100%) 0 0 / 220% 100% no-repeat;
+  /* Un bord plus net que pour les prénoms : l'encre paraît dès que la plume gratte. */
+  .tu-fp-geste {
+    mask: linear-gradient(90deg, black 0 48%, transparent 52% 100%) 0 0 / 210% 100% no-repeat;
+    animation: tu-fp-ecrit var(--tu-fp-geste-duree) linear var(--tu-fp-geste-debut) both;
   }
 
-  .tu-fp-annonce__cote {
-    animation: tu-fp-ecrit calc(var(--tu-fp-an-cote-fin) - var(--tu-fp-an-cote)) linear
-      var(--tu-fp-an-cote) both;
-  }
-
-  .tu-fp-annonce__dessous {
-    animation: tu-fp-ecrit calc(var(--tu-fp-an-dessous-fin) - var(--tu-fp-an-dessous)) linear
-      var(--tu-fp-an-dessous) both;
+  .tu-fp-geste--point {
+    mask: none;
+    animation: tu-fp-point 60ms ease-out var(--tu-fp-geste-debut) both;
   }
 
   .tu-fp-annonce {
@@ -1170,6 +1172,13 @@
 
   to {
     opacity: 1;
+  }
+}
+
+@keyframes tu-fp-point {
+  from {
+    opacity: 0;
+    scale: 0.4;
   }
 }
 
