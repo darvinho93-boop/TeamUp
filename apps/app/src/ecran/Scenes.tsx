@@ -683,7 +683,7 @@ function Jeu(props: Props) {
   if (manche?.jeu === 'mime2') return <Mime {...props} />;
   if (manche?.jeu === 'cinemime') return <CineMime {...props} />;
   if (manche?.jeu === 'photo2') return <Photo {...props} manche={manche} />;
-  if (estTournoi(manche)) return <Tournoi etat={props.etat} decalageMs={props.decalageMs} />;
+  if (estTournoi(manche)) return <Tournoi etat={props.etat} />;
   if (manche?.jeu === 'grab' || manche?.jeu === 'cup') return <Duel {...props} jeu={manche.jeu} />;
   if (manche?.jeu === 'blind') return <BlindTest {...props} manche={manche} />;
   if (manche?.jeu === 'portrait') return <Portrait {...props} manche={manche} />;
@@ -1997,6 +1997,7 @@ function Duel({ etat, decalageMs, jeu }: Props & { jeu: 'grab' | 'cup' }) {
   const duellistes = passage ? duellistesDe(passage.resultat) : null;
   const equipe = (numero: number) => etat.equipes.find((e) => e.numero === numero);
   const verdictVu = useArrivee(etape === 'gagne');
+  const dureeS = chronoDuelS(jeu);
 
   if (etape === 'tirage' || !duellistes) {
     return (
@@ -2067,14 +2068,20 @@ function Duel({ etat, decalageMs, jeu }: Props & { jeu: 'grab' | 'cup' }) {
         <p className="tu-stage__l">{t('contre')}</p>
         {face(1)}
       </div>
-      {etape === 'chrono' && (
-        <Chrono
-          departMs={depart}
-          dureeS={chronoDuelS(jeu)}
-          decalageMs={decalageMs}
-          className="tu-stage__giant"
-        />
-      )}
+      {/* Au gobelet, pas de chrono (2026-11-29) : la consigne, et l'animateur mène. */}
+      {etape === 'chrono' &&
+        (dureeS !== null ? (
+          <Chrono
+            departMs={depart}
+            dureeS={dureeS}
+            decalageMs={decalageMs}
+            className="tu-stage__giant"
+          />
+        ) : (
+          <p className="tu-stage-tournoi__consigne tu-stage-tournoi__consigne--duel">
+            {t('tournoi.ecoutez')}
+          </p>
+        ))}
     </div>
   );
 }

@@ -587,7 +587,6 @@ export function Pilotage({
           <PanneauTournoi
             etat={etat}
             manche={manche}
-            decalageMs={decalageMs}
             agir={agir}
             apresTirage={async () => {
               signaler();

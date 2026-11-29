@@ -6,7 +6,6 @@ import { Button, cx, teamModifier } from '@teamup/ui/react';
 import {
   aleaDepuis,
   bornerGobelets,
-  chronoDuelS,
   dimensionsTableau,
   GOBELETS_MAX,
   GOBELETS_MIN,
@@ -20,7 +19,6 @@ import {
   type Duelliste,
   type EtapeTournoi,
 } from '@teamup/game';
-import { Chrono } from '@/ecran/Chrono';
 import type { Commande } from '@/lib/pilotage';
 import { passageCourant, type EtatSalle, type MancheSalle } from '@/lib/salle';
 import { supabaseNavigateur } from '@/lib/supabase-navigateur';
@@ -51,19 +49,18 @@ async function lireMatchs(mancheId: string): Promise<MatchSalle[] | null> {
 /**
  * Le tournoi du gobelet (2026-11-21) : tirer le tableau, appeler une séquence, la lancer, puis
  * noter les perdants qui viennent à la régie. Un résultat est une touche, sans confirmation, et
- * reste corrigeable jusqu'à la séquence suivante.
+ * reste corrigeable jusqu'à la séquence suivante. Sans chrono (2026-11-29) : « Lancer le jeu »
+ * démarre sa musique, « Arrêter le jeu » la coupe, et il se relance tant qu'il manque un résultat.
  */
 export function PanneauTournoi({
   etat,
   manche,
-  decalageMs,
   agir,
   apresTirage,
   apresResultat,
 }: {
   etat: EtatSalle;
   manche: MancheSalle;
-  decalageMs: number;
   agir: (commande: Commande) => void;
   /** Le tableau a changé : l'écran et les téléphones relisent. */
   apresTirage: () => Promise<void>;
@@ -303,13 +300,10 @@ export function PanneauTournoi({
         </div>
       )}
 
-      {etape === 'jeu' && (
-        <Chrono
-          departMs={etat.pilotage.chrono_depart_ms}
-          dureeS={chronoDuelS('cup')}
-          decalageMs={decalageMs}
-          className="tu-regie-timer"
-        />
+      {(etape === 'appel' || etape === 'jeu') && (
+        <p className="tu-regie__muted" data-testid="tournoi-musique">
+          {t('musique')}
+        </p>
       )}
 
       <div className="tu-regie-keys">
@@ -327,7 +321,16 @@ export function PanneauTournoi({
             className="tu-regie-keys__wide"
             onClick={() => agir({ type: 'tournoi', action: 'fin' })}
           >
-            {t('finSequence')}
+            {t('arreter')}
+          </Button>
+        )}
+        {etape === 'resultats' && !juge && (
+          <Button
+            variant="ghost"
+            className="tu-regie-keys__wide"
+            onClick={() => agir({ type: 'tournoi', action: 'lancer' })}
+          >
+            {t('relancer')}
           </Button>
         )}
         {etape === 'resultats' && juge && tournoi?.reste && (

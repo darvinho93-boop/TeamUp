@@ -278,9 +278,10 @@ describe('machine du tournoi', () => {
       etape: 'appel',
       chrono: 'arreter',
     });
+    // Sans chrono : l'animateur mène (2026-11-29).
     expect(appliquerTournoi('appel', 'lancer', pret)).toEqual({
       etape: 'jeu',
-      chrono: { demarrer: 45 },
+      chrono: 'arreter',
     });
     expect(appliquerTournoi('jeu', 'fin', pret)).toEqual({
       etape: 'resultats',
@@ -293,6 +294,15 @@ describe('machine du tournoi', () => {
     expect(() =>
       appliquerTournoi('resultats', 'appeler', { sequenceJugee: false, resteAJouer: true }),
     ).toThrow(/résultat/);
+  });
+
+  it('se relance tant qu’il manque un résultat, jamais une fois la séquence jugée', () => {
+    const enAttente = { sequenceJugee: false, resteAJouer: true };
+    expect(appliquerTournoi('resultats', 'lancer', enAttente)).toEqual({
+      etape: 'jeu',
+      chrono: 'arreter',
+    });
+    expect(() => appliquerTournoi('resultats', 'lancer', pret)).toThrow(/jugés/);
   });
 
   it('ne conclut qu’après la finale', () => {

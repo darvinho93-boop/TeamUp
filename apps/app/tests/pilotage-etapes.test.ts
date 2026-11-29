@@ -903,18 +903,14 @@ describe('un duel en bêta, touche par touche', () => {
     ).toBeNull();
   });
 
-  it('lance 45 s pour le gobelet, puis donne +50 à l’équipe du vainqueur', () => {
+  it('lance le gobelet sans chrono, puis donne +50 à l’équipe du vainqueur', () => {
     const lancer = calculerEtape(
       sur('face_a_face', { duellistes }),
       { type: 'duel', action: { type: 'lancer' } },
       0,
       motifs,
     )!;
-    expect(lancer.pilotage).toMatchObject({
-      etape: 'chrono',
-      chrono: 'demarrer',
-      chrono_duree_s: 45,
-    });
+    expect(lancer.pilotage).toMatchObject({ etape: 'chrono', chrono: 'arreter' });
 
     const verdict = calculerEtape(
       sur('chrono', { duellistes }),

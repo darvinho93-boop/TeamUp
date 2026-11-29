@@ -276,14 +276,17 @@ describe('touches du tournoi', () => {
     ).toBeNull();
   });
 
-  it('lancer démarre le chrono de 45 s, la fin l’arrête', () => {
-    const lance = appliquer(salle('appel', tournoi(), 'en_cours'), {
-      type: 'tournoi',
-      action: 'lancer',
-    });
-    expect(lance?.pilotage).toMatchObject({ etape: 'jeu', chrono: 'demarrer', chrono_duree_s: 45 });
+  it('se lance et s’arrête sans chrono, et se relance tant qu’il manque un résultat', () => {
+    const lancer = { type: 'tournoi', action: 'lancer' } as const;
+    const lance = appliquer(salle('appel', tournoi(), 'en_cours'), lancer);
+    expect(lance?.pilotage).toMatchObject({ etape: 'jeu', chrono: 'arreter' });
     const fin = appliquer(salle('jeu', tournoi(), 'en_cours'), { type: 'tournoi', action: 'fin' });
     expect(fin?.pilotage).toMatchObject({ etape: 'resultats', chrono: 'arreter' });
+    const relance = appliquer(salle('resultats', tournoi(), 'en_cours'), lancer);
+    expect(relance?.pilotage).toMatchObject({ etape: 'jeu', chrono: 'arreter' });
+    // Tout est jugé : on passe à la suite, on ne rejoue pas la séquence.
+    const jugee = tournoi({ matchs: [match(1, 0)] });
+    expect(appliquer(salle('resultats', jugee, 'en_cours'), lancer)).toBeNull();
   });
 
   it('conclure donne les points aux équipes et termine le passage', () => {

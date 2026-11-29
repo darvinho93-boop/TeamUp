@@ -49,6 +49,7 @@ export const FICHES: Readonly<Record<GameCode, FicheJeu>> = {
   // Un passage par équipe : la scène (45 s au plus conseillées), puis la chaîne (2 min 30).
   cinemime: { nom: 'Ciné-mime', sequentiel: true, chronoPassageS: 195, beta: false },
   grab: { nom: "Attrape l'objet", sequentiel: false, chronoPassageS: 30, beta: true },
+  // Pour la durée prévue d'un duel seulement : sans chrono, l'animateur mène (2026-11-29).
   cup: { nom: 'Tête, épaule, gobelet', sequentiel: false, chronoPassageS: 45, beta: true },
 };
 

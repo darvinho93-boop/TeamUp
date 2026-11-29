@@ -46,6 +46,17 @@
   text-align: center;
 }
 
+/* Pendant le jeu, sans chrono (2026-11-29) : la consigne en grand, seule au milieu de la scène. */
+.tu-stage-tournoi__consigne--jeu {
+  font-size: var(--tu-size-5xl);
+  text-wrap: balance;
+}
+
+.tu-stage-tournoi__consigne--duel {
+  margin-top: var(--tu-space-8);
+  font-size: var(--tu-size-3xl);
+}
+
 /* L'arbre : deux moitiés qui montent vers la coupe, au centre. Il prend toute la scène sous les
    marques des coins ; les tailles suivent sa hauteur et le nombre de rangées de chaque colonne. */
 .tu-arbre {

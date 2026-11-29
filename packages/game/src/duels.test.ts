@@ -142,13 +142,6 @@ describe('pilotage d’un duel', () => {
     expect(appliquerDuel('cup', 'tirage', { type: 'presenter' }, duellistes).etape).toBe(
       'face_a_face',
     );
-    expect(appliquerDuel('cup', 'face_a_face', { type: 'lancer' }, duellistes).chrono).toEqual({
-      demarrer: 45,
-    });
-    expect(appliquerDuel('grab', 'face_a_face', { type: 'lancer' }, duellistes).chrono).toEqual({
-      demarrer: 30,
-    });
-
     const verdict = appliquerDuel('cup', 'chrono', { type: 'verdict', gagnant: 1 }, duellistes);
     expect(verdict).toEqual({
       etape: 'gagne',
@@ -159,9 +152,17 @@ describe('pilotage d’un duel', () => {
     expect(actionsDuel('gagne')).toEqual([]);
   });
 
-  it('reprend les chronos de la spec', () => {
+  it('garde les 30 s d’Attrape l’objet ; le gobelet n’a pas de chrono, l’animateur mène', () => {
     expect(chronoDuelS('grab')).toBe(30);
-    expect(chronoDuelS('cup')).toBe(45);
+    expect(chronoDuelS('cup')).toBeNull();
+    expect(appliquerDuel('grab', 'face_a_face', { type: 'lancer' }, duellistes)).toEqual({
+      etape: 'chrono',
+      chrono: { demarrer: 30 },
+    });
+    expect(appliquerDuel('cup', 'face_a_face', { type: 'lancer' }, duellistes)).toEqual({
+      etape: 'chrono',
+      chrono: 'arreter',
+    });
   });
 
   it('refuse un duel sans duellistes, entre équipiers, ou hors de son étape', () => {

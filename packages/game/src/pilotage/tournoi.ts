@@ -2,14 +2,16 @@
  * Pilotage du tournoi de Tête, épaule, gobelet (2026-11-21), un seul passage pour tout le tableau :
  *
  *   tirage ──appeler──▶ appel ──lancer──▶ jeu ──fin──▶ resultats ──appeler──▶ appel …
- *                                                          └──conclure──▶ vainqueur
+ *                                          ▲               ├──conclure──▶ vainqueur
+ *                                          └────lancer─────┘
  *
  * `appel` : la salle voit qui va à quel poste. `jeu` : l'animateur annonce la séquence, tous les
- * postes la jouent en même temps. `resultats` : les perdants viennent à la régie ; on ne passe à
- * la suite qu'une fois chaque match de la séquence jugé.
+ * postes la jouent en même temps, sans chrono : c'est lui qui mène (2026-11-29). La musique du
+ * jeu, s'il y en a une, dure autant que cette étape : `lancer` la démarre, `fin` l'arrête.
+ * `resultats` : les perdants viennent à la régie ; le jeu se relance tant qu'il manque un
+ * résultat, et on ne passe à la suite qu'une fois chaque match de la séquence jugé.
  */
 
-import { FICHES } from '../catalogue';
 import type { Chrono } from './transition';
 
 export type EtapeTournoi = 'tirage' | 'appel' | 'jeu' | 'resultats' | 'vainqueur';
@@ -31,7 +33,7 @@ const PERMISES: Record<EtapeTournoi, ActionTournoi[]> = {
   tirage: ['appeler'],
   appel: ['lancer'],
   jeu: ['fin'],
-  resultats: ['appeler', 'conclure'],
+  resultats: ['lancer', 'appeler', 'conclure'],
   vainqueur: [],
 };
 
@@ -53,7 +55,9 @@ export function appliquerTournoi(
       if (!resteAJouer) throw new Error('Tournoi : plus aucun match à appeler.');
       return { etape: 'appel', chrono: 'arreter' };
     case 'lancer':
-      return { etape: 'jeu', chrono: { demarrer: FICHES.cup.chronoPassageS } };
+      if (etape === 'resultats' && sequenceJugee)
+        throw new Error('Tournoi : tous les matchs de la séquence sont jugés.');
+      return { etape: 'jeu', chrono: 'arreter' };
     case 'fin':
       return { etape: 'resultats', chrono: 'arreter' };
     case 'conclure':

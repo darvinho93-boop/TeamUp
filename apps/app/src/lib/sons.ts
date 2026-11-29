@@ -281,12 +281,15 @@ const VERDICTS: Partial<Record<GameCode, Record<string, SonDemande>>> = {
   // Portrait mystère (2026-11-18) : un indice par tour, la cible puis la carte noire révélées ; le
   // verdict d'un tour sonne depuis la scène (réussite ou échec selon ce qu'il dit).
   portrait: { vote: 'indice', revele: 'revelation', noire: 'revelation' },
-  // Le tournoi (2026-11-21) : le coup à l'appel d'une séquence, la fête au vainqueur.
+  // Le tournoi (2026-11-21) : le coup à l'appel d'une séquence, la fête au vainqueur. Sans chrono
+  // (2026-11-29), le top part avec le jeu lui-même, au tournoi (`jeu`) comme en duel (`chrono`).
   cup: {
     tirage: 'tableau',
     face_a_face: 'revelation',
+    chrono: 'top',
     gagne: 'reussite',
     appel: 'revelation',
+    jeu: 'top',
     vainqueur: 'reussite',
   },
   // Blind test (2026-11-15) : le buzz (un vrai buzzer depuis le 2026-11-19), la mauvaise réponse,
@@ -295,8 +298,8 @@ const VERDICTS: Partial<Record<GameCode, Record<string, SonDemande>>> = {
 };
 
 /** Les jeux dont le départ du chrono ne sonne pas : l'extrait du Blind test part, l'indice d'un tour
- * du Portrait mystère sonne déjà. */
-const SANS_TOP: ReadonlySet<GameCode> = new Set(['blind', 'portrait']);
+ * du Portrait mystère sonne déjà, et le gobelet n'a pas de chrono (son top suit son étape). */
+const SANS_TOP: ReadonlySet<GameCode> = new Set(['blind', 'portrait', 'cup']);
 
 /**
  * Les sons qu'un changement d'état déclenche, dans l'ordre. Un état relu sans changement ne
@@ -542,6 +545,12 @@ const JEUX_A_LA_VOIX: ReadonlySet<InstantMusical> = new Set([
   'portrait',
 ]);
 
+/**
+ * Les jeux dont le fond dure autant que le jeu : le chrono de Points communs s'arrête entre ses
+ * paliers, et le gobelet n'en a pas, la régie le lance et l'arrête (2026-11-29).
+ */
+const FOND_JUSQU_A_LA_FIN: ReadonlySet<InstantMusical> = new Set(['list2', 'cup']);
+
 /** Le niveau d'un fond sous les voix : la moitié de l'ambiance. */
 export const NIVEAU_FOND_SOUS_LES_VOIX = 0.15;
 
@@ -580,7 +589,7 @@ export const cleDuFond = (instant: InstantMusical) => `fond:${instant}`;
  * de Team Up! restent à `fondA`.
  *
  * Un fond de jeu s'efface avant les dix dernières secondes d'un chrono, comme la musique sous
- * chrono ; Points communs, dont le chrono s'arrête entre les paliers, garde le sien dessous. Celui
+ * chrono ; Points communs et le gobelet gardent le leur jusqu'au bout (`FOND_JUSQU_A_LA_FIN`). Celui
  * de l'explication finit avec elle. Sous les voix, il reste très bas. La régie coupe les fonds de
  * jeu (`musiqueJeux`), jamais les musiques cochées. `maintenantMs` est à l'heure de la base.
  */
@@ -600,7 +609,7 @@ export function fondDuMoment(
   let jusquA: number | null = null;
   if (depart !== null && duree !== null) {
     if (instant === 'explication') jusquA = depart + duree * 1000;
-    else if (enJeu && instant !== 'list2') jusquA = avantLeTicTac(depart, duree);
+    else if (enJeu && !FOND_JUSQU_A_LA_FIN.has(instant)) jusquA = avantLeTicTac(depart, duree);
   }
   if (jusquA !== null && maintenantMs >= jusquA) return null;
   const niveau =

@@ -5,8 +5,9 @@
  *     └─┘ tirer (un duelliste absent : on retire)
  *
  * `tirage` : la régie voit les deux duellistes proposés, peut retirer. `face_a_face` : la salle
- * voit leurs prénoms. `chrono` : 30 s (Attrape l'objet) ou 45 s (Tête, épaule, gobelet).
- * L'animateur désigne le vainqueur : +50 à son équipe.
+ * voit leurs prénoms. `chrono` : le jeu, 30 s pour Attrape l'objet ; sans chrono pour Tête,
+ * épaule, gobelet, que l'animateur mène à la voix (2026-11-29). L'animateur désigne le vainqueur :
+ * +50 à son équipe.
  */
 
 import { FICHES, type BetaDuel } from '../catalogue';
@@ -48,8 +49,9 @@ export function actionsDuel(etape: EtapeDuel): ActionDuel['type'][] {
   return PERMISES[etape];
 }
 
-export function chronoDuelS(jeu: BetaDuel): number {
-  return FICHES[jeu].chronoPassageS;
+/** La durée du chrono d'un duel, ou `null` au gobelet : l'animateur donne le rythme. */
+export function chronoDuelS(jeu: BetaDuel): number | null {
+  return jeu === 'cup' ? null : FICHES[jeu].chronoPassageS;
 }
 
 /** `duellistes` : ceux du passage, déjà tirés ; requis pour présenter et pour le verdict. */
@@ -71,8 +73,10 @@ export function appliquerDuel(
     case 'presenter':
       if (!duellistes) throw new Error('Duel : aucun duelliste tiré.');
       return { etape: 'face_a_face', chrono: 'garder' };
-    case 'lancer':
-      return { etape: 'chrono', chrono: { demarrer: chronoDuelS(jeu) } };
+    case 'lancer': {
+      const dureeS = chronoDuelS(jeu);
+      return { etape: 'chrono', chrono: dureeS === null ? 'arreter' : { demarrer: dureeS } };
+    }
     case 'verdict': {
       if (!duellistes) throw new Error('Duel : aucun duelliste tiré.');
       return {

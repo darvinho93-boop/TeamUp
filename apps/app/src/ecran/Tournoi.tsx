@@ -4,7 +4,6 @@ import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { cx, teamModifier } from '@teamup/ui/react';
 import {
-  chronoDuelS,
   classementTournoi,
   POINTS_DEMI_TOURNOI,
   POINTS_FINALISTE_TOURNOI,
@@ -17,18 +16,17 @@ import type { EtatSalle } from '@/lib/salle';
 import { affichesDuTour, nomDuTour } from '@/lib/tournoi';
 import { ArbreTournoi } from './ArbreTournoi';
 import { Celebration, useArrivee } from './Celebration';
-import { Chrono } from './Chrono';
 import { Recompense } from './Recompense';
 import { useTenirEnLargeur } from './useTenirEnLargeur';
 import { Verdict } from './Verdict';
 
 /**
  * Le tournoi du gobelet à l'écran commun (2026-11-21). Un seul arbre, tous les joueurs nommés, du
- * tirage à la finale, les matchs lancés portant leur poste ; le chrono d'une séquence en plein
- * écran ; demi-finales et finale en face-à-face, avec le verdict commun ; puis le podium des
- * joueurs. La séquence à annoncer reste sur la régie.
+ * tirage à la finale, les matchs lancés portant leur poste ; pendant une séquence, la consigne en
+ * grand, sans chrono (2026-11-29 : l'animateur mène) ; demi-finales et finale en face-à-face, avec
+ * le verdict commun ; puis le podium des joueurs. La séquence à annoncer reste sur la régie.
  */
-export function Tournoi({ etat, decalageMs }: { etat: EtatSalle; decalageMs: number }) {
+export function Tournoi({ etat }: { etat: EtatSalle }) {
   const t = useTranslations('ecran.tournoi');
   const tEcran = useTranslations('ecran');
   const tJeux = useTranslations('jeux');
@@ -234,12 +232,9 @@ export function Tournoi({ etat, decalageMs }: { etat: EtatSalle; decalageMs: num
           {face(duel.b)}
         </div>
         {etape === 'jeu' && (
-          <Chrono
-            departMs={etat.pilotage.chrono_depart_ms}
-            dureeS={chronoDuelS('cup')}
-            decalageMs={decalageMs}
-            className="tu-stage__giant tu-stage-chrono"
-          />
+          <p className="tu-stage-tournoi__consigne tu-stage-tournoi__consigne--duel">
+            {t('ecoutez')}
+          </p>
         )}
       </div>
     );
@@ -253,13 +248,7 @@ export function Tournoi({ etat, decalageMs }: { etat: EtatSalle; decalageMs: num
         data-etape="jeu"
       >
         {tete(libelleTour(tour), enCours)}
-        <Chrono
-          departMs={etat.pilotage.chrono_depart_ms}
-          dureeS={chronoDuelS('cup')}
-          decalageMs={decalageMs}
-          className="tu-stage__giant tu-stage-chrono"
-        />
-        <p className="tu-stage-tournoi__consigne">{t('ecoutez')}</p>
+        <p className="tu-stage-tournoi__consigne tu-stage-tournoi__consigne--jeu">{t('ecoutez')}</p>
       </div>
     );
   }

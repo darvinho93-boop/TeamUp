@@ -131,6 +131,10 @@ describe('le son d’un changement d’état', () => {
     ['cup', 'chrono', 'gagne', 'reussite'],
     ['grab', 'pret', 'tirage', 'roulement'],
     ['cup', 'tirage', 'face_a_face', 'revelation'],
+    // Sans chrono, le top part avec le jeu, aussi quand la régie le relance.
+    ['cup', 'face_a_face', 'chrono', 'top'],
+    ['cup', 'appel', 'jeu', 'top'],
+    ['cup', 'resultats', 'jeu', 'top'],
     ['blind', 'ecoute', 'buzz', 'buzzer'],
   ] as const)('%s : %s → %s sonne « %s »', (jeu, de, vers, son) => {
     expect(sonsPour(enJeu(jeu, de), enJeu(jeu, vers))).toEqual([son]);
@@ -583,6 +587,23 @@ describe('le fond de chaque instant (2026-11-28)', () => {
     const jusquA = T0 + 139_000 - FONDU_MUSIQUE_MS;
     expect(fondDuMoment(chaine, T0 + 1000, new Set(), avec())?.jusquA).toBe(jusquA);
     expect(fondDuMoment(chaine, jusquA, new Set(), avec())).toBeNull();
+  });
+
+  it('garde le fond du gobelet tant que la régie ne l’arrête pas, sans chrono', () => {
+    const jeu = salle('jeu', 'jeu', 'cup', { duree: null });
+    expect(fondDuMoment(jeu, T0 + 600_000, new Set(), avec())).toEqual({
+      id: cleDuFond('cup'),
+      niveau: NIVEAU_MUSIQUE,
+      jusquA: null,
+    });
+    // Une partie lancée avant ce changement porte encore un chrono : il ne coupe plus rien.
+    expect(
+      fondDuMoment(salle('jeu', 'jeu', 'cup', { duree: 45 }), T0 + 600_000, new Set(), avec())
+        ?.jusquA,
+    ).toBeNull();
+    expect(
+      fondDuMoment(salle('jeu', 'resultats', 'cup', { duree: null }), T0 + 1000, new Set(), avec()),
+    ).toBeNull();
   });
 
   it('finit l’explication avec son script', () => {

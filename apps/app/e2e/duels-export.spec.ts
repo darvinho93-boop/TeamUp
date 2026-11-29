@@ -125,6 +125,9 @@ test('un duel donne +50 au vainqueur ; l’export porte les scores et les photos
 
   await regie.getByRole('button', { name: 'Lancer' }).click();
   await expect(scene('chrono')).toBeVisible({ timeout: 10_000 });
+  // Au gobelet, pas de chrono (2026-11-29) : la consigne.
+  await expect(scene('chrono')).toContainText('Écoutez bien…');
+  await expect(regie.locator('.tu-regie-timer')).toHaveCount(0);
   // La séquence du gobelet : sur la régie, jamais à l'écran.
   await expect(regie.getByTestId('sequence')).toContainText('GOBELET');
   await expect(ecran.getByText('GOBELET')).toHaveCount(0);

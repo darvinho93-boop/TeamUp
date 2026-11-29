@@ -23,8 +23,8 @@ import { BoutonConfirme } from './BoutonConfirme';
 
 /**
  * Un duel en bêta (spec v3) : tirer deux duellistes d'équipes différentes, les présenter,
- * lancer le chrono, désigner le vainqueur (+50). Pour Tête, épaule, gobelet, la séquence à
- * annoncer s'affiche ici seulement : la salle ne doit pas la voir venir.
+ * lancer, désigner le vainqueur (+50). Pour Tête, épaule, gobelet, sans chrono (2026-11-29), la
+ * séquence à annoncer s'affiche ici seulement : la salle ne doit pas la voir venir.
  */
 export function PanneauDuel({
   etat,
@@ -87,6 +87,7 @@ export function PanneauDuel({
     });
   };
 
+  const dureeS = chronoDuelS(manche.jeu);
   const fini = etape === 'gagne';
   const suivant = passageSuivant(manche);
   const gagnant = passage.resultat['gagnant'];
@@ -127,13 +128,15 @@ export function PanneauDuel({
         </div>
       )}
 
-      <Chrono
-        departMs={etat.pilotage.chrono_depart_ms}
-        dureeS={chronoDuelS(manche.jeu)}
-        decalageMs={decalageMs}
-        className="tu-regie-timer"
-        {...(etape === 'chrono' ? {} : { arret: 0 })}
-      />
+      {dureeS !== null && (
+        <Chrono
+          departMs={etat.pilotage.chrono_depart_ms}
+          dureeS={dureeS}
+          decalageMs={decalageMs}
+          className="tu-regie-timer"
+          {...(etape === 'chrono' ? {} : { arret: 0 })}
+        />
+      )}
 
       <div className="tu-regie-keys">
         {etape === 'tirage' && (

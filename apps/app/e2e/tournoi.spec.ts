@@ -202,10 +202,20 @@ test('tournoi : du tirage au podium, avec les perdants notés à la régie', asy
   await capturer(ana, 'telephone-appel');
   await expect(ecran.getByTestId('sequence')).toHaveCount(0);
 
-  await regie.getByRole('button', { name: 'Lancer la séquence' }).click();
-  await expect(scene('jeu')).toBeVisible({ timeout: 10_000 });
-  await regie.getByRole('button', { name: 'Fin de la séquence' }).click();
-  await expect(scene('resultats')).toBeVisible({ timeout: 10_000 });
+  // Pas de chrono, ni à l'écran ni à la régie : l'animateur mène (2026-11-29). Le jeu s'arrête, et
+  // se relance tant qu'il manque un résultat.
+  await expect(regie.getByTestId('tournoi-musique')).toContainText('Pas de chrono');
+  for (const touche of ['Lancer le jeu', 'Relancer le jeu']) {
+    await regie.getByRole('button', { name: touche, exact: true }).click();
+    await expect(scene('jeu')).toBeVisible({ timeout: 10_000 });
+    await expect(scene('jeu')).toContainText('Écoutez bien…');
+    await expect(scene('jeu')).not.toContainText(/\d:\d\d/);
+    await expect(ecran.locator('[role="timer"]')).toHaveCount(0);
+    await expect(regie.locator('.tu-regie-timer')).toHaveCount(0);
+    await capturer(ecran, `ecran-jeu-${touche === 'Lancer le jeu' ? 1 : 2}`);
+    await regie.getByRole('button', { name: 'Arrêter le jeu', exact: true }).click();
+    await expect(scene('resultats')).toBeVisible({ timeout: 10_000 });
+  }
 
   // --- Une correction : le mauvais prénom touché, puis annulé, puis le bon.
   const lignes = regie.getByTestId('tournoi-matchs').locator('li');
@@ -293,13 +303,16 @@ test('tournoi : du tirage au podium, avec les perdants notés à la régie', asy
     await expect(suivante.or(vainqueur)).toBeEnabled(patience);
     if (await vainqueur.isVisible()) break;
     await suivante.click();
-    await expect(regie.getByRole('button', { name: 'Lancer la séquence' })).toBeVisible(patience);
+    await expect(regie.getByRole('button', { name: 'Lancer le jeu', exact: true })).toBeVisible(
+      patience,
+    );
     await expect(scene('appel')).toBeVisible(patience);
     const numero = Math.max(...(await lireMatchs()).map((m) => m.sequence ?? 0));
     tailles.push((await lireMatchs()).filter((m) => m.sequence === numero).length);
-    await regie.getByRole('button', { name: 'Lancer la séquence' }).click();
+    await regie.getByRole('button', { name: 'Lancer le jeu', exact: true }).click();
     await expect(scene('jeu')).toBeVisible(patience);
-    await regie.getByRole('button', { name: 'Fin de la séquence' }).click();
+    if (tailles.length === 6) await capturer(ecran, 'ecran-jeu-demi');
+    await regie.getByRole('button', { name: 'Arrêter le jeu', exact: true }).click();
     await expect(scene('resultats')).toBeVisible(patience);
     await expect(regie.getByTestId('tournoi-compteur')).toBeVisible();
     if (tailles.length === 6) await capturer(ecran, 'ecran-demi');
