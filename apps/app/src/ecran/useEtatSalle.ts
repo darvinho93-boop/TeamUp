@@ -38,6 +38,14 @@ const TABLES_REGIE = [
 /** Les changements de la base arrivent en rafale (150 arrivées, une étape = plusieurs lignes) :
  * on les regroupe, le signal de la régie assurant déjà la réactivité. */
 const REGROUPEMENT_MS = 250;
+/**
+ * Une lecture ratée (la base a dépassé ses 8 s, une coupure) se retente au bout de 1,5 s, puis de
+ * plus en plus tard, 10 s au plus. Sans cela, l'écran restait sur l'ancienne scène jusqu'à sa
+ * relecture de sûreté : 20 s d'un film que les autres groupes ne doivent pas voir (répétition du
+ * 2026-11-28).
+ */
+const RELANCE_MS = 1500;
+const RELANCE_MAX_MS = 10_000;
 export const SIGNAL = 'relire';
 /**
  * Le serveur, à chaque mise d'un capitaine (quiz en mode jetons) : l'écran les montre en direct,
@@ -65,6 +73,8 @@ export function useEtatSalle(code: string, initial: EtatSalle, regie: boolean) {
   const [etat, setEtat] = useState(initial);
   const [decalageMs, setDecalageMs] = useState(0);
   const [enDirect, setEnDirect] = useState(false);
+  // Les lectures ratées d'affilée ; chacune programme la suivante (plus bas).
+  const [echecs, setEchecs] = useState(0);
   const enCours = useRef(false);
   const aRelire = useRef(false);
   // Le canal, une fois créé (après le jeton de l'animateur) : un signal demandé avant attend qu'il
@@ -93,6 +103,7 @@ export function useEtatSalle(code: string, initial: EtatSalle, regie: boolean) {
           setDecalageMs(suivant.serveur_ms - (avant + apres) / 2);
           setEtat(suivant);
         }
+        setEchecs((n) => (data ? 0 : n + 1));
       } while (aRelire.current);
     } finally {
       enCours.current = false;
@@ -153,6 +164,13 @@ export function useEtatSalle(code: string, initial: EtatSalle, regie: boolean) {
       if (canal) void supabase.removeChannel(canal);
     };
   }, [initial.evenement.id, regie, relire]);
+
+  useEffect(() => {
+    if (echecs === 0) return;
+    const attente = Math.min(RELANCE_MS * 2 ** (echecs - 1), RELANCE_MAX_MS);
+    const minuterie = setTimeout(() => void relire(), attente);
+    return () => clearTimeout(minuterie);
+  }, [echecs, relire]);
 
   useEffect(() => {
     const minuterie = setInterval(() => void relire(), enDirect ? SURETE_MS : SECOURS_MS);
