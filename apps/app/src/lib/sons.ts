@@ -40,12 +40,51 @@ export const SONS = [
 export type Son = (typeof SONS)[number];
 
 /**
- * Les sons qu'une soirée à thème peut remplacer par les siens (2026-11-28) : tous, sauf les
- * musiques de fond (elles ont leurs rôles) et le reel, calé sur la passe finale.
+ * Un même son de Team Up! sert à plusieurs moments. Une soirée à thème peut donner à chacun le
+ * sien (2026-11-29, le tambour n'était plus la réponse à tout) : une déclinaison, nommée d'après
+ * son moment, joue le fichier du thème s'il en a un, sinon son son de base. Les autres soirées ne
+ * changent donc pas, et aucun fichier n'est décodé deux fois.
  */
-export type SonRemplacable = Exclude<Son, 'ambiance' | 'explication' | 'finale'>;
+export const DECLINAISONS = {
+  /** Les équipes se dévoilent (5 s, l'accord quand tout est posé). */
+  devoilement: 'roulement',
+  /** Le tirage de l'ordre de passage (5 s). */
+  ordre: 'roulement',
+  /** Le tirage du gobelet, en duel ou en tournoi. */
+  tableau: 'roulement',
+  /** Le logo entre deux jeux, avant le jingle. */
+  interlude: 'presentation',
+  /** L'arrivée du classement. */
+  classement: 'presentation',
+  /** Le départ du chrono d'une équipe, à Points communs. */
+  'depart-list2': 'top',
+  /** La clôture. */
+  cloture: 'finale',
+} as const satisfies Record<string, Son>;
+export type Declinaison = keyof typeof DECLINAISONS;
+
+/** Ce que l'écran demande à jouer : un son, ou la déclinaison d'un moment. */
+export type SonDemande = Son | Declinaison;
+const estDeclinaison = (son: string): son is Declinaison => Object.hasOwn(DECLINAISONS, son);
+
+/** Le son de Team Up! derrière une demande : lui-même, ou la base d'une déclinaison. */
+export const baseDe = (son: SonDemande): Son => (estDeclinaison(son) ? DECLINAISONS[son] : son);
+
+/** La plume de l'annonce d'une soirée à thème (2026-11-29) : sans fichier, elle est muette. */
+export const SON_ECRITURE = 'ecriture';
+
+/**
+ * Les sons qu'une soirée à thème peut remplacer par les siens (2026-11-28) : tous, sauf les
+ * musiques de fond (elles ont leurs rôles) et le reel, calé sur la passe finale ; plus les
+ * déclinaisons et la plume (2026-11-29).
+ */
+export type SonRemplacable =
+  Exclude<Son, 'ambiance' | 'explication' | 'finale'> | Declinaison | typeof SON_ECRITURE;
 export const estSonRemplacable = (son: string): son is SonRemplacable =>
-  (SONS as readonly string[]).includes(son) && !['ambiance', 'explication', 'finale'].includes(son);
+  estDeclinaison(son) ||
+  son === SON_ECRITURE ||
+  ((SONS as readonly string[]).includes(son) &&
+    !['ambiance', 'explication', 'finale'].includes(son));
 
 /** L'adresse du fichier d'un son. */
 export const fichierDe = (son: Son) => `/sons/${son}.wav`;
@@ -73,6 +112,9 @@ export const NIVEAUX: Record<Son, number> = {
   applaudissements: 0.9,
 };
 
+/** La plume, posée sur le silence : à peine sous les sons qui l'entourent. */
+export const NIVEAU_ECRITURE = 0.7;
+
 /** Les sons de la boîte à sons de la régie (2026-11-19), dans l'ordre de ses touches. */
 export const BRUITAGES = [
   'applaudissements',
@@ -98,7 +140,7 @@ export const COUP_FINALE_MS = 2668;
  * (verdict, jingle, fanfare, arrivée…) coupe celui qui jouait encore, au lieu de s'y ajouter :
  * un échec déclaré pendant le buzzer de fin de temps le remplace.
  */
-export function estBattement(son: Son): boolean {
+export function estBattement(son: SonDemande): boolean {
   return son === 'tic' || son === 'tac';
 }
 
@@ -146,7 +188,7 @@ export const FOND_SOUS_UN_SON = 0.25;
 
 /**
  * Durée de l'interlude entre deux jeux, celle de `--tu-dur-interlude` : le logo passe en plein
- * écran sur un roulement de tambour, puis le nom du jeu paraît sur son jingle.
+ * écran sur un roulement de tambour (ou l'élan du thème), puis le nom du jeu sur son jingle.
  */
 export const INTERLUDE_MS = 1600;
 
@@ -154,14 +196,20 @@ export const INTERLUDE_MS = 1600;
  * Ce qu'un son devient au moment de le jouer. Le jingle d'un nouveau jeu se déroule en deux
  * temps : le roulement pendant que le logo est à l'écran, puis le jingle quand le nom paraît.
  * Sans mouvement (`prefers-reduced-motion`), il n'y a pas d'interlude : le jingle part seul.
- * La piste du reel, à la clôture, part de sorte que son coup tombe quand le logo se forme, comme à
- * l'ouverture (`sonsDeLaFinale`).
+ * À la clôture, la piste du reel part de sorte que son coup tombe quand le logo se forme, comme à
+ * l'ouverture (`sonsDeLaFinale`). Le morceau de clôture d'un thème (`clotureDuTheme`) part avec la
+ * scène : son accord y est calé dans le fichier (2026-11-29).
  */
-export function deroule(son: Son, sansMouvement: boolean): { son: Son; apresMs: number }[] {
-  if (son === 'finale' && !sansMouvement) return sonsDeLaFinale();
+export function deroule(
+  son: SonDemande,
+  sansMouvement: boolean,
+  { clotureDuTheme = false }: { clotureDuTheme?: boolean } = {},
+): { son: SonDemande; apresMs: number }[] {
+  if (son === 'cloture' && !clotureDuTheme)
+    return sansMouvement ? [{ son: baseDe(son), apresMs: 0 }] : sonsDeLaFinale();
   if (son !== 'jingle' || sansMouvement) return [{ son, apresMs: 0 }];
   return [
-    { son: 'presentation', apresMs: 0 },
+    { son: 'interlude', apresMs: 0 },
     { son: 'jingle', apresMs: INTERLUDE_MS },
   ];
 }
@@ -218,7 +266,7 @@ export function instantDe(etat: EtatSalle): Instant {
 }
 
 /** L'étape de chaque jeu qui sonne, et comment. */
-const VERDICTS: Partial<Record<GameCode, Record<string, Son>>> = {
+const VERDICTS: Partial<Record<GameCode, Record<string, SonDemande>>> = {
   list2: { trouve: 'reussite', echec: 'echec' },
   enchere2: { tenu: 'reussite', rate: 'echec', podium: 'reussite' },
   // La bonne réponse du quiz sonne depuis la scène, après son suspense (2026-11-19) ; la fin du
@@ -235,7 +283,7 @@ const VERDICTS: Partial<Record<GameCode, Record<string, Son>>> = {
   portrait: { vote: 'indice', revele: 'revelation', noire: 'revelation' },
   // Le tournoi (2026-11-21) : le coup à l'appel d'une séquence, la fête au vainqueur.
   cup: {
-    tirage: 'roulement',
+    tirage: 'tableau',
     face_a_face: 'revelation',
     gagne: 'reussite',
     appel: 'revelation',
@@ -255,8 +303,8 @@ const SANS_TOP: ReadonlySet<GameCode> = new Set(['blind', 'portrait']);
  * sonne pas ; le premier état d'un écran qu'on ouvre non plus (il n'a pas d'« avant »).
  * Les musiques de fond ne sont pas ici : elles durent tant que leur moment dure (`fondA`).
  */
-export function sonsPour(avant: Instant, apres: Instant): Son[] {
-  const sons: Son[] = [];
+export function sonsPour(avant: Instant, apres: Instant): SonDemande[] {
+  const sons: SonDemande[] = [];
   // La boîte à sons de la régie (2026-11-19) : un nouveau son demandé, vu par cet écran.
   if (
     apres.bruitageMs !== null &&
@@ -268,16 +316,16 @@ export function sonsPour(avant: Instant, apres: Instant): Son[] {
   // Un seul son, même si dix invités sont arrivés entre deux lectures.
   if (apres.scene === 'accueil' && apres.joueurs > avant.joueurs) sons.push('arrivee');
   if (apres.scene === 'podium' && avant.scene !== 'podium') sons.push('fanfare');
-  // La clôture (2026-10-22) : la piste du reel, sur le logo qui se forme.
-  if (apres.scene === 'cloture' && avant.scene !== 'cloture') sons.push('finale');
+  // La clôture (2026-10-22) : la piste du reel, sur le logo qui se forme (ou le morceau du thème).
+  if (apres.scene === 'cloture' && avant.scene !== 'cloture') sons.push('cloture');
   // Le dévoilement des équipes (2026-11-04) : le roulement, dont la cymbale tombe quand tout est
-  // posé. Seulement à un nouveau départ : revenir sur la scène après coup ne le relance pas.
+  // posé (ou le son du thème, dont l'accord tombe au même moment). Seulement à un nouveau départ : revenir sur la scène après coup ne le relance pas.
   if (
     apres.scene === 'equipes' &&
     apres.etape === ETAPE_FORMATION &&
     apres.chronoDepartMs !== avant.chronoDepartMs
   ) {
-    sons.push('roulement');
+    sons.push('devoilement');
   }
 
   // Cartes « Faisons connaissance » (2026-11-18) : l'équipe célébrée, à chaque présentation.
@@ -289,12 +337,12 @@ export function sonsPour(avant: Instant, apres: Instant): Son[] {
     const nouveauJeu = avant.scene !== 'intro' || avant.mancheId !== apres.mancheId;
     if (nouveauJeu && apres.mancheId) sons.push('jingle');
     if (apres.etape === ETAPE_TIRAGE_ORDRE && avant.etape !== ETAPE_TIRAGE_ORDRE)
-      sons.push('roulement');
+      sons.push('ordre');
   }
 
   // Le classement (2026-11-19) : le roulement court pendant que les barres poussent ; la scène
   // joue la révélation quand les équipes changent de place.
-  if (apres.scene === 'scores' && avant.scene !== 'scores') sons.push('presentation');
+  if (apres.scene === 'scores' && avant.scene !== 'scores') sons.push('classement');
 
   if (apres.scene === 'jeu' && apres.jeu && apres.etape) {
     const nouvelleEtape =
@@ -323,7 +371,7 @@ export function sonsPour(avant: Instant, apres: Instant): Son[] {
       !SANS_TOP.has(apres.jeu) &&
       !(apres.jeu === 'cinemime' && apres.etape !== 'lance')
     ) {
-      sons.push('top');
+      sons.push(apres.jeu === 'list2' ? 'depart-list2' : 'top');
     }
   }
   return sons;

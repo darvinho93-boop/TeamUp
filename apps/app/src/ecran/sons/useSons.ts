@@ -17,6 +17,7 @@ import {
   type InstantMusical,
   type Montee,
   type Son,
+  type SonDemande,
 } from '@/lib/sons';
 import { titresBlind } from '@/lib/pilotage';
 import { mancheCourante, type EtatSalle } from '@/lib/salle';
@@ -34,7 +35,7 @@ const MARGE_MINUTEUR_MS = 20;
  * d'un palier). `null` partout sauf sur l'écran commun : la régie et son aperçu restent muets.
  */
 export const SonsContexte = createContext<
-  ((son: Son, apresMs?: number, montee?: Montee) => void) | null
+  ((son: SonDemande, apresMs?: number, montee?: Montee) => void) | null
 >(null);
 
 /**
@@ -134,7 +135,9 @@ export function useSons(
     if (avant) {
       const sansMouvement = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       for (const son of sonsPour(avant, apres))
-        for (const pas of deroule(son, sansMouvement)) {
+        for (const pas of deroule(son, sansMouvement, {
+          clotureDuTheme: lecteur.aSonPropre('cloture'),
+        })) {
           // Le jingle de la présentation : celui du jeu, si la soirée à thème en a un.
           if (pas.son === 'jingle') lecteur.jouerJingle(jeu, pas.apresMs);
           else lecteur.jouer(pas.son, pas.apresMs);
@@ -332,7 +335,7 @@ export function useSons(
   }, [lecteur, extraitId, extraitFin, extraitKaraoke, tour]);
 
   const jouer = useCallback(
-    (son: Son, apresMs?: number, montee?: Montee, dansLeSonMs?: number) =>
+    (son: SonDemande, apresMs?: number, montee?: Montee, dansLeSonMs?: number) =>
       lecteur?.jouer(son, apresMs, montee, dansLeSonMs),
     [lecteur],
   );

@@ -2,29 +2,34 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
+  baseDe,
+  cleDuFond,
   COUP_FINALE_MS,
+  DECLINAISONS,
   deroule,
   estBattement,
-  fichierDe,
-  fondA,
-  FOND_SOUS_UN_SON,
-  INTERLUDE_MS,
-  NIVEAUX,
-  reglageDe,
-  SONS,
+  estSonRemplacable,
   extraitA,
-  FONDU_MUSIQUE_MS,
-  monteeDuChrono,
-  musiqueA,
-  sonDuChrono,
-  sonsDeLaFinale,
-  sonsPour,
-  cleDuFond,
+  fichierDe,
+  FOND_SOUS_UN_SON,
+  fondA,
   fondDuMoment,
+  FONDU_MUSIQUE_MS,
   instantMusical,
   INSTANTS_MUSICAUX,
+  INTERLUDE_MS,
+  monteeDuChrono,
+  musiqueA,
   NIVEAU_FOND_SOUS_LES_VOIX,
   NIVEAU_MUSIQUE,
+  NIVEAUX,
+  reglageDe,
+  SON_ECRITURE,
+  sonDuChrono,
+  SONS,
+  sonsDeLaFinale,
+  sonsPour,
+  type Declinaison,
   type Instant,
   type InstantMusical,
 } from '../src/lib/sons';
@@ -89,7 +94,7 @@ describe('le son d’un changement d’état', () => {
 
   it('lance le roulement au tirage de l’ordre', () => {
     const intro = instant({ scene: 'intro', mancheId: 'm1', jeu: 'mime2' });
-    expect(sonsPour(intro, { ...intro, etape: 'tirage-ordre' })).toEqual(['roulement']);
+    expect(sonsPour(intro, { ...intro, etape: 'tirage-ordre' })).toEqual(['ordre']);
     expect(
       sonsPour({ ...intro, etape: 'tirage-ordre' }, { ...intro, etape: 'tirage-ordre' }),
     ).toEqual([]);
@@ -97,9 +102,11 @@ describe('le son d’un changement d’état', () => {
 
   it('lance le roulement au dévoilement des équipes, et quand on le rejoue', () => {
     const devoilement = instant({ scene: 'equipes', etape: 'formation', chronoDepartMs: 1000 });
-    expect(sonsPour(instant(), devoilement)).toEqual(['roulement']);
+    expect(sonsPour(instant(), devoilement)).toEqual(['devoilement']);
     // Rejoué : un nouveau départ posé par la base.
-    expect(sonsPour(devoilement, { ...devoilement, chronoDepartMs: 9000 })).toEqual(['roulement']);
+    expect(sonsPour(devoilement, { ...devoilement, chronoDepartMs: 9000 })).toEqual([
+      'devoilement',
+    ]);
     // Relu tel quel, ou retrouvé après un détour par une autre scène : rien.
     expect(sonsPour(devoilement, devoilement)).toEqual([]);
     expect(sonsPour({ ...devoilement, scene: 'programme' }, devoilement)).toEqual([]);
@@ -141,7 +148,7 @@ describe('le son d’un changement d’état', () => {
       chronoDepartMs: depart,
     });
     expect(sonsPour(lance('list2', 'masque', null), lance('list2', 'lance', 1000))).toEqual([
-      'top',
+      'depart-list2',
     ]);
     expect(sonsPour(lance('mime2', 'secret', null), lance('mime2', 'lance', 1000))).toEqual([
       'top',
@@ -217,7 +224,7 @@ describe('le son d’un changement d’état', () => {
 
   it('roule pendant que le classement monte', () => {
     expect(sonsPour(instant({ scene: 'programme' }), instant({ scene: 'scores' }))).toEqual([
-      'presentation',
+      'classement',
     ]);
     expect(sonsPour(instant({ scene: 'scores' }), instant({ scene: 'scores' }))).toEqual([]);
   });
@@ -290,7 +297,7 @@ describe('la passe finale de l’ouverture', () => {
 describe('présenter un jeu', () => {
   it('se déroule en deux temps : le roulement sous le logo, puis le jingle sur le nom du jeu', () => {
     expect(deroule('jingle', false)).toEqual([
-      { son: 'presentation', apresMs: 0 },
+      { son: 'interlude', apresMs: 0 },
       { son: 'jingle', apresMs: INTERLUDE_MS },
     ]);
   });
@@ -351,14 +358,55 @@ describe('la montée des dernières secondes', () => {
   });
 });
 
+describe('un son par moment (2026-11-29)', () => {
+  it('sans fichier du thème, chaque moment garde le son de Team Up! d’avant', () => {
+    expect(DECLINAISONS).toEqual({
+      devoilement: 'roulement',
+      ordre: 'roulement',
+      tableau: 'roulement',
+      interlude: 'presentation',
+      classement: 'presentation',
+      'depart-list2': 'top',
+      cloture: 'finale',
+    });
+    for (const [moment, base] of Object.entries(DECLINAISONS)) {
+      expect(baseDe(moment as Declinaison)).toBe(base);
+      // Une déclinaison n'est pas un son de Team Up! de plus : rien de plus à charger.
+      expect(SONS as readonly string[]).not.toContain(moment);
+    }
+    for (const son of SONS) expect(baseDe(son)).toBe(son);
+  });
+
+  it('un thème remplace les moments et la plume, jamais le reel ni les fonds', () => {
+    for (const nom of [...Object.keys(DECLINAISONS), SON_ECRITURE, 'roulement', 'top'])
+      expect(estSonRemplacable(nom), nom).toBe(true);
+    for (const nom of ['finale', 'ambiance', 'explication', 'inconnu', 'toString', ''])
+      expect(estSonRemplacable(nom), nom).toBe(false);
+  });
+
+  it('le tirage du gobelet a le sien ; celui d’Attrape l’objet garde le roulement', () => {
+    const tirage = (jeu: 'cup' | 'grab') => {
+      const jouer = instant({ scene: 'jeu', jeu, mancheId: 'm1', passageId: 'p1', etape: 'pret' });
+      return sonsPour(jouer, { ...jouer, etape: 'tirage' });
+    };
+    expect(tirage('cup')).toEqual(['tableau']);
+    expect(tirage('grab')).toEqual(['roulement']);
+  });
+});
+
 describe('la page Instagram et la clôture', () => {
   it('la clôture joue la piste du reel, une fois, son coup sur le logo', () => {
     expect(sonsPour(instant({ scene: 'podium' }), instant({ scene: 'cloture' }))).toEqual([
-      'finale',
+      'cloture',
     ]);
     expect(sonsPour(instant({ scene: 'cloture' }), instant({ scene: 'cloture' }))).toEqual([]);
-    expect(deroule('finale', false)).toEqual(sonsDeLaFinale());
-    expect(deroule('finale', true)).toEqual([{ son: 'finale', apresMs: 0 }]);
+    expect(deroule('cloture', false)).toEqual(sonsDeLaFinale());
+    expect(deroule('cloture', true)).toEqual([{ son: 'finale', apresMs: 0 }]);
+    // Le morceau de clôture d'un thème (2026-11-29) part avec la scène, avec ou sans mouvement.
+    for (const sansMouvement of [false, true])
+      expect(deroule('cloture', sansMouvement, { clotureDuTheme: true })).toEqual([
+        { son: 'cloture', apresMs: 0 },
+      ]);
   });
 
   it('l’ambiance joue sous la page Instagram et la clôture', () => {

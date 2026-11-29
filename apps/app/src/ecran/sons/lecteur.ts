@@ -1,4 +1,5 @@
 import {
+  baseDe,
   estBattement,
   fichierDe,
   FOND_SOUS_UN_SON,
@@ -13,6 +14,7 @@ import {
   type Montee,
   type ReglageSon,
   type Son,
+  type SonDemande,
 } from '@/lib/sons';
 import type { GameCode } from '@teamup/game';
 import { identifiantAleatoire } from '@/lib/identifiant';
@@ -39,9 +41,12 @@ export interface Lecteur {
   /**
    * Joue un son, tout de suite ou après un délai (le jingle attend la fin de l'interlude) ;
    * `montee` en change le niveau et la vitesse (le battement des dernières secondes) ;
-   * `dansLeSonMs` le prend en route (la passe finale reprise en cours de boucle).
+   * `dansLeSonMs` le prend en route (la passe finale reprise en cours de boucle). La déclinaison
+   * d'un moment (2026-11-29) joue le fichier du thème, à défaut son son de base.
    */
-  jouer(son: Son, apresMs?: number, montee?: Montee, dansLeSonMs?: number): void;
+  jouer(son: SonDemande, apresMs?: number, montee?: Montee, dansLeSonMs?: number): void;
+  /** Le thème de la soirée a-t-il son propre fichier pour cette demande, prêt à jouer ? */
+  aSonPropre(son: SonDemande): boolean;
   /**
    * Joue un son calé sur une animation (2026-11-28) : il sort des haut-parleurs à l'instant `aMs`
    * (horloge de `performance.now()`, celle des animations), programmé sur l'horloge audio. Un
@@ -107,12 +112,13 @@ export interface Lecteur {
   mesure(): { etat: AudioContextState; niveau: number };
   /**
    * Ce qui a été joué, pour les contrôles : le nom du son et l'instant (ms). Une musique y paraît
-   * en `musique:<id>` à son départ, `musique:-` à son arrêt. Un son calé (`jouerA`, la musique
+   * en `musique:<id>` à son départ, `musique:-` à son arrêt. Une déclinaison y porte son nom si le
+   * thème l'a jouée, celui de son son de base sinon. Un son calé (`jouerA`, la musique
    * d'arrivée) porte en plus `audio` : l'instant de l'horloge audio (s) où tombe le début du
    * fichier, qui se compare d'un son à l'autre sans les aléas des minuteurs.
    */
   journal: {
-    son: Son | SonTheme | `musique:${string}` | `extrait:${string}` | `jingle:${string}`;
+    son: SonDemande | SonTheme | `musique:${string}` | `extrait:${string}` | `jingle:${string}`;
     a: number;
     audio?: number;
   }[];
@@ -282,8 +288,16 @@ export async function creerLecteur(
     noeud.stop(t + FONDU_S);
   };
 
-  const source = (son: Son | SonTheme, niveau: number, vitesse = 1, impose?: AudioBuffer) => {
-    const tampon = impose ?? remplacements.get(son) ?? tampons.get(son);
+  /** Le son vraiment joué : la déclinaison si le thème l'a, sinon son son de base. */
+  const jouable = (son: SonDemande): SonDemande => (remplacements.has(son) ? son : baseDe(son));
+
+  const source = (
+    son: SonDemande | SonTheme,
+    niveau: number,
+    vitesse = 1,
+    impose?: AudioBuffer,
+  ) => {
+    const tampon = impose ?? remplacements.get(son) ?? tampons.get(son as Son | SonTheme);
     if (!tampon) return null;
     const noeud = contexte.createBufferSource();
     noeud.buffer = tampon;
@@ -316,13 +330,14 @@ export async function creerLecteur(
 
   /** Joue un son à l'instant `quand` de l'horloge audio, pris à `dansS` secondes de son début. */
   const lancer = (
-    son: Son,
+    son: SonDemande,
     quand: number,
     dansS: number,
     montee?: Montee,
     impose?: AudioBuffer,
   ) => {
-    const voix = source(son, NIVEAUX[son] * (montee?.gain ?? 1), montee?.vitesse, impose);
+    const niveau = NIVEAUX[baseDe(son)] * (montee?.gain ?? 1);
+    const voix = source(son, niveau, montee?.vitesse, impose);
     if (!voix) return false;
     if (!estBattement(son)) {
       // Un son à la fois : celui qui jouait encore s'éteint, la musique de fond s'efface dessous.
@@ -347,11 +362,13 @@ export async function creerLecteur(
   const lecteur: Lecteur = {
     journal,
     reglage,
-    jouer(son, apresMs = 0, montee, dansLeSonMs = 0) {
+    aSonPropre: (son) => remplacements.has(son),
+    jouer(demande, apresMs = 0, montee, dansLeSonMs = 0) {
       if (apresMs > 0) {
-        setTimeout(() => lecteur.jouer(son, 0, montee, dansLeSonMs), apresMs);
+        setTimeout(() => lecteur.jouer(demande, 0, montee, dansLeSonMs), apresMs);
         return;
       }
+      const son = jouable(demande);
       const maintenant = performance.now();
       if (son === 'arrivee') {
         if (maintenant - derniereArrivee < ESPACE_ARRIVEES_MS) return;
