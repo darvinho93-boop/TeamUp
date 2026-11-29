@@ -2248,5 +2248,18 @@ plume** dans son ouverture et **son morceau de clôture**. Les autres soirées g
 - Quitter l'accueil annule aussi les sons de l'entrée **encore programmés** (`arreterFairePart`).
 - **Après chaque descente vers le PC**, relancer le script de la soirée : la copie ramène l'ancien
   thème (`docs/soiree-sur-pc.md`).
+- **Wi-Fi de la salle** : `soiree:pc` pose `NEXT_PUBLIC_WIFI_SALLE` sur le réseau du routeur
+  seulement ; l'accueil demande alors de le rejoindre avant de scanner, à la place du prénom.
+- **Relecture avant les points** : si l'état ne se relit pas (Surenchère, Portrait mystère, fin du
+  quiz), la régie n'écrit aucun point et le dit.
+- **E2e sur le PC des soirées** (2 cœurs) : `E2E_CHROME=1 pnpm exec playwright test <fichier>
+--trace off`, un fichier à la fois. Le navigateur de Playwright y fige par moments, 10 s juste, les
+  programmes qui utilisent le réseau (sonde HTTP comprise ; une horloge sans réseau ne s'arrête
+  pas ; jamais vu avec le vrai Chrome ; AVG soupçonné, pas prouvé). L'enregistrement des traces
+  sature le processeur : tournoi en 28,7 s sans lui, 1,8 min avec. Ce n'est **pas** un défaut de
+  l'app : relancer ainsi avant de chercher.
+- Une capture d'écran Playwright hérite de l'échelle du téléphone (5 040 px) et bloque la page
+  plusieurs secondes : `deviceScaleFactor: 1` pour l'écran, et **animations figées**
+  (`pause()`, puis `currentTime`) pour photographier ou mesurer un instant précis.
 - Sans droits d'administrateur, `Get-NetFirewallRule` répond « Accès refusé » : avec
   `-ErrorAction SilentlyContinue`, on croit à tort qu'il n'y a aucune règle.
