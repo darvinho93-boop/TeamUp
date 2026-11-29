@@ -808,7 +808,10 @@
         "chanter": "Lancer le karaoké",
         "jouerBonus": "Jouer le titre bonus",
         "sansBonus": "Terminer sans le bonus",
-        "sansBonusAction": "terminer sans le bonus"
+        "sansBonusAction": "terminer sans le bonus",
+        "sansBuzzers": "Commencer sans tous les buzzers",
+        "sansBuzzersAction": "commencer sans tous les buzzers",
+        "sansBuzzersAide": "En cas de panne : pour une équipe sans buzzer, touche « Buzz » à sa place dès qu’elle lève la main."
       },
       "avis": {
         "titre": "Avis des joueurs",

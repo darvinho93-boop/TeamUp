@@ -111,7 +111,8 @@ export type Commande =
   /** L'ordre tiré par la régie (lot 13) : les ids des passages de la manche, dans l'ordre. */
   | { type: 'tirerOrdre'; passages: string[] }
   /** Le mode du Quiz ou de la Surenchère, choisi au lancement de la manche. */
-  | { type: 'commencer'; mode?: ModeExplication }
+  /** `sansBuzzers` : le Blind test malgré une équipe sans capitaine (réseau en panne, 2026-11-30). */
+  | { type: 'commencer'; mode?: ModeExplication; sansBuzzers?: boolean }
   | { type: 'pointsCommuns'; action: ActionPointsCommuns }
   | { type: 'quiz'; action: Exclude<ActionQuiz['type'], 'valider'> }
   | { type: 'survivants'; survivants: ScoresParEquipe }
@@ -583,10 +584,16 @@ export function calculerEtape(
           ecriture.pilotage = { ...base, passage_id: premier.id, etape: 'theme' };
           ecriture.passage = { id: premier.id, statut: 'en_cours' };
         } else if (manche.jeu === 'blind') {
-          // Le capitaine de chaque équipe tient le buzzer : comme les jetons, un par équipe.
+          // Le capitaine de chaque équipe tient le buzzer : comme les jetons, un par équipe. Sans
+          // lui (aucun téléphone ne joint l'app), la régie peut buzzer à la place de l'équipe.
           const premier = passageSuivant(manche);
           if (!premier) return null;
-          if (manche.statut === 'a_venir' && capitainesManquants(etat).length > 0) return null;
+          if (
+            manche.statut === 'a_venir' &&
+            capitainesManquants(etat).length > 0 &&
+            !commande.sansBuzzers
+          )
+            return null;
           ecriture.pilotage = { ...base, passage_id: premier.id, etape: 'pret' };
           ecriture.passage = { id: premier.id, statut: 'en_cours' };
         } else if (manche.jeu === 'portrait') {

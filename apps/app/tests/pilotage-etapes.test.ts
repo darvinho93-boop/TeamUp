@@ -1155,6 +1155,19 @@ describe('le blind test, touche par touche', () => {
     });
   });
 
+  it('sans réseau, se lance quand même sans capitaine, et la régie buzze pour une équipe', () => {
+    const intro = etat({ scene: 'intro', manche_id: 'bt' }, [{ ...blind(), statut: 'a_venir' }]);
+    expect(etape(intro, { type: 'commencer', sansBuzzers: true })).toMatchObject({
+      pilotage: { scene: 'jeu', passage_id: 'b1', etape: 'pret' },
+      manche: { id: 'bt', statut: 'en_cours' },
+    });
+    const ecoute = enJeu('ecoute');
+    for (const equipe of ecoute.equipes) equipe.capitaine = null;
+    expect(
+      etape(ecoute, { type: 'blind', action: { type: 'buzz', equipe: 1 } })?.pilotage.etape,
+    ).toBe('buzz');
+  });
+
   it('lance la musique pour la durée de l’extrait', () => {
     expect(etape(enJeu('pret'), { type: 'blind', action: { type: 'lancer' } })).toMatchObject({
       pilotage: { etape: 'ecoute', chrono: 'demarrer', chrono_duree_s: 30 },

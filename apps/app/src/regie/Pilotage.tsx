@@ -539,7 +539,23 @@ export function Pilotage({
           <CapitainesAuTelephone etat={etat} code={code} mode="jetons" />
         )}
         {scene === 'intro' && manche?.jeu === 'blind' && manche.statut === 'a_venir' && (
-          <CapitainesAuTelephone etat={etat} code={code} mode="blind" />
+          <>
+            <CapitainesAuTelephone etat={etat} code={code} mode="blind" />
+            {/* Réseau en panne (2026-11-30) : le jeu se joue quand même, la régie buzze pour elles. */}
+            {capitainesManquants(etat).length > 0 && (
+              <div className="tu-regie__section" data-testid="blind-sans-buzzers">
+                <p className="tu-regie__muted">{t('blind.sansBuzzersAide')}</p>
+                <BoutonConfirme
+                  variant="ghost"
+                  className="tu-regie-keys__wide"
+                  confirmation={t('confirmer', { action: t('blind.sansBuzzersAction') })}
+                  onConfirm={() => agir({ type: 'commencer', sansBuzzers: true })}
+                >
+                  {t('blind.sansBuzzers')}
+                </BoutonConfirme>
+              </div>
+            )}
+          </>
         )}
         {scene === 'jeu' && manche?.jeu === 'list2' && (
           <PanneauPointsCommuns etat={etat} manche={manche} decalageMs={decalageMs} agir={agir} />

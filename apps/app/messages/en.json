@@ -808,7 +808,10 @@
         "chanter": "Start the karaoke",
         "jouerBonus": "Play the bonus song",
         "sansBonus": "Finish without the bonus",
-        "sansBonusAction": "finish without the bonus"
+        "sansBonusAction": "finish without the bonus",
+        "sansBuzzers": "Start without every buzzer",
+        "sansBuzzersAction": "start without every buzzer",
+        "sansBuzzersAide": "If something fails: for a team without a buzzer, press “Buzz” for it as soon as it raises its hand."
       },
       "avis": {
         "titre": "Player feedback",
