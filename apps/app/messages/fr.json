@@ -595,6 +595,7 @@
         "finirDAbord": "Le quiz n’est pas fini : touche d’abord « Fin des questions », sinon ses points ne comptent pas.",
         "validerDAbord": "Le quiz n’est pas validé : touche d’abord « Valider », sinon ses points sont perdus.",
         "impossible": "Action impossible à cette étape.",
+        "relectureScores": "Impossible de vérifier les derniers résultats. Réessaie pour attribuer les points.",
         "jugerDAbord": "Une équipe a buzzé : juge d’abord sa réponse (« Bonne » ou « Mauvaise »).",
         "tourDAbord": "Un tour de vote est ouvert : touche d’abord « Fin du tour », sinon ses points ne comptent pas."
       },
@@ -1048,6 +1049,7 @@
   },
   "ecran": {
     "scannez": "Scannez pour jouer",
+    "wifiAvantScan": "Rejoignez d’abord le Wi-Fi {reseau}.",
     "puisPrenom": "Puis indiquez votre prénom.",
     "joueurs": "{n, plural, =0 {Aucun joueur} one {# joueur} other {# joueurs}}",
     "bienvenue": "Bienvenue, {prenoms} !",
@@ -1084,7 +1086,7 @@
     "sujet": "Le sujet",
     "tenu": "Pari tenu !",
     "perdu": "Pari raté !",
-    "releveLeDefi": "<equipe>{nom}</equipe> relève le défi !",
+    "releveLeDefi": "<equipe>{nom}</equipe>, à vous de relever le défi !",
     "surenchereMots": {
       "capitaines": "Capitaines, à vos téléphones !",
       "mots": "{n, plural, =0 {0 mot} one {# mot} other {# mots}}",

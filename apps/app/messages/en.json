@@ -595,6 +595,7 @@
         "finirDAbord": "The quiz isn’t over yet: tap “End of questions” first, or its points won’t count.",
         "validerDAbord": "The quiz isn’t confirmed yet: tap “Confirm” first, or its points are lost.",
         "impossible": "This action isn't possible at this step.",
+        "relectureScores": "Couldn’t check the latest results. Try again to award the points.",
         "jugerDAbord": "A team buzzed: judge their answer first (“Right” or “Wrong”).",
         "tourDAbord": "A voting round is open: tap “End of round” first, or its points won’t count."
       },
@@ -1048,6 +1049,7 @@
   },
   "ecran": {
     "scannez": "Scan to play",
+    "wifiAvantScan": "First, connect to the {reseau} Wi-Fi.",
     "puisPrenom": "Then enter your first name.",
     "joueurs": "{n, plural, =0 {No players} one {# player} other {# players}}",
     "bienvenue": "Welcome, {prenoms}!",
@@ -1084,7 +1086,7 @@
     "sujet": "The topic",
     "tenu": "Bet kept!",
     "perdu": "Bet missed!",
-    "releveLeDefi": "<equipe>{nom}</equipe> takes up the challenge!",
+    "releveLeDefi": "<equipe>{nom}</equipe>, the challenge is yours!",
     "surenchereMots": {
       "capitaines": "Captains, grab your phones!",
       "mots": "{n, plural, =0 {0 words} one {# word} other {# words}}",

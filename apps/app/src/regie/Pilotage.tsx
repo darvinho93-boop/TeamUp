@@ -229,14 +229,18 @@ export function Pilotage({
           commande.action === 'fin' &&
           affichee.pilotage.etape === 'resultat');
       if (compteParLApp) {
-        const { data } = await supabase.rpc('etat_ecran', { p_code: code, p_regie: true });
-        const fraiche = data ? calculer(data as unknown as EtatSalle) : null;
-        if (data && !fraiche) {
+        const { data, error } = await supabase.rpc('etat_ecran', { p_code: code, p_regie: true });
+        if (error || !data) {
+          setAlerte(t('erreur.relectureScores'));
+          return;
+        }
+        const fraiche = calculer(data as unknown as EtatSalle);
+        if (!fraiche) {
           setAlerte(t('erreur.impossible'));
           await relire();
           return;
         }
-        if (fraiche) ecriture = fraiche;
+        ecriture = fraiche;
       }
       // L'ordre tiré s'écrit d'abord : l'écran, réveillé par l'étape, le lira déjà rangé.
       if (ecriture.ordre) {

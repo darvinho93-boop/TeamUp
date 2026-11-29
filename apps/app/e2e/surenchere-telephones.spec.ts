@@ -214,6 +214,16 @@ test('les capitaines tapent leurs mots, l’écran les dévoile, le podium du th
   await ecran.screenshot({ path: test.info().outputPath('ecran-mots.png') });
 
   // --- Le classement : Chloé 2 mots, 1re (+100) ; Alice 1 mot, 2e (+60).
+  // Si la relecture échoue, aucun point ne part sur la seule foi de l'aperçu.
+  await regie.route('**/rpc/etat_ecran', (route) => route.fulfill({ status: 400, body: '{}' }));
+  await regie.getByRole('button', { name: 'Valider le classement' }).click();
+  await regie.getByRole('button', { name: 'Confirmer : Valider le classement' }).click();
+  await expect(
+    regie.getByRole('alert').filter({ hasText: 'Impossible de vérifier les derniers résultats' }),
+  ).toBeVisible();
+  const avant = await service.from('scores').select('id').eq('evenement_id', evenement.id);
+  expect(avant.data).toEqual([]);
+  await regie.unroute('**/rpc/etat_ecran');
   await regie.getByRole('button', { name: 'Valider le classement' }).click();
   await regie.getByRole('button', { name: 'Confirmer : Valider le classement' }).click();
   await expect(scene('podium')).toBeVisible();
