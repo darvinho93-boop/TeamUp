@@ -338,6 +338,7 @@
   /* Thème « faire-part » de l'écran commun (2026-11-27, mariage du 5 décembre) : la palette de la
      charte des hôtes, pour une soirée à thème seulement (faire-part.css). */
   --tu-fp-serif: 'Cormorant', georgia, serif;
+  --tu-fp-annonce-taille: 7.5rem;
   --tu-fp-sans: 'Jost', system-ui, sans-serif;
   --tu-fp-papier: #fcfaf4;
   --tu-fp-papier-coeur: #fffdf8;

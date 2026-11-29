@@ -394,6 +394,47 @@
   inset: 0;
 }
 
+/* L'annonce à la plume (2026-11-29), entre le logo et la musique des hôtes : ses lignes en
+   Cormorant, dans l'encre de Team Up!, car rien de leurs couleurs ne paraît avant la bascule. Une
+   copie invisible du nom, sur la première ligne, donne sa place au vrai (AccueilFairePart). Ses
+   instants : --tu-fp-an (début), -cote, -cote-fin, -dessous, -dessous-fin, -efface. */
+.tu-fp-annonce {
+  position: absolute;
+  top: var(--tu-fp-annonce-y, 0);
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.tu-fp-annonce__ligne {
+  display: flex;
+  align-items: baseline;
+  gap: var(--tu-space-4);
+  margin: 0;
+}
+
+.tu-fp-annonce__nom {
+  --tu-wordmark-size: var(--tu-size-5xl);
+
+  visibility: hidden;
+}
+
+/* Le tracé est un masque : sa marge garde entiers les bords de l'italique et les jambages. */
+.tu-fp-annonce__texte {
+  margin: 0;
+  padding: 0.1em 0.2em;
+  color: var(--tu-text);
+  font-family: var(--tu-fp-serif);
+  font-size: var(--tu-fp-annonce-taille);
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
 .tu-fp-halo,
 .tu-fp-eclat,
 .tu-fp-onde {
@@ -793,6 +834,38 @@
       tu-sortie 0.5s ease var(--tu-fp-a-coin) forwards;
   }
 
+  /* L'annonce : le nom lui fait place (`translate`, car son `transform` est déjà animé), les lignes
+     se tracent, puis tout s'efface et le nom revient, avant les premières notes. Seules ces deux
+     lignes sont masquées, comme les prénoms : rien de large n'est repeint. */
+  .tu-fp-accueil--annonce .tu-ronds--finale .tu-ronds__nom {
+    animation:
+      tu-ronds-nom-finale var(--tu-dur-ronds-cycle) var(--tu-ease)
+        calc(var(--tu-finale-depuis, 0ms) * -1) both,
+      tu-fp-place 0.3s cubic-bezier(0.3, 0, 0.2, 1) var(--tu-fp-an) forwards,
+      tu-fp-revient 0.45s cubic-bezier(0.3, 0, 0.2, 1) var(--tu-fp-an-efface) forwards,
+      tu-fp-encre 0.9s ease calc(var(--tu-fp-b) + 100ms) forwards,
+      tu-sortie 0.5s ease var(--tu-fp-a-coin) forwards;
+  }
+
+  .tu-fp-annonce__cote,
+  .tu-fp-annonce__dessous {
+    mask: linear-gradient(90deg, black 0 45%, transparent 55% 100%) 0 0 / 220% 100% no-repeat;
+  }
+
+  .tu-fp-annonce__cote {
+    animation: tu-fp-ecrit calc(var(--tu-fp-an-cote-fin) - var(--tu-fp-an-cote)) linear
+      var(--tu-fp-an-cote) both;
+  }
+
+  .tu-fp-annonce__dessous {
+    animation: tu-fp-ecrit calc(var(--tu-fp-an-dessous-fin) - var(--tu-fp-an-dessous)) linear
+      var(--tu-fp-an-dessous) both;
+  }
+
+  .tu-fp-annonce {
+    animation: tu-sortie 0.4s ease var(--tu-fp-an-efface) forwards;
+  }
+
   .tu-fp-accueil--entree .tu-ronds__nom .tu-wordmark__up {
     animation: tu-fp-encre-sauge 0.9s ease calc(var(--tu-fp-b) + 220ms) forwards;
   }
@@ -1097,6 +1170,22 @@
 
   to {
     opacity: 1;
+  }
+}
+
+@keyframes tu-fp-place {
+  to {
+    translate: var(--tu-fp-annonce-dx, 0);
+  }
+}
+
+@keyframes tu-fp-revient {
+  from {
+    translate: var(--tu-fp-annonce-dx, 0);
+  }
+
+  to {
+    translate: 0;
   }
 }
 

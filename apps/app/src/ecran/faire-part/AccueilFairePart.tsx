@@ -2,7 +2,7 @@
 
 import { useContext, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { useTranslations } from 'next-intl';
-import { cx } from '@teamup/ui/react';
+import { cx, Wordmark } from '@teamup/ui/react';
 import { eclatsDesNotes, entreeFairePart } from '@/lib/faire-part';
 import type { EtatSalle } from '@/lib/salle';
 import { INSTAGRAM } from '@/marque/instagram';
@@ -22,6 +22,34 @@ const rem = (px: number) => `${px / PX_PAR_REM}rem`;
  * autour du centre de la scène.
  */
 const COTE = { x: 420, echelle: 0.86 } as const;
+
+/** La place d'un bloc (px de scène), sans ses animations ni l'échelle du projecteur. */
+function placeDe(bloc: HTMLElement) {
+  let x = 0;
+  let y = 0;
+  for (let b: Element | null = bloc; b instanceof HTMLElement; b = b.offsetParent) {
+    x += b.offsetLeft;
+    y += b.offsetTop;
+  }
+  return { x, y };
+}
+
+/**
+ * Range l'annonce autour du nom « Team Up! » (2026-11-29). Une copie invisible du nom, sur la
+ * première ligne, donne sa place au vrai : sur la même ligne de base, l'ensemble au milieu. Les
+ * places vont sur l'annonce et le nom seuls : sur la scène, elles recalculeraient tous ses styles.
+ */
+function rangerAnnonce(scene: HTMLElement) {
+  const annonce = scene.querySelector<HTMLElement>('.tu-fp-annonce');
+  const copie = annonce?.querySelector<HTMLElement>('.tu-fp-annonce__nom');
+  const nom = scene.querySelector<HTMLElement>('.tu-ronds--finale .tu-ronds__nom');
+  if (!annonce || !copie || !nom) return;
+  annonce.style.removeProperty('--tu-fp-annonce-y');
+  const vrai = placeDe(nom);
+  const voulu = placeDe(copie);
+  annonce.style.setProperty('--tu-fp-annonce-y', rem(vrai.y - voulu.y));
+  nom.style.setProperty('--tu-fp-annonce-dx', rem(voulu.x - vrai.x));
+}
 
 /** Les éclats des premières notes, autour du pictogramme (px de scène depuis son centre). */
 const PLACES_ECLATS = [
@@ -95,7 +123,8 @@ interface Props {
  *
  * Vue au passage de l'ouverture (`EntreeContexte`), elle s'y forme, sur la musique des hôtes jouée
  * telle quelle (maquette D v6, 2026-11-27) : la passe finale classique (les ronds, le logo, son
- * nom) ; quand le reel s'est éteint, les premières notes sous une lueur ; à chacun des trois
+ * nom) ; quand le reel s'est éteint, l'annonce à la plume si la soirée en a une (2026-11-29), puis
+ * les premières notes sous une lueur ; à chacun des trois
  * passages du motif qui précèdent l'orchestre, un élément de plus (le logo se range à droite et la
  * mairie se dessine en traits d'or ; elle prend ses couleurs avec le monogramme ; les prénoms, la
  * date, des feuilles qui flottent) ; la bascule quand l'orchestre entre (le papier se répand, les
@@ -164,6 +193,21 @@ export function AccueilFairePart({ etat, qrSvg, adresse }: Props) {
     };
     for (const [nom, valeur] of Object.entries(reglages)) scene.style.setProperty(nom, valeur);
   }, [entree]);
+  // L'annonce se range au montage, puis quand sa police est là : elle a la largeur de son texte.
+  const annonce = entree ? (theme.reglages.annonce ?? null) : null;
+  useLayoutEffect(() => {
+    const scene = racine.current;
+    if (!annonce || !scene) return;
+    let actif = true;
+    const ranger = () => {
+      if (actif) rangerAnnonce(scene);
+    };
+    ranger();
+    void document.fonts.ready.then(ranger);
+    return () => {
+      actif = false;
+    };
+  }, [annonce]);
   // Ses délais se comptent depuis le début de l'entrée, comme les sons : pas depuis la fin de son
   // premier rendu, lourd (2026-11-28).
   useAnimationsCalees(racine, entree?.debutMs ?? null);
@@ -180,6 +224,14 @@ export function AccueilFairePart({ etat, qrSvg, adresse }: Props) {
       '--tu-fp-cote-x': rem(COTE.x),
       '--tu-fp-s1': String(COTE.echelle),
       '--tu-fp-temps': `${minutage.temps}ms`,
+      ...(minutage.annonce && {
+        '--tu-fp-an': ms(minutage.annonce.debut),
+        '--tu-fp-an-cote': ms(minutage.annonce.cote),
+        '--tu-fp-an-cote-fin': ms(minutage.annonce.coteFin),
+        '--tu-fp-an-dessous': ms(minutage.annonce.dessous),
+        '--tu-fp-an-dessous-fin': ms(minutage.annonce.dessousFin),
+        '--tu-fp-an-efface': ms(minutage.annonce.efface),
+      }),
       '--tu-fp-n': ms(minutage.notes),
       '--tu-fp-p1': ms(minutage.passages[0]),
       '--tu-fp-p2': ms(minutage.passages[1]),
@@ -196,7 +248,11 @@ export function AccueilFairePart({ etat, qrSvg, adresse }: Props) {
   return (
     <div
       ref={racine}
-      className={cx('tu-stage__body tu-fp-accueil', entree && 'tu-fp-accueil--entree')}
+      className={cx(
+        'tu-stage__body tu-fp-accueil',
+        entree && 'tu-fp-accueil--entree',
+        annonce && 'tu-fp-accueil--annonce',
+      )}
       data-scene="accueil"
       data-theme-soiree="faire-part"
       data-depuis={entree ? depuis : undefined}
@@ -210,6 +266,15 @@ export function AccueilFairePart({ etat, qrSvg, adresse }: Props) {
           <div className="tu-fp-ronds">
             <Ronds mode="finale" />
           </div>
+          {annonce && (
+            <div className="tu-fp-annonce" data-testid="annonce">
+              <p className="tu-fp-annonce__ligne">
+                <Wordmark className="tu-fp-annonce__nom" aria-hidden="true" />
+                <span className="tu-fp-annonce__texte tu-fp-annonce__cote">{annonce.cote}</span>
+              </p>
+              <p className="tu-fp-annonce__texte tu-fp-annonce__dessous">{annonce.dessous}</p>
+            </div>
+          )}
           <div className="tu-fp-halo" />
           <div className="tu-fp-scintillements">
             {eclatsDesNotes(theme.reglages).map((a, i) => {

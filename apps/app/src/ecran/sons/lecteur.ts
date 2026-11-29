@@ -5,10 +5,12 @@ import {
   FOND_SOUS_UN_SON,
   FONDU_MUSIQUE_MS,
   NIVEAU_AMBIANCE_THEME,
+  NIVEAU_ECRITURE,
   NIVEAU_EXTRAIT,
   NIVEAU_FAIRE_PART,
   NIVEAU_MUSIQUE,
   NIVEAUX,
+  SON_ECRITURE,
   SONS,
   type FondJoue,
   type Montee,
@@ -36,6 +38,15 @@ const CANAL = 'teamup-son';
  * arrivait 0,3 s trop tôt sur le reel, mesuré le 2026-11-28) ; l'horloge audio, jamais.
  */
 const ANTICIPATION_MS = 500;
+
+/**
+ * L'annonce à la plume d'une soirée à thème (2026-11-29), avant la musique d'arrivée : quand la
+ * musique de fond se tait, et quand la plume se met à écrire (horloge de `performance.now()`).
+ */
+export interface AnnonceSonore {
+  silenceAMs: number;
+  plumeAMs: number;
+}
 
 export interface Lecteur {
   /**
@@ -77,9 +88,14 @@ export interface Lecteur {
    * La musique d'arrivée d'une soirée à thème : elle part quand le reel s'éteint, sans le couper
    * (revu le 2026-11-27) ; la musique de fond s'arrête et ne reprend qu'à sa fin. Les autres sons
    * (une arrivée) se posent dessus sans la couper. Calée comme `jouerA`, à l'instant `aMs`.
+   * Précédée d'une annonce (2026-11-29), elle laisse la plume écrire sur le silence : la musique
+   * de fond s'arrête plus tôt et ne remonte pas entre les deux ; aucun son ne coupe la plume.
    */
-  jouerFairePart(aMs: number): void;
-  /** L'arrête en fondu (la régie a quitté l'accueil) ; la musique de fond reprend. */
+  jouerFairePart(aMs: number, annonce?: AnnonceSonore): void;
+  /**
+   * L'arrête en fondu (la régie a quitté l'accueil) ; la musique de fond reprend. La plume aussi,
+   * et ce qui n'était pas encore parti ne partira pas sur la scène suivante (2026-11-29).
+   */
   arreterFairePart(): void;
   /**
    * Télécharge d'avance un MP3 de la bibliothèque (2026-11-15), gardé tel quel en mémoire (un
@@ -118,7 +134,13 @@ export interface Lecteur {
    * fichier, qui se compare d'un son à l'autre sans les aléas des minuteurs.
    */
   journal: {
-    son: SonDemande | SonTheme | `musique:${string}` | `extrait:${string}` | `jingle:${string}`;
+    son:
+      | SonDemande
+      | SonTheme
+      | typeof SON_ECRITURE
+      | `musique:${string}`
+      | `extrait:${string}`
+      | `jingle:${string}`;
     a: number;
     audio?: number;
   }[];
@@ -171,6 +193,11 @@ export async function creerLecteur(
   let fondVoulu: FondJoue | null = null;
   /** La musique d'arrivée d'une soirée à thème, tant qu'elle joue. */
   let fairePart: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
+  /** La plume de l'annonce, tant qu'elle écrit ; et le silence gardé autour d'elle. */
+  let plume: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
+  let silence = false;
+  /** Change quand la régie quitte l'accueil : ce que l'entrée avait programmé ne part plus. */
+  let entree = 0;
   const niveauDuFond = (son: FondJoue) =>
     son === 'ambiance-theme' ? NIVEAU_AMBIANCE_THEME : NIVEAUX[son];
   /**
@@ -292,7 +319,7 @@ export async function creerLecteur(
   const jouable = (son: SonDemande): SonDemande => (remplacements.has(son) ? son : baseDe(son));
 
   const source = (
-    son: SonDemande | SonTheme,
+    son: SonDemande | SonTheme | typeof SON_ECRITURE,
     niveau: number,
     vitesse = 1,
     impose?: AudioBuffer,
@@ -326,6 +353,22 @@ export async function creerLecteur(
     return quand >= maintenant
       ? { quand, dansS: 0 }
       : { quand: maintenant, dansS: maintenant - quand };
+  };
+
+  /** Fait quelque chose juste avant l'instant `aMs`, assez tôt pour le caler sur l'horloge audio. */
+  const peuAvant = (aMs: number, faire: () => void) => {
+    const reste = aMs - performance.now() - ANTICIPATION_MS;
+    if (reste > 0) setTimeout(() => peuAvant(aMs, faire), reste);
+    else faire();
+  };
+
+  /** Éteint une voix en fondu, tout de suite. */
+  const eteindreVoix = ({ source: noeud, gain }: NonNullable<typeof fairePart>) => {
+    const t = contexte.currentTime;
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setValueAtTime(gain.gain.value, t);
+    gain.gain.linearRampToValueAtTime(0, t + FONDU_S);
+    noeud.stop(t + FONDU_S);
   };
 
   /** Joue un son à l'instant `quand` de l'horloge audio, pris à `dansS` secondes de son début. */
@@ -393,8 +436,8 @@ export async function creerLecteur(
     },
     fond(voulu) {
       fondVoulu = voulu;
-      // Pendant la musique d'arrivée d'un thème, la musique de fond attend sa fin.
-      if (fairePart) return;
+      // Pendant l'annonce et la musique d'arrivée d'un thème, la musique de fond attend leur fin.
+      if (fairePart || silence) return;
       // L'ambiance d'un thème pas encore décodée : celle de Team Up! en attendant.
       const son = voulu === 'ambiance-theme' && !tampons.has(voulu) ? 'ambiance' : voulu;
       if (boucle?.son === son || (!boucle && !son)) return;
@@ -453,39 +496,59 @@ export async function creerLecteur(
       // L'ambiance du thème arrive : elle prend la place de celle de Team Up! si on l'attendait.
       if (fondVoulu === 'ambiance-theme') lecteur.fond(fondVoulu);
     },
-    jouerFairePart(aMs) {
-      const reste = aMs - performance.now() - ANTICIPATION_MS;
-      if (reste > 0) {
-        setTimeout(() => lecteur.jouerFairePart(aMs), reste);
-        return;
+    jouerFairePart(aMs, annonce) {
+      const celleCi = entree;
+      const noter = (son: 'faire-part' | typeof SON_ECRITURE, instant: number, audio: number) =>
+        journal.push({ son, a: Math.round(Math.max(instant, performance.now())), audio });
+      if (annonce) {
+        peuAvant(annonce.silenceAMs, () => {
+          if (entree !== celleCi || fairePart) return;
+          silence = true;
+          arreterLaBoucle(calage(annonce.silenceAMs).quand);
+        });
+        peuAvant(annonce.plumeAMs, () => {
+          // Hors de `lancer` : une arrivée pendant l'annonce ne coupe pas la plume.
+          const voix = entree === celleCi ? source(SON_ECRITURE, NIVEAU_ECRITURE) : null;
+          if (!voix) return;
+          const { quand, dansS } = calage(annonce.plumeAMs);
+          plume = voix;
+          voix.source.onended = () => {
+            if (plume === voix) plume = null;
+          };
+          voix.source.start(quand, dansS);
+          noter(SON_ECRITURE, annonce.plumeAMs, quand - dansS);
+        });
       }
-      const voix = source('faire-part', NIVEAU_FAIRE_PART);
-      if (!voix || fairePart) return;
-      const { quand, dansS } = calage(aMs);
-      arreterLaBoucle(quand);
-      fairePart = voix;
-      voix.source.onended = () => {
-        if (fairePart !== voix) return;
-        fairePart = null;
-        lecteur.fond(fondVoulu);
-      };
-      voix.source.start(quand, dansS);
-      journal.push({
-        son: 'faire-part',
-        a: Math.round(Math.max(aMs, performance.now())),
-        audio: quand - dansS,
+      peuAvant(aMs, () => {
+        if (entree !== celleCi || fairePart) return;
+        silence = false;
+        const voix = source('faire-part', NIVEAU_FAIRE_PART);
+        if (!voix) {
+          // Illisible : la musique de fond reprend.
+          lecteur.fond(fondVoulu);
+          return;
+        }
+        const { quand, dansS } = calage(aMs);
+        arreterLaBoucle(quand);
+        fairePart = voix;
+        voix.source.onended = () => {
+          if (fairePart !== voix) return;
+          fairePart = null;
+          lecteur.fond(fondVoulu);
+        };
+        voix.source.start(quand, dansS);
+        noter('faire-part', aMs, quand - dansS);
       });
     },
     arreterFairePart() {
-      if (!fairePart) return;
-      const { source: noeud, gain } = fairePart;
+      entree += 1;
+      const aReprendre = silence || fairePart !== null;
+      silence = false;
+      if (plume) eteindreVoix(plume);
+      plume = null;
+      if (fairePart) eteindreVoix(fairePart);
       fairePart = null;
-      const t = contexte.currentTime;
-      gain.gain.cancelScheduledValues(t);
-      gain.gain.setValueAtTime(gain.gain.value, t);
-      gain.gain.linearRampToValueAtTime(0, t + FONDU_S);
-      noeud.stop(t + FONDU_S);
-      lecteur.fond(fondVoulu);
+      if (aReprendre) lecteur.fond(fondVoulu);
     },
     charger(cle, url) {
       let fichier = fichiers.get(cle);

@@ -23,7 +23,7 @@ import { titresBlind } from '@/lib/pilotage';
 import { mancheCourante, type EtatSalle } from '@/lib/salle';
 import { supabaseNavigateur } from '@/lib/supabase-navigateur';
 import type { SonsDuTheme } from '../faire-part/useThemeSoiree';
-import { creerLecteur, type Lecteur } from './lecteur';
+import { creerLecteur, type AnnonceSonore, type Lecteur } from './lecteur';
 
 /** Une URL signée de musique ne sert qu'au téléchargement d'avance : une heure suffit. */
 const URL_MUSIQUE_S = 60 * 60;
@@ -341,7 +341,10 @@ export function useSons(
   );
   const jouerA = useCallback((son: Son, aMs: number) => lecteur?.jouerA(son, aMs), [lecteur]);
   const positionExtrait = useCallback(() => lecteur?.positionExtrait() ?? null, [lecteur]);
-  const jouerFairePart = useCallback((aMs: number) => lecteur?.jouerFairePart(aMs), [lecteur]);
+  const jouerFairePart = useCallback(
+    (aMs: number, annonce?: AnnonceSonore) => lecteur?.jouerFairePart(aMs, annonce),
+    [lecteur],
+  );
 
   return {
     /** À proposer tant que le son n'est pas activé sur cet écran. */

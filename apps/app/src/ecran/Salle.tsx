@@ -25,7 +25,7 @@ import { useFondsDeLaSoiree } from './useFondsDeLaSoiree';
 import { useFichiersLocaux } from './useFichiersLocaux';
 import { ExtraitsContexte } from './VideoDeScene';
 import { extraitsDuProgramme } from '@/lib/extraits';
-import { entreeFairePart } from '@/lib/faire-part';
+import { DEPART_MUSIQUE_MS, entreeFairePart } from '@/lib/faire-part';
 import { EntreeContexte, ThemeContexte, useThemeSoiree } from './faire-part/useThemeSoiree';
 import { DecorFairePart, MarquesFairePart, variablesDuTheme } from './faire-part/DecorFairePart';
 
@@ -139,6 +139,10 @@ export function Salle({
   // décale plus l'un de l'autre.
   const jouerARef = useRef<ReturnType<typeof useSons>['jouerA']>(null);
   const jouerFairePartRef = useRef<ReturnType<typeof useSons>['jouerFairePart']>(null);
+  const sceneRef = useRef(scene);
+  useEffect(() => {
+    sceneRef.current = scene;
+  }, [scene]);
   useEffect(() => {
     if (!passage) return;
     const maintenant = performance.now();
@@ -154,9 +158,21 @@ export function Salle({
       setDebutMs(departMs);
       setEntreeThemee(minutage !== null);
       setFinaleDe(passage);
+      // La régie a déjà quitté l'accueil : rien ne sonne sur la scène suivante (2026-11-29).
+      if (sceneRef.current !== 'accueil') return;
       for (const pas of sonsDeLaFinale(depuis))
         jouerARef.current?.(pas.son, departMs + pas.apresMs - (pas.dansLeSonMs ?? 0));
-      if (minutage) jouerFairePartRef.current?.(departMs + minutage.notes - depuis);
+      if (minutage) {
+        // Avec une annonce (2026-11-29), le fond se tait quand le reel s'éteint, là où la musique
+        // des hôtes partait, et la plume se cale sur sa première ligne.
+        const a = (instant: number) => departMs + instant - depuis;
+        jouerFairePartRef.current?.(
+          a(minutage.notes),
+          minutage.annonce
+            ? { silenceAMs: a(DEPART_MUSIQUE_MS), plumeAMs: a(minutage.annonce.cote) }
+            : undefined,
+        );
+      }
     }, attenteMs);
     const fin = setTimeout(() => setTermine(passage), attenteMs + duree - depuis);
     return () => {

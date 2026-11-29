@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  ANNONCE,
+  APRES_LE_REEL_MS,
   DEPART_MUSIQUE_MS,
   eclatsDesNotes,
   entreeFairePart,
@@ -163,6 +165,78 @@ describe('un thème faire-part', () => {
       DEPART_MUSIQUE_MS + 50,
       DEPART_MUSIQUE_MS + 370,
     ]);
+  });
+
+  it('lit l’annonce à la plume, et ignore une annonce incomplète sans perdre le thème', () => {
+    const avec = (annonce: unknown) =>
+      themeDe({ ...LIGNE, reglages: { ...LIGNE.reglages, annonce } });
+    expect(avec({ cote: ' Oui, mais… ', dessous: 'Ce soir !' })?.reglages.annonce).toEqual({
+      cote: 'Oui, mais…',
+      dessous: 'Ce soir !',
+    });
+    const douteuses = [
+      null,
+      'Oui',
+      { cote: 'Oui, mais…' },
+      { cote: 'Oui, mais…', dessous: '  ' },
+      { cote: 'Oui, mais…', dessous: 'x'.repeat(31) },
+      { cote: 4, dessous: 'Ce soir !' },
+    ];
+    for (const annonce of douteuses) {
+      expect(avec(annonce), JSON.stringify(annonce)).not.toBeNull();
+      expect(avec(annonce)?.reglages.annonce, JSON.stringify(annonce)).toBeUndefined();
+    }
+  });
+
+  it('écrit l’annonce entre le reel et la musique, puis joue la même entrée plus tard', () => {
+    const reglages = { orchestreMs: 13_470, tempsMs: 937 };
+    const sans = entreeFairePart(reglages);
+    const avec = entreeFairePart({ ...reglages, annonce: { cote: 'Oui', dessous: 'Non' } });
+    expect(sans.annonce).toBeNull();
+    const plume = avec.annonce!;
+
+    // Le reel est vraiment fini quand elle commence.
+    const octets = readFileSync(new URL('../public/sons/finale.wav', import.meta.url));
+    const dureeMs = ((octets.length - 44) / 2 / octets.readUInt32LE(24)) * 1000;
+    expect(plume.debut).toBeGreaterThanOrEqual(FINALE.logo - COUP_FINALE_MS + dureeMs);
+
+    // Ses instants se suivent ; la musique attend que tout soit effacé.
+    const instants = [
+      plume.debut,
+      plume.cote,
+      plume.coteFin,
+      plume.dessous,
+      plume.dessousFin,
+      plume.efface,
+      avec.notes,
+    ];
+    expect([...instants].sort((a, b) => a - b)).toEqual(instants);
+    expect(new Set(instants).size).toBe(instants.length);
+    // Une bonne seconde pour lire, et le temps de s'effacer (0,45 s dans la feuille de style).
+    expect(plume.efface - plume.dessousFin).toBeGreaterThanOrEqual(1000);
+    expect(avec.notes - plume.efface).toBeGreaterThanOrEqual(450);
+    // Le son de la plume est monté sur ces durées : 1,1 s, 0,3 s de silence, 1,6 s.
+    expect(plume.coteFin - plume.cote).toBe(1100);
+    expect(plume.dessous - plume.coteFin).toBe(300);
+    expect(plume.dessousFin - plume.dessous).toBe(1600);
+
+    // Ensuite, exactement la même entrée, décalée d'autant.
+    const decalage = avec.notes - sans.notes;
+    expect(decalage).toBe(APRES_LE_REEL_MS + ANNONCE.fin);
+    const suite = ({ passages, bascule, coin, encadre, qr, textes, compte, fin }: typeof sans) => [
+      ...passages,
+      bascule,
+      coin,
+      encadre,
+      qr,
+      textes,
+      compte,
+      fin,
+    ];
+    expect(suite(avec)).toEqual(suite(sans).map((instant) => instant + decalage));
+    expect(avec.temps).toBe(sans.temps);
+    const annonce = { cote: 'Oui', dessous: 'Non' };
+    expect(eclatsDesNotes({ notesMs: [50], annonce })).toEqual([avec.notes + 50]);
   });
 
   it('ne fait rien paraître avant les premières notes, même sur une intro courte', () => {

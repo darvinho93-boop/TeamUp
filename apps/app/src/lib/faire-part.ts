@@ -61,6 +61,11 @@ export interface ReglagesFairePart {
    * la régie le décide (scène `bonus`). Facultatif.
    */
   bonus?: { musique: string };
+  /**
+   * Une annonce écrite à la plume entre le logo Team Up! et la musique des hôtes (2026-11-29) :
+   * `cote` à côté du nom, `dessous` en dessous. Facultative.
+   */
+  annonce?: { cote: string; dessous: string };
 }
 
 export interface ThemeFairePart {
@@ -92,6 +97,13 @@ const ORCHESTRE_MAX_MS = 20_000;
 const TEMPS_PAR_DEFAUT_MS = 937;
 const TEMPS_MIN_MS = 300;
 const TEMPS_MAX_MS = 2000;
+
+/** Une ligne de l'annonce tient sur l'écran, d'un seul trait de plume. */
+const LIGNE_ANNONCE_MAX = 30;
+const ligneAnnonce = (x: unknown): string | null => {
+  const texte = typeof x === 'string' ? x.trim() : '';
+  return texte && texte.length <= LIGNE_ANNONCE_MAX ? texte : null;
+};
 
 /**
  * Le thème que la base rend, vérifié, ou `null` : une ligne mal formée laisse l'écran Team Up!
@@ -140,6 +152,10 @@ export function themeDe(ligne: unknown): ThemeFairePart | null {
     bonus && typeof bonus['musique'] === 'string' && UUID.test(bonus['musique'])
       ? bonus['musique']
       : null;
+  // L'annonce aussi : il lui faut ses deux lignes.
+  const annonce = r['annonce'] as Record<string, unknown> | null | undefined;
+  const cote = ligneAnnonce(annonce?.['cote']);
+  const dessous = ligneAnnonce(annonce?.['dessous']);
   return {
     theme: 'faire-part',
     fichiers: {
@@ -158,6 +174,7 @@ export function themeDe(ligne: unknown): ThemeFairePart | null {
       date,
       ...(merci ? { merci } : {}),
       ...(musiqueBonus ? { bonus: { musique: musiqueBonus } } : {}),
+      ...(cote && dessous ? { annonce: { cote, dessous } } : {}),
       orchestreMs,
       tempsMs,
       notesMs: notes.slice(0, 12),
@@ -189,6 +206,29 @@ export function sonsDuTheme(theme: ThemeFairePart): string[] {
  */
 export const DEPART_MUSIQUE_MS = 6950;
 
+/** L'annonce attend la toute fin du reel (avant 7,2 s, testé sur le fichier) : rien ne s'y mêle. */
+export const APRES_LE_REEL_MS = 250;
+
+/**
+ * L'annonce à la plume (2026-11-29), en ms depuis son début : le nom lui fait place, sa première
+ * ligne se trace à côté, la seconde dessous ; le temps de la lire, elle s'efface et le nom revient.
+ * La musique des hôtes part alors, et toute l'entrée avec elle. Le son de la plume est monté sur
+ * ces instants, hors du dépôt : un trait de 1,1 s, 0,3 s de silence, un trait de 1,6 s.
+ */
+export const ANNONCE = {
+  cote: 300,
+  coteFin: 1400,
+  dessous: 1700,
+  dessousFin: 3300,
+  efface: 4400,
+  fin: 4900,
+} as const;
+
+/** Quand part la musique des hôtes, en ms depuis le début de la passe finale. */
+function departDeLaMusique({ annonce }: Pick<ReglagesFairePart, 'annonce'>): number {
+  return annonce ? DEPART_MUSIQUE_MS + APRES_LE_REEL_MS + ANNONCE.fin : DEPART_MUSIQUE_MS;
+}
+
 /** Après la bascule, un élément par temps de l'orchestre : le rythme grimpe. */
 export const APRES_BASCULE_TEMPS = { coin: 2, encadre: 3, qr: 4, textes: 5, compte: 6 } as const;
 
@@ -198,19 +238,33 @@ const DERNIERE_APPARITION_MS = 1000;
 /**
  * Le minutage de l'entrée, en ms depuis le début de la passe finale (celle de l'ouverture
  * classique, `FINALE`), sur la musique des hôtes :
- * - ses premières notes quand le reel s'est éteint ;
+ * - l'annonce à la plume quand le reel s'est éteint, si la soirée en a une (`null` sinon) ;
+ * - les premières notes ensuite ;
  * - un élément de plus au début de chacune des trois mesures qui précèdent l'orchestre (son
  *   intro y répète son motif en montant) ; jamais avant les premières notes ;
  * - la bascule quand l'orchestre entre, puis un élément par temps jusqu'au QR code.
  * La feuille de style (`faire-part.css`) lit ces instants en variables.
  */
-export function entreeFairePart(reglages: Pick<ReglagesFairePart, 'orchestreMs' | 'tempsMs'>) {
-  const notes = DEPART_MUSIQUE_MS;
+export function entreeFairePart(
+  reglages: Pick<ReglagesFairePart, 'orchestreMs' | 'tempsMs' | 'annonce'>,
+) {
+  const notes = departDeLaMusique(reglages);
+  const ecrite = DEPART_MUSIQUE_MS + APRES_LE_REEL_MS;
   const bascule = notes + reglages.orchestreMs;
   const temps = reglages.tempsMs;
   const passage = (mesuresAvant: number) => Math.max(notes, bascule - mesuresAvant * 4 * temps);
   const apres = (n: number) => bascule + n * temps;
   return {
+    annonce: reglages.annonce
+      ? {
+          debut: ecrite,
+          cote: ecrite + ANNONCE.cote,
+          coteFin: ecrite + ANNONCE.coteFin,
+          dessous: ecrite + ANNONCE.dessous,
+          dessousFin: ecrite + ANNONCE.dessousFin,
+          efface: ecrite + ANNONCE.efface,
+        }
+      : null,
     notes,
     passages: [passage(3), passage(2), passage(1)] as const,
     bascule,
@@ -225,6 +279,7 @@ export function entreeFairePart(reglages: Pick<ReglagesFairePart, 'orchestreMs' 
 }
 
 /** Les éclats des premières notes, en ms depuis le début de la passe finale. */
-export function eclatsDesNotes(reglages: Pick<ReglagesFairePart, 'notesMs'>): number[] {
-  return reglages.notesMs.map((n) => DEPART_MUSIQUE_MS + n);
+export function eclatsDesNotes(reglages: Pick<ReglagesFairePart, 'notesMs' | 'annonce'>): number[] {
+  const depart = departDeLaMusique(reglages);
+  return reglages.notesMs.map((n) => depart + n);
 }
