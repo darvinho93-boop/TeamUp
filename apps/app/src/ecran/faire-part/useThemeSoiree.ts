@@ -2,7 +2,7 @@
 
 import { createContext, useEffect, useMemo, useState } from 'react';
 import { imagesDuTheme, sonsDuTheme, themeDe, type ThemeFairePart } from '@/lib/faire-part';
-import type { InstantMusical } from '@/lib/sons';
+import { SON_ECRITURE, type InstantMusical } from '@/lib/sons';
 import { supabaseNavigateur } from '@/lib/supabase-navigateur';
 import { NOUVEL_ESSAI_MS, useFichiersLocaux } from '../useFichiersLocaux';
 import { illustrationDe } from './illustration';
@@ -41,14 +41,19 @@ export const EntreeContexte = createContext<{ depuisMs: number; debutMs: number 
 
 /**
  * Le thème de la soirée (2026-11-27), lu sous la session de l'animateur, puis ses fichiers
- * téléchargés dès l'ouverture de l'écran : `null` tant qu'il en manque un, et pour toujours sans
- * thème (ou sans la migration du 2026-11-27). L'écran reste alors l'écran Team Up! habituel.
+ * téléchargés dès l'ouverture de l'écran : `charge` est `null` tant qu'il en manque un, et pour
+ * toujours sans thème (ou sans la migration du 2026-11-27). L'écran reste alors l'écran Team Up!
+ * habituel.
+ *
+ * `enChemin` (2026-11-30) : on ne sait pas encore si la soirée a un thème, ou il manque encore de
+ * quoi jouer son entrée en entier (ses images, sa musique d'arrivée, sa plume).
  */
 export function useThemeSoiree(
   evenementId: string,
   { sons }: { sons: boolean },
-): ThemeCharge | null {
+): { charge: ThemeCharge | null; enChemin: boolean } {
   const [theme, setTheme] = useState<ThemeFairePart | null>(null);
+  const [lu, setLu] = useState(false);
   useEffect(() => {
     let actif = true;
     let relance: ReturnType<typeof setTimeout> | undefined;
@@ -64,7 +69,10 @@ export function useThemeSoiree(
           // longue, l'écran restait sans thème jusqu'à son rechargement (2026-11-28). Une table
           // absente (404, base sans la migration) ne viendra pas : on n'insiste pas.
           if (error && status !== 404) relance = setTimeout(lire, NOUVEL_ESSAI_MS);
-          else setTheme(themeDe(data));
+          else {
+            setTheme(themeDe(data));
+            setLu(true);
+          }
         });
     };
     lire();
@@ -101,6 +109,9 @@ export function useThemeSoiree(
   }, [adresseIllustration]);
 
   const pret = !!theme && !!illustration && imagesDuTheme(theme).every((c) => fichiers.has(c));
+  const plume = theme?.reglages.annonce && theme.fichiers.remplacements?.[SON_ECRITURE];
+  const sonsDeLEntree = theme && sons ? [theme.fichiers.musique, ...(plume ? [plume] : [])] : [];
+  const enChemin = !lu || (!!theme && !(pret && sonsDeLEntree.every((c) => fichiers.has(c))));
   const musique = theme && sons ? (fichiers.get(theme.fichiers.musique) ?? null) : null;
   const ambianceChemin = theme?.fichiers.ambiance;
   const ambiance = ambianceChemin && sons ? (fichiers.get(ambianceChemin) ?? null) : null;
@@ -122,7 +133,7 @@ export function useThemeSoiree(
       remplacements: local(theme.fichiers.remplacements),
     };
   }, [theme, sons, fichiers, musique, ambiance]);
-  return useMemo(
+  const charge = useMemo(
     () =>
       pret && theme && illustration
         ? {
@@ -134,4 +145,5 @@ export function useThemeSoiree(
         : null,
     [pret, theme, illustration, fichiers, sonsCharges],
   );
+  return { charge, enChemin };
 }

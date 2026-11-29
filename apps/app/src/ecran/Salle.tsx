@@ -32,6 +32,10 @@ import { DecorFairePart, MarquesFairePart, variablesDuTheme } from './faire-part
 /** Après l'entrée à thème, le temps que ses dernières animations se posent. */
 const MARGE_ENTREE_MS = 500;
 
+/** Au plus ce temps-là, l'ouverture attend les fichiers du thème encore en chemin (2026-11-30). */
+const ATTENTE_DU_THEME_MAX_MS = 30_000;
+const SONDE_DU_THEME_MS = 100;
+
 /** Les scènes qui portent déjà le logo en grand, ou l'invitation Instagram en entier. */
 const LOGO_EN_GRAND = new Set<NomDeScene>(['ouverture', 'accueil', 'cloture']);
 const PAGES_INSTAGRAM = new Set<NomDeScene>(['instagram', 'cloture']);
@@ -71,11 +75,13 @@ export function Salle({
   const urlFond = fondActuel ? (fonds.get(fondActuel) ?? null) : null;
   // Le thème de la soirée (2026-11-27), s'il y en a un : prêt quand tous ses fichiers sont là.
   // L'aperçu de la régie le montre, sans ses musiques.
-  const theme = useThemeSoiree(etat.evenement.id, { sons: !apercu });
+  const { charge: theme, enChemin } = useThemeSoiree(etat.evenement.id, { sons: !apercu });
   const themeRef = useRef(theme);
+  const enCheminRef = useRef(enChemin);
   useEffect(() => {
     themeRef.current = theme;
-  }, [theme]);
+    enCheminRef.current = enChemin;
+  }, [theme, enChemin]);
   // L'habillage du plateau (2026-11-19) : actif sauf si la régie l'a retiré, jamais sous une
   // photo de fond, ni sur une soirée à thème (son papier et ses rinceaux habillent les scènes),
   // sauf à l'ouverture, qui reste celle de Team Up!.
@@ -145,43 +151,55 @@ export function Salle({
   }, [scene]);
   useEffect(() => {
     if (!passage) return;
-    const maintenant = performance.now();
-    const { attenteMs, depuisMs: depuis } = raccordFinale(maintenant - debutBoucle.current);
-    const departMs = maintenant + attenteMs;
-    // Soirée à thème : l'accueil se forme lui-même, sur la musique de ses hôtes, qui part là où
-    // le QR code paraissait. Décidé une fois pour toutes au passage.
-    const aTheme = themeRef.current;
-    const minutage = aTheme ? entreeFairePart(aTheme.theme.reglages) : null;
-    const duree = minutage ? minutage.fin + MARGE_ENTREE_MS : FINALE.fin;
-    const debut = setTimeout(() => {
-      setDepuisMs(depuis);
-      setDebutMs(departMs);
-      setEntreeThemee(minutage !== null);
-      setFinaleDe(passage);
-      // La régie a déjà quitté l'accueil : rien ne sonne sur la scène suivante (2026-11-29).
-      if (sceneRef.current !== 'accueil') return;
-      for (const pas of sonsDeLaFinale(depuis))
-        jouerARef.current?.(pas.son, departMs + pas.apresMs - (pas.dansLeSonMs ?? 0));
-      if (minutage) {
-        // Avec une annonce (2026-11-29), le fond se tait quand le reel s'éteint, là où la musique
-        // des hôtes partait, et la plume se cale sur son premier geste.
-        const a = (instant: number) => departMs + instant - depuis;
-        jouerFairePartRef.current?.(
-          a(minutage.notes),
-          minutage.annonce
-            ? {
-                silenceAMs: a(DEPART_MUSIQUE_MS),
-                plumeAMs: a(minutage.annonce.cote[0]?.debut ?? minutage.annonce.debut),
-              }
-            : undefined,
-        );
-      }
-    }, attenteMs);
-    const fin = setTimeout(() => setTermine(passage), attenteMs + duree - depuis);
-    return () => {
-      clearTimeout(debut);
-      clearTimeout(fin);
+    const minuteurs = new Set<ReturnType<typeof setTimeout>>();
+    const lancer = () => {
+      const maintenant = performance.now();
+      const { attenteMs, depuisMs: depuis } = raccordFinale(maintenant - debutBoucle.current);
+      const departMs = maintenant + attenteMs;
+      // Soirée à thème : l'accueil se forme lui-même, sur la musique de ses hôtes, qui part là où
+      // le QR code paraissait. Décidé une fois pour toutes au passage.
+      const aTheme = themeRef.current;
+      const minutage = aTheme ? entreeFairePart(aTheme.theme.reglages) : null;
+      const duree = minutage ? minutage.fin + MARGE_ENTREE_MS : FINALE.fin;
+      const debut = setTimeout(() => {
+        setDepuisMs(depuis);
+        setDebutMs(departMs);
+        setEntreeThemee(minutage !== null);
+        setFinaleDe(passage);
+        // La régie a déjà quitté l'accueil : rien ne sonne sur la scène suivante (2026-11-29).
+        if (sceneRef.current !== 'accueil') return;
+        for (const pas of sonsDeLaFinale(depuis))
+          jouerARef.current?.(pas.son, departMs + pas.apresMs - (pas.dansLeSonMs ?? 0));
+        if (minutage) {
+          // Avec une annonce (2026-11-29), le fond se tait quand le reel s'éteint, là où la musique
+          // des hôtes partait, et la plume se cale sur son premier geste.
+          const a = (instant: number) => departMs + instant - depuis;
+          jouerFairePartRef.current?.(
+            a(minutage.notes),
+            minutage.annonce
+              ? {
+                  silenceAMs: a(DEPART_MUSIQUE_MS),
+                  plumeAMs: a(minutage.annonce.cote[0]?.debut ?? minutage.annonce.debut),
+                }
+              : undefined,
+          );
+        }
+      }, attenteMs);
+      minuteurs.add(debut);
+      minuteurs.add(setTimeout(() => setTermine(passage), attenteMs + duree - depuis));
     };
+    // « Accueil » touché avant que tout soit téléchargé (2026-11-30) : la boucle de l'ouverture
+    // continue, et l'entrée part dès que le thème est entier. Sinon, l'ouverture habituelle la
+    // remplaçait, sans retour possible. Déjà prêt, ou sans thème : elle part aussitôt, comme avant.
+    const limite = performance.now() + ATTENTE_DU_THEME_MAX_MS;
+    const attendre = () => {
+      if (!enCheminRef.current || performance.now() >= limite) lancer();
+      // La régie a déjà quitté l'accueil : il n'y a plus d'entrée à jouer.
+      else if (sceneRef.current !== 'accueil') setTermine(passage);
+      else minuteurs.add(setTimeout(attendre, SONDE_DU_THEME_MS));
+    };
+    attendre();
+    return () => minuteurs.forEach(clearTimeout);
   }, [passage]);
 
   // Le son ne sort que de l'écran commun : l'aperçu de la régie reste muet.

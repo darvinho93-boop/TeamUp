@@ -728,6 +728,58 @@ test('l’annonce s’écrit à la plume entre le logo et la musique, sur un vra
   }
 });
 
+test('« Accueil » touché trop tôt : la boucle attend le thème, jamais l’ouverture habituelle', async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const service = clientService();
+  const soiree = await creerEvenementJetable({ equipes: 2, langues: ['fr'] });
+  try {
+    await copierLeTheme(evenement.code, soiree.id);
+    await service.from('pilotage').update({ scene: 'ouverture' }).eq('evenement_id', soiree.id);
+    const regie = await (
+      await browser.newContext({ viewport: { width: 1366, height: 768 }, isMobile: false })
+    ).newPage();
+    await connecter(regie);
+    await regie.goto(`/regie/${soiree.code}/pilotage`);
+    const ecran = await (
+      await browser.newContext({
+        storageState: await regie.context().storageState(),
+        viewport: { width: 1920, height: 1080 },
+        isMobile: false,
+      })
+    ).newPage();
+    // Un PC lent : chaque fichier du thème arrive 8 s après sa demande.
+    await ecran.route('**/storage/v1/object/sign/themes/**', async (route) => {
+      await new Promise((suite) => setTimeout(suite, 8000));
+      await route.continue().catch(() => undefined);
+    });
+    await ecran.addInitScript(() => {
+      // Toute ouverture habituelle montrée, même un instant, se verrait.
+      new MutationObserver(() => {
+        if (document.querySelector('[data-testid="finale"]'))
+          (window as { __habituelle?: boolean }).__habituelle = true;
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await ecran.goto(`/ecran/${soiree.code}`);
+    await expect(ecran.locator('[data-en-direct="true"]')).toBeVisible({ timeout: 15_000 });
+    await expect(ecran.locator('[data-theme-soiree]')).toHaveCount(0);
+    await regie.getByTestId('ouvrir-inscriptions').click();
+
+    // La boucle continue, puis l'entrée des hôtes part d'elle-même.
+    await expect(ecran.locator('.tu-stage[data-fin-de-boucle="true"]')).toBeVisible({
+      timeout: 8000,
+    });
+    await expect(ecran.locator('[data-scene="ouverture"]')).toBeVisible();
+    await expect(ecran.locator('.tu-fp-accueil--entree')).toBeVisible({ timeout: 30_000 });
+    expect(
+      await ecran.evaluate(() => (window as { __habituelle?: boolean }).__habituelle ?? false),
+    ).toBe(false);
+  } finally {
+    await supprimerEvenements([soiree.id]);
+  }
+});
+
 test('si la première lecture du thème échoue, l’écran se rattrape sans être rechargé', async ({
   browser,
 }) => {
