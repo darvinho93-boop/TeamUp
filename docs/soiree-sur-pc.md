@@ -13,7 +13,13 @@ branchent et scannent le QR de l'écran. Rien ne passe par internet pendant la s
    - Si la copie a déjà servi à une répétition, ajouter `--remise-a-zero`.
    - La première fois, le script donne le mot de passe du compte d'animateur **sur le PC**. Ce
      compte garde ton e-mail habituel.
-3. PC branché au routeur, lancer une fois `pnpm soiree:pc --code PS4EPT`.
+3. **Si la soirée a son script d'après-copie**, le lancer. Il est rangé hors du dépôt, à côté du
+   `theme.json` de ses hôtes : `node "<dossier du thème>/apres-la-copie.mjs" --code PS4EPT`.
+   - La copie ramène le thème en ligne, qui peut être plus ancien. Le script installe la version de
+     ce PC, termine les réglages de la soirée, puis vérifie le tout. Il doit finir par « est prête ».
+   - **À relancer après chaque descente.** Avec `--verifier`, il contrôle sans rien modifier.
+   - Ensuite, faire les changements sur le PC : ceux faits en ligne n'y arriveront pas.
+4. PC branché au routeur, lancer une fois `pnpm soiree:pc --code PS4EPT`.
    - Il construit l'app pour l'adresse du PC sur le routeur, puis la démarre. Il la reconstruit
      aussi quand le code a changé depuis (quelques minutes) : la relancer après chaque mise à
      jour, pour ne pas découvrir la construction sur place.
@@ -22,6 +28,10 @@ branchent et scannent le QR de l'écran. Rien ne passe par internet pendant la s
 **Après la descente, ne plus lancer `pnpm db:reset`** : il efface la base du PC.
 
 ## Sur place
+
+**Avant tout**, parce que la mémoire est le point faible de ce PC (vu en répétition) : le
+redémarrer, le brancher sur secteur, n'ouvrir dans Chrome que l'écran et la régie. Lancer l'app dans
+une fenêtre PowerShell, **Claude Code fermé** : il arrête ses commandes quand la mémoire manque.
 
 1. **Le routeur.** L'allumer, puis brancher le PC **en câble** sur un port LAN. Le PC doit avoir
    l'adresse `192.168.10.244`.

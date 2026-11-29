@@ -2195,3 +2195,52 @@ plus tard. Mode d'emploi : `docs/soiree-sur-pc.md`.
   - Le journal du lecteur note `audio` pour un son calé : l'instant, sur l'horloge audio, du début
     du fichier. `theme-faire-part.spec` exige 4 618 ms entre le reel et la musique, à 10 ms près
     (mesuré : 4 618), et le même départ pour toutes les animations de l'entrée.
+
+## Conventions posées le 2026-11-28 (thème « faire-part » sur toute la soirée, musiques)
+
+- **Toutes les scènes d'une soirée à thème** prennent son univers (`data-theme-scenes`, styles « T2 »
+  de `faire-part.css`), **sauf l'ouverture et l'accueil** : rien ne trahit la surprise avant la
+  bascule. `data-theme-soiree` dit seulement que le thème est prêt.
+- Un fichier du thème par instant : `fond-<instant>` (musique de fond, `instantMusical`),
+  `son-<son>` et `jingle-<jeu>`. Un rôle inconnu ou mal formé est ignoré, le thème tient.
+- Les fonds restent très bas sous les voix et s'effacent avant les dix dernières secondes. La régie
+  les coupe (« Musique pendant les jeux », `pilotage.musique_jeux`, migration `20261128100000`),
+  jamais les musiques cochées ni le Blind test.
+- Une lecture ratée se retente à 1,5 s, puis de plus en plus tard (10 s au plus), dans
+  `useEtatSalle` : sans cela, l'écran gardait l'ancienne scène jusqu'à 20 s (vu en répétition).
+- Musiques générées par `scripts/musiques-elevenlabs.mjs` : deux prises, choisies à l'oreille par
+  l'utilisateur avant d'être installées. Demandes et fichiers des hôtes restent hors du dépôt.
+
+## Conventions posées le 2026-11-29 (retours de l'essai)
+
+Tranché le 2026-11-29 : le **titre bonus** du Blind test se joue comme un vrai titre ; le **karaoké**
+peut se lancer même si **personne n'a trouvé** (remplace la règle du 2026-11-23) ; Points communs
+montre le **point commun au raté** ; une soirée à thème a **un son par moment**, une **annonce à la
+plume** dans son ouverture et **son morceau de clôture**. Les autres soirées gardent leurs sons.
+
+- **Titre bonus** : `manches.options.bonus` désigne le **dernier** titre ; les autres se comptent
+  sans lui (`placeDuTitre` côté client, `blind_du_joueur` en base). +100, puis karaoké ; « Terminer
+  sans le bonus » tant qu'il n'est pas lancé. Case à la préparation. L'ancien bonus hors du jeu
+  (`reglages.bonus`, scène `bonus`) reste dans le code, pour un thème qui le garde.
+- **Karaoké sans gagnant** : action `chanter`, permise après une mauvaise réponse, une fois l'extrait
+  fini, ou sur un titre révélé que personne n'a trouvé. La chanson repart où l'écoute s'est arrêtée,
+  **aucun point**. Sans équipe, pas de couleur d'équipe : `.tu-karaoke--sans-gagnant` en donne une.
+- **Points communs** : `secret_visible` ajoute la réponse à l'étape `echec` seulement ; jamais quand
+  l'équipe trouve, ni sur un téléphone (testé). Migration `20261129090000`.
+- **Un son par moment** : `DECLINAISONS` (`src/lib/sons.ts`) relie chaque moment (`devoilement`,
+  `ordre`, `tableau`, `interlude`, `classement`, `depart-list2`, `cloture`) à un son de Team Up!.
+  `son-<moment>` dans le thème le remplace ; sinon, le son de base joue, sans rien charger de plus.
+  Le journal du lecteur note le son **vraiment joué**. Un accord calé sur l'image l'est dans le
+  fichier (5 s pour `devoilement`, `ordre` et `cloture`).
+- **Annonce** : `reglages.annonce = { cote, dessous }`, facultative (30 caractères par ligne).
+  `entreeFairePart` la place entre la fin du reel et la musique des hôtes ; toute la suite se décale
+  d'un bloc, et rien ne change sans elle. Le son `son-ecriture` est monté sur `ANNONCE` (1,1 s,
+  0,3 s de silence, 1,6 s) ; sans fichier, elle est muette. Le fond se tait dès la fin du reel.
+- Une copie invisible du nom sert à ranger l'annonce : mesurer par `offsetLeft` / `offsetTop`, jamais
+  `getBoundingClientRect`, faussé par les animations. Le nom bouge par `translate`, car son
+  `transform` est déjà animé.
+- Quitter l'accueil annule aussi les sons de l'entrée **encore programmés** (`arreterFairePart`).
+- **Après chaque descente vers le PC**, relancer le script de la soirée : la copie ramène l'ancien
+  thème (`docs/soiree-sur-pc.md`).
+- Sans droits d'administrateur, `Get-NetFirewallRule` répond « Accès refusé » : avec
+  `-ErrorAction SilentlyContinue`, on croit à tort qu'il n'y a aucune règle.
