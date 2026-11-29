@@ -19,6 +19,8 @@ import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
 
@@ -26,6 +28,8 @@ const APP = new URL('..', import.meta.url);
 const DOSSIER = '.next-machine';
 const PORT = 3000;
 const RESEAU_DU_ROUTEUR = '192.168.10.';
+/** Son nom, que l'accueil demande de rejoindre avant de scanner. */
+const WIFI_DE_LA_SALLE = 'TeamUp';
 
 const { values: options } = parseArgs({
   options: {
@@ -79,19 +83,35 @@ if (!soiree)
   );
 
 // La version construite pour cette adresse et ce code : le dernier commit, plus l'empreinte des
-// modifications pas encore commitées de ce qui part dans l'app (sans git, l'adresse seule).
+// modifications pas encore commitées de ce qui part dans l'app.
 const git = (args) =>
   execFileSync('git', args, { cwd: APP, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 const versionDuCode = (() => {
   try {
     const chemins = ['.', '../../packages', '../../design'];
-    const enCours =
-      git(['diff', 'HEAD', '--', ...chemins]) +
-      git(['ls-files', '--others', '--exclude-standard', '--', 'src', '../../packages']);
+    const enCours = git(['diff', 'HEAD', '--', ...chemins]);
+    const nouveaux = git([
+      'ls-files',
+      '--others',
+      '--exclude-standard',
+      '-z',
+      '--',
+      'src',
+      'messages',
+      'public',
+      '../../packages',
+      '../../design',
+    ])
+      .split('\0')
+      .filter(Boolean);
     const commit = git(['rev-parse', 'HEAD']).trim();
-    return enCours
-      ? `${commit}+${createHash('sha256').update(enCours).digest('hex').slice(0, 12)}`
-      : commit;
+    if (!enCours && !nouveaux.length) return commit;
+    const empreinte = createHash('sha256').update(enCours);
+    for (const chemin of nouveaux) {
+      const contenu = readFileSync(resolve(fileURLToPath(APP), chemin));
+      empreinte.update(chemin).update('\0').update(createHash('sha256').update(contenu).digest());
+    }
+    return `${commit}+${empreinte.digest('hex').slice(0, 12)}`;
   } catch {
     return null;
   }
@@ -106,7 +126,7 @@ const pnpm = (args, envSup) =>
     shell: true,
     env: { ...process.env, TU_DIST_DIR: DOSSIER, ...envSup },
   });
-if (options.reconstruire || construitePour !== voulue) {
+if (options.reconstruire || !versionDuCode || construitePour !== voulue) {
   console.log(
     construitePour?.split(' ')[0] === ip
       ? `Le code a changé depuis la dernière construction : construction de l'app (quelques minutes)…`
@@ -115,6 +135,9 @@ if (options.reconstruire || construitePour !== voulue) {
   pnpm(['exec', 'next', 'build'], {
     NEXT_PUBLIC_SUPABASE_URL: `http://${ip}:54321`,
     NEXT_PUBLIC_APP_URL: `http://${ip}:${PORT}`,
+    // Le Wi-Fi à rejoindre ne s'annonce que sur le routeur de la salle : ailleurs (une répétition
+    // à la maison), ce n'est pas le bon.
+    NEXT_PUBLIC_WIFI_SALLE: ip.startsWith(RESEAU_DU_ROUTEUR) ? WIFI_DE_LA_SALLE : '',
   });
   writeFileSync(marque, voulue);
 }

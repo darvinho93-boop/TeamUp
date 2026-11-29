@@ -391,7 +391,11 @@ export function AccueilFairePart({ etat, qrSvg, adresse }: Props) {
           {t('scannez')}
         </p>
         <div className="tu-fp-qr" dangerouslySetInnerHTML={{ __html: qrSvg }} />
-        <p className="tu-fp-puis">{t('puisPrenom')}</p>
+        <p className="tu-fp-puis">
+          {process.env.NEXT_PUBLIC_WIFI_SALLE
+            ? t('wifiAvantScan', { reseau: process.env.NEXT_PUBLIC_WIFI_SALLE })
+            : t('puisPrenom')}
+        </p>
         <p className="tu-fp-lien">
           {t('ouLien')}{' '}
           <b data-testid="lien">

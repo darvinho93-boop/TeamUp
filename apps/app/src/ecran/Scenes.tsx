@@ -194,7 +194,11 @@ function Accueil({ etat, qrSvg, adresse }: Props) {
           <p className="tu-stage__l" data-testid="scannez">
             {t('scannez')}
           </p>
-          <p className="tu-stage__m">{t('puisPrenom')}</p>
+          <p className="tu-stage__m">
+            {process.env.NEXT_PUBLIC_WIFI_SALLE
+              ? t('wifiAvantScan', { reseau: process.env.NEXT_PUBLIC_WIFI_SALLE })
+              : t('puisPrenom')}
+          </p>
           <p className="tu-stage-code" data-testid="code">
             {etat.evenement.code}
           </p>
