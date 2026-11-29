@@ -1089,7 +1089,10 @@
   }
 }
 
+/* Caché d'un bout à l'autre : `visibility` ne bascule qu'à la progression 1, et Chrome peut finir
+   à 0,9999999999994 (un arrondi, selon le délai) ; le logo restait alors visible (2026-11-29). */
 @keyframes tu-fp-cache {
+  from,
   to {
     visibility: hidden;
   }

@@ -165,7 +165,22 @@ test('l’ouverture classique se change en accueil aux couleurs des hôtes, sur 
   ]);
   expect(departs).toHaveLength(1);
   const departMs = departs[0]!;
-  if (process.env['CAPTURES']) {
+  // Un seul logo se déplace (2026-11-29) : celui de la passe finale est caché d'un bout à l'autre de
+  // son animation, jamais à sa seule fin. Chrome peut finir à 0,9999999999994, et il restait figé.
+  const picto = entree.locator('.tu-ronds--finale .tu-ronds__logo .tu-picto');
+  expect(
+    await picto.evaluate((el) =>
+      el
+        .getAnimations()
+        .flatMap((a) =>
+          (a.effect as KeyframeEffect).getKeyframes().map((image) => image['visibility']),
+        ),
+    ),
+  ).toEqual(['hidden', 'hidden']);
+  if (!process.env['CAPTURES']) {
+    await expect(picto).toHaveCSS('visibility', 'hidden', { timeout: 20_000 });
+    await expect(entree.locator('.tu-fp-vol')).toHaveCSS('opacity', '1');
+  } else {
     for (const t of [2000, 6000, 9000, 12_000]) {
       await ecran.waitForTimeout(t === 2000 ? 2000 : 3000);
       await ecran.screenshot({ path: `${process.env['CAPTURES']}/theme-entree-${t}.png` });
