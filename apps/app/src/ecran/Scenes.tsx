@@ -1019,14 +1019,18 @@ function Surenchere({ etat, decalageMs, manche }: Props & { manche: MancheSalle 
             <CachetCire numero={champion.numero} />
             {t.rich('releveLeDefi', {
               nom: champion.nom,
+              // La virgule tient au nom : l'écart de la ligne laissait un espace devant (2026-11-29).
               equipe: (morceaux) => (
-                <span
-                  className={cx(
-                    'tu-team tu-team--badge tu-stage-badge--grand',
-                    teamModifier(champion.numero),
-                  )}
-                >
-                  {morceaux}
+                <span className="tu-stage-defi__equipe">
+                  <span
+                    className={cx(
+                      'tu-team tu-team--badge tu-stage-badge--grand',
+                      teamModifier(champion.numero),
+                    )}
+                  >
+                    {morceaux}
+                  </span>
+                  ,
                 </span>
               ),
             })}

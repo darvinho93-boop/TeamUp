@@ -1086,7 +1086,7 @@
     "sujet": "தலைப்பு",
     "tenu": "சவால் வென்றது!",
     "perdu": "சவால் தவறியது!",
-    "releveLeDefi": "<equipe>{nom}</equipe>, இந்தச் சவால் உங்களுக்குத்தான்!",
+    "releveLeDefi": "<equipe>{nom}</equipe> இந்தச் சவால் உங்களுக்குத்தான்!",
     "surenchereMots": {
       "capitaines": "தலைவர்களே, உங்கள் தொலைபேசிகளை எடுங்கள்!",
       "mots": "{n, plural, =0 {0 சொற்கள்} one {# சொல்} other {# சொற்கள்}}",

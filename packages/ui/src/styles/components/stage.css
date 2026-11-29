@@ -948,6 +948,11 @@
   margin: 0;
 }
 
+.tu-stage-defi__equipe {
+  display: inline-flex;
+  align-items: center;
+}
+
 .tu-stage-surenchere .tu-stage-multi {
   --tu-multi-taille: calc(var(--tu-size-3xl) * var(--tu-surenchere-echelle));
 }

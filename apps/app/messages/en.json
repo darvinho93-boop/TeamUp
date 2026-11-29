@@ -1086,7 +1086,7 @@
     "sujet": "The topic",
     "tenu": "Bet kept!",
     "perdu": "Bet missed!",
-    "releveLeDefi": "<equipe>{nom}</equipe>, the challenge is yours!",
+    "releveLeDefi": "<equipe>{nom}</equipe> the challenge is yours!",
     "surenchereMots": {
       "capitaines": "Captains, grab your phones!",
       "mots": "{n, plural, =0 {0 words} one {# word} other {# words}}",

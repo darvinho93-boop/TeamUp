@@ -1086,7 +1086,7 @@
     "sujet": "Le sujet",
     "tenu": "Pari tenu !",
     "perdu": "Pari raté !",
-    "releveLeDefi": "<equipe>{nom}</equipe>, à vous de relever le défi !",
+    "releveLeDefi": "<equipe>{nom}</equipe> à vous de relever le défi !",
     "surenchereMots": {
       "capitaines": "Capitaines, à vos téléphones !",
       "mots": "{n, plural, =0 {0 mot} one {# mot} other {# mots}}",
