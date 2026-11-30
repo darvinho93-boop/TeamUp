@@ -19,11 +19,20 @@ branchent et scannent le QR de l'écran. Rien ne passe par internet pendant la s
      ce PC, termine les réglages de la soirée, puis vérifie le tout. Il doit finir par « est prête ».
    - **À relancer après chaque descente.** Avec `--verifier`, il contrôle sans rien modifier.
    - Ensuite, faire les changements sur le PC : ceux faits en ligne n'y arriveront pas.
-4. PC branché au routeur, lancer une fois `pnpm soiree:pc --code PS4EPT`.
+4. PC branché au routeur, lancer une fois le démarrage (voir « Sur place »).
    - Il construit l'app pour l'adresse du PC sur le routeur, puis la démarre. Il la reconstruit
-     aussi quand le code a changé depuis (quelques minutes) : la relancer après chaque mise à
-     jour, pour ne pas découvrir la construction sur place.
-   - Vérifier que l'écran s'ouvre, puis l'arrêter avec Ctrl+C.
+     aussi quand elle a changé (une à deux minutes, sans internet).
+   - Pour ne rien construire sur place, préparer sa version après chaque mise à jour, même sans le
+     routeur : `pnpm soiree:pc --code PS4EPT --ip 192.168.10.244 --construire`.
+   - La vérification qui suit doit finir par « PRÊT ».
+5. Un nouveau mot de passe pour la régie **sur le PC** :
+   `node apps/app/scripts/soiree-comptes.mjs --code PS4EPT`. Le script le donne une seule fois. Il
+   ferme aussi les comptes de démo : leur mot de passe est public, et la régie s'ouvre depuis le
+   wifi des invités. Après la soirée, `--ouvrir-demo` les rouvre pour les tests.
+6. L'affiche du Wi-Fi : `node scripts/soiree/affiche-wifi.mjs --sortie "Affiche Wi-Fi.pdf"`. Le
+   mot de passe du routeur, demandé par le script, n'est gardé que dans l'affiche.
+7. Une clé USB avec, à sa racine, un dossier « TeamUp secours » : pendant la soirée, l'app y copie
+   le point sur la partie et la dernière sauvegarde.
 
 **Après la descente, ne plus lancer `pnpm db:reset`** : il efface la base du PC.
 
@@ -33,26 +42,47 @@ branchent et scannent le QR de l'écran. Rien ne passe par internet pendant la s
 redémarrer, le brancher sur secteur, n'ouvrir dans Chrome que l'écran et la régie. Lancer l'app dans
 une fenêtre PowerShell, **Claude Code fermé** : il arrête ses commandes quand la mémoire manque.
 
-1. **Le routeur.** L'allumer, puis brancher le PC **en câble** sur un port LAN. Le PC doit avoir
-   l'adresse `192.168.10.244`.
-2. **La base.** Démarrer Docker Desktop, puis lancer `pnpm db:start`.
-3. **Le pare-feu**, une fois, dans PowerShell **ouvert en administrateur** :
-   `New-NetFirewallRule -DisplayName "Team Up soirée" -Direction Inbound -Protocol TCP -LocalPort 3000,54321 -RemoteAddress 192.168.10.0/24 -Action Allow`
-4. **L'app.** Lancer `pnpm soiree:pc --code PS4EPT`. Le script affiche les trois adresses.
-5. **L'écran**, dans Chrome sur le PC, en plein écran (F11) : `http://localhost:3000/ecran/PS4EPT`,
-   puis « Activer le son ».
+1. **Le pare-feu**, une seule fois : `powershell -ExecutionPolicy Bypass -File scripts\soiree\pare-feu.ps1`,
+   puis accepter l'autorisation. Windows peut classer le réseau du routeur en « Privé », que ses
+   règles habituelles n'ouvrent pas : sans celle-ci, aucun téléphone n'entre.
+2. **Le routeur.** L'allumer, puis brancher le PC **en câble** sur un port LAN. Son adresse
+   habituelle est `192.168.10.244`. Si elle change, le démarrage reconstruit l'app et le QR suit.
+3. **Le démarrage** : `powershell -ExecutionPolicy Bypass -File scripts\soiree\demarrer.ps1 -Code PS4EPT`.
+   - Il démarre Docker, la base et l'app, lance la vérification, puis ouvre la régie et l'écran.
+     Ce qui tourne déjà est laissé tel quel : **après une panne ou un redémarrage du PC, c'est la
+     même commande**.
+   - L'app tourne dans sa propre fenêtre, réduite : **ne pas la fermer**. Si elle plante, elle
+     redémarre seule.
+4. **L'écran** : glisser sa fenêtre sur le projecteur, F11, puis « Activer le son ». **La musique
+   doit s'entendre avant de toucher « Accueil ».**
    - Toujours l'ouvrir par `localhost` sur le PC : ses fichiers et sa musique sont là.
-6. **La régie**, avec le compte du PC :
-   - sur le PC, à l'adresse `http://localhost:3000/regie` ;
-   - ou depuis une tablette branchée au wifi `TeamUp`, à l'adresse `http://192.168.10.244:3000/regie`.
-7. **Les invités** se branchent au wifi `TeamUp`, puis scannent le QR de l'écran, qui mène à
-   `http://192.168.10.244:3000/PS4EPT`. Un téléphone qui reste sur sa 4G ne joint pas le PC :
-   lui faire couper ses données mobiles.
+5. **La régie**, avec le compte du PC, ou depuis une tablette branchée au wifi `TeamUp` (adresse
+   affichée par le démarrage).
+6. **Les invités** se branchent au wifi `TeamUp` (avec l'affiche), puis scannent le QR de l'écran.
+   Un téléphone qui reste sur sa 4G ne joint pas le PC : lui faire couper ses données mobiles.
+
+## Si quelque chose lâche
+
+- **L'app ou un service** : attendre 30 s, tout redémarre seul. Sinon, relancer le démarrage.
+- **Le wifi** : l'écran, la régie et les jeux continuent. Sans aucun téléphone, inscrire les invités
+  à la Salle, et lancer le Blind test avec « Commencer sans tous les buzzers » : la régie buzze pour
+  l'équipe qui lève la main.
+- **Les sauvegardes** : toutes les 3 minutes, la base entière (60 dernières) et
+  `ou-en-est-la-soiree.txt` (classement, jeux, équipes) vont dans `TeamUp sauvegardes\<CODE>`, dans
+  le dossier de l'utilisateur, et sur la clé USB. Le fichier texte suffit pour finir sur papier.
+  Pour relire une sauvegarde, sans toucher à la base de la soirée :
+  `docker exec supabase_db_teamup createdb -U postgres relecture`, puis `pg_restore` dedans.
+- **La construction échoue** : l'app démarre sur la dernière version réussie pour cette adresse.
+  `pnpm soiree:pc --code PS4EPT --sans-construire` la démarre directement.
+- **Vérifier sans rien changer** : `pnpm soiree:verifier --code PS4EPT`. « BLOQUANT » se règle
+  avant de commencer ; « À VOIR » n'empêche pas de jouer.
 
 ## Après
 
-- Arrêter l'app avec Ctrl+C.
-- Retirer la règle du pare-feu (PowerShell en administrateur) :
-  `Remove-NetFirewallRule -DisplayName "Team Up soirée"`.
+- Fermer la fenêtre de l'app.
+- Retirer la règle du pare-feu :
+  `powershell -ExecutionPolicy Bypass -File scripts\soiree\pare-feu.ps1 -Fermer`.
+- Rouvrir les comptes de démo : `node apps/app/scripts/soiree-comptes.mjs --ouvrir-demo`.
+- Effacer `TeamUp sauvegardes` et le contenu de la clé : ils portent les prénoms des invités.
 - Lancer `pnpm db:stop`.
 - Les scores, les photos et les avis restent sur le PC. La régie les exporte en CSV et en ZIP.

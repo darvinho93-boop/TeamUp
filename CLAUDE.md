@@ -2271,3 +2271,30 @@ plume** dans son ouverture et **son morceau de clôture**. Les autres soirées g
   (`pause()`, puis `currentTime`) pour photographier ou mesurer un instant précis.
 - Sans droits d'administrateur, `Get-NetFirewallRule` répond « Accès refusé » : avec
   `-ErrorAction SilentlyContinue`, on croit à tort qu'il n'y a aucune règle.
+
+## Conventions posées le 2026-11-30 (fiabilité d'une soirée sur le PC)
+
+Tranché le 2026-11-30 : l'entrée à thème est **validée telle quelle** (minutage, sons, styles, halo) ;
+ne plus y toucher. Pannes provoquées pour de vrai, en pleine partie, sur une copie jetable.
+
+- **Deux emplacements construits** (`.next-machine/a` et `b`, fiche `tu-version.json` écrite à la
+  fin) : on construit dans l'autre, jamais par-dessus la version du routeur. Une construction ratée
+  démarre la dernière bonne. L'empreinte porte sur ce qui part dans l'app, plus sur le commit : un
+  commit de documentation ne reconstruit rien. Construire ne demande pas internet (vérifié, toute
+  connexion de Node hors du PC bloquée).
+- `soiree:pc` lance Next par `node`, sans pnpm, **relance l'app si elle s'arrête**, et sauvegarde
+  toutes les 3 min (`pg_dump` en basse priorité, et un point lisible), aussi dans un dossier
+  « TeamUp secours » d'une clé USB. `soiree-commun.mjs` est partagé avec `soiree:verifier`.
+- `soiree:verifier` ne modifie rien (il se connecte seulement, puis se déconnecte, pour voir si les
+  comptes de démo sont ouverts). **BLOQUANT** : à régler avant de commencer ; **À VOIR** : non.
+- `scripts/soiree/*.ps1` : **UTF-8 avec BOM**, sinon Windows PowerShell 5.1 lit mal les accents.
+  `demarrer.ps1` démarre ou reprend, sans toucher aux données.
+- Le pare-feu : les règles habituelles ne valent que pour un réseau « Public », et Windows a déjà
+  classé celui du routeur en « Privé ». `pare-feu.ps1` ouvre 3000 et 54321 au seul réseau du routeur.
+- **« Accueil » touché trop tôt** : l'ouverture choisissait l'entrée à ce moment-là, et un thème
+  encore en chemin donnait l'ouverture habituelle. `useThemeSoiree` rend `{ charge, enChemin }` ;
+  tant que `enChemin` est vrai (30 s au plus), la boucle continue. Déjà prêt : rien ne change.
+- **Blind test sans capitaine** : `{ type: 'commencer', sansBuzzers: true }`, une touche confirmée,
+  visible seulement s'il en manque un. Une soirée se joue donc sans aucun téléphone.
+- Comptes de démo : leur mot de passe est public. `soiree-comptes.mjs` les ferme pour la soirée et
+  donne un nouveau mot de passe à l'animateur ; `--ouvrir-demo` les rouvre pour les tests.
