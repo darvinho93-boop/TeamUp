@@ -65,6 +65,26 @@ function LanceurEnMarche {
 
 Write-Host "Soirée $Code : démarrage ou reprise" -ForegroundColor Green
 
+# Sans adresse sur le routeur, l'app ne peut pas démarrer : le dire tout de suite, pas après des
+# minutes d'attente. Le routeur qui vient de s'allumer a droit à une minute.
+if (-not $Ip) {
+  Etape '0. Le routeur'
+  function SurLeRouteur {
+    return [bool](Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+        Where-Object { $_.IPAddress -like '192.168.10.*' })
+  }
+  if (-not (SurLeRouteur)) {
+    Write-Host 'pas encore vu : je lui laisse une minute'
+    if (-not (Attendre { SurLeRouteur } 60)) {
+      Arreter ("le PC n'est pas relié au routeur.`n" +
+        "  1. Le routeur est-il allumé depuis 2 minutes ?`n" +
+        "  2. Le câble va-t-il du PC à une prise LAN du routeur (pas WAN) ?`n" +
+        '  Puis relance ce démarrage.')
+    }
+  }
+  Write-Host 'relié'
+}
+
 Etape '1. Docker'
 if (DockerRepond) { Write-Host 'déjà en marche' }
 else {
