@@ -84,7 +84,7 @@ Régie de ${code}, sur ce PC seulement :
 NOTE-LE MAINTENANT : il ne s'affichera plus. ${demo.length} comptes de démo sont fermés.
 
 LA RÉGIE OU L'ÉCRAN SONT DÉJÀ OUVERTS ? Ils se déconnecteraient seuls dans l'heure.
-Fais-le tout de suite : régie > Menu > Déconnexion, reconnecte-toi avec ce mot de passe,
+Fais-le tout de suite : régie > Menu > Se déconnecter, reconnecte-toi avec ce mot de passe,
 puis sur l'écran : F5, F11 et « Activer le son ».
 Après la soirée : node apps/app/scripts/soiree-comptes.mjs --ouvrir-demo
 `);
