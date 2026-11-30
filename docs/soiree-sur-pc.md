@@ -79,6 +79,42 @@ une fenêtre PowerShell, **Claude Code fermé** : il arrête ses commandes quand
 - **Vérifier sans rien changer** : `pnpm soiree:verifier --code PS4EPT`. « BLOQUANT » se règle
   avant de commencer ; « À VOIR » n'empêche pas de jouer.
 
+## Sur un second PC
+
+Pour remplacer le PC des soirées. **À préparer à l'avance, avec internet** : sans connexion dans la
+salle, rien ne se télécharge. GitHub garde le code, la base en ligne garde la soirée, ses chansons et
+ses films. Le dossier privé de la soirée (thème, script d'après-copie, boutons) est **hors de ce
+dépôt, qui est public** : le reprendre de sa sauvegarde privée.
+
+1. Installer Git, Node 22.20, pnpm 10.17 (`npm install -g pnpm@10.17.0`), Docker Desktop et Chrome.
+   Démarrer Docker Desktop.
+2. Dans PowerShell, récupérer la version figée pour la soirée :
+
+   ```powershell
+   git clone --branch jour-j-2026-12-05 https://github.com/darvinho93-boop/TeamUp.git
+   cd TeamUp
+   pnpm install --frozen-lockfile
+   pnpm db:start
+   node scripts/soiree/env-local.mjs
+   ```
+
+   - Git parle de « detached HEAD » : c'est normal, la version est figée.
+   - Le premier `pnpm db:start` télécharge plusieurs gigaoctets.
+   - Le dernier script écrit les réglages de l'app. Ne pas recopier les clés à la main : avec leurs
+     guillemets, elles ne marchent pas.
+
+3. Se connecter à la base en ligne : `pnpm exec supabase login`, puis `pnpm exec supabase link` et
+   choisir le projet de l'app. Elle n'est ensuite que lue. Ne jamais lancer `supabase db push`.
+4. `pnpm soiree:descendre --code PS4EPT`, et **noter le mot de passe** donné pour ce PC.
+5. Remettre le dossier privé à la racine du projet, **sous son nom d'origine**, puis lancer son
+   `apres-la-copie.mjs` (étape 3 de « La veille »). Sans lui, la soirée marche, mais avec le thème et
+   les réglages en ligne, plus anciens.
+6. Suivre « Sur place ». Le pare-feu et la construction sont à refaire sur ce PC, dont l'adresse
+   sur le routeur est différente.
+
+Les joueurs et les points ne sont **pas** sur GitHub. Une soirée commencée sur le premier PC se
+finit avec la sauvegarde de la clé USB, sur papier : la reprendre sur un autre PC n'a pas été essayé.
+
 ## Après
 
 - Fermer la fenêtre de l'app.
