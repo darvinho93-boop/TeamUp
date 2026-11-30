@@ -29,6 +29,8 @@ branchent et scannent le QR de l'écran. Rien ne passe par internet pendant la s
    `node apps/app/scripts/soiree-comptes.mjs --code PS4EPT`. Le script le donne une seule fois. Il
    ferme aussi les comptes de démo : leur mot de passe est public, et la régie s'ouvre depuis le
    wifi des invités. Après la soirée, `--ouvrir-demo` les rouvre pour les tests.
+   - **Avant d'ouvrir la régie et l'écran** : une connexion déjà ouverte se coupe dans l'heure. En
+     cours de soirée, se reconnecter aussitôt sur la régie, puis recharger l'écran.
 6. L'affiche du Wi-Fi : `node scripts/soiree/affiche-wifi.mjs --sortie "Affiche Wi-Fi.pdf"`. Le
    mot de passe du routeur, demandé par le script, n'est gardé que dans l'affiche.
 7. Une clé USB avec, à sa racine, un dossier « TeamUp secours » : pendant la soirée, l'app y copie

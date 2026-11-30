@@ -9,7 +9,9 @@
  *   node apps/app/scripts/soiree-comptes.mjs --ouvrir-demo
  *     après la soirée, rend leur mot de passe aux comptes de démo (les tests s'en servent).
  *
- * Une régie déjà connectée le reste.
+ * Changer un mot de passe ferme toutes les connexions de ce compte : une régie ou un écran déjà
+ * ouverts marchent encore un moment, puis se déconnectent dans l'heure, peut-être en plein jeu
+ * (mesuré le 2026-11-30). À faire avant de les ouvrir ; sinon, s'y reconnecter tout de suite.
  */
 import { randomInt } from 'node:crypto';
 import { parseArgs } from 'node:util';
@@ -80,5 +82,9 @@ Régie de ${code}, sur ce PC seulement :
   mot de passe  ${motDePasse}
 
 NOTE-LE MAINTENANT : il ne s'affichera plus. ${demo.length} comptes de démo sont fermés.
+
+LA RÉGIE OU L'ÉCRAN SONT DÉJÀ OUVERTS ? Ils se déconnecteraient seuls dans l'heure.
+Fais-le tout de suite : régie > Menu > Déconnexion, reconnecte-toi avec ce mot de passe,
+puis sur l'écran : F5, F11 et « Activer le son ».
 Après la soirée : node apps/app/scripts/soiree-comptes.mjs --ouvrir-demo
 `);

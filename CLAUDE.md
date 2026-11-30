@@ -2298,3 +2298,11 @@ ne plus y toucher. Pannes provoquées pour de vrai, en pleine partie, sur une co
   visible seulement s'il en manque un. Une soirée se joue donc sans aucun téléphone.
 - Comptes de démo : leur mot de passe est public. `soiree-comptes.mjs` les ferme pour la soirée et
   donne un nouveau mot de passe à l'animateur ; `--ouvrir-demo` les rouvre pour les tests.
+  **Changer un mot de passe par l'administration supprime les sessions du compte** : une page
+  ouverte marche jusqu'à la fin de son jeton (1 h au plus), puis se déconnecte (mesuré). Donc jamais
+  pendant une soirée sans se reconnecter aussitôt.
+- **Une copie de soirée reprend aussi la scène d'en ligne.** Sur « Accueil », l'écran s'ouvrirait sur
+  la page déjà formée, sans l'entrée. Le script d'après-copie remet « Ouverture » tant que personne
+  n'est inscrit, et `soiree:verifier` le signale.
+- `powershell -Command` finit en erreur quand sa dernière recherche ne trouve rien (un port libre) :
+  terminer par `; exit 0`. Remplacer l'app, c'est arrêter d'abord **son lanceur**, qui la relancerait.
