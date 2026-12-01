@@ -74,6 +74,9 @@ rien à régler : la vérification doit dire « seuls les téléphones des capit
 - **Un capitaine nommé en cours de soirée** passe en direct en 20 s au plus. Pour aller plus vite, il
   éteint l'écran de son téléphone, puis le rallume.
 - **Au tournoi**, un joueur peut voir son poste avec 20 s de retard : il regarde le grand écran.
+- **Au Blind test**, le buzz part dès que le doigt touche le bouton : prévenir les capitaines de ne
+  pas le garder sous le pouce. Au karaoké, laisser chanter 10 s au moins avant « Couper en fondu » :
+  l'écran répond alors plus vite.
 - **Ne pas jouer de quiz au téléphone** ce soir-là : les joueurs verraient la question trop tard.
 - Si la vérification affiche « tous les téléphones sont en direct », fermer la fenêtre de l'app, puis
   relancer le démarrage.

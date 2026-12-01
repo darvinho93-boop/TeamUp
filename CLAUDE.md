@@ -2338,11 +2338,45 @@ en ligne, ni les autres soirées.
     téléphone abonné), et les téléphones **ne se réabonnent pas** ;
   - Kong ne tient que 512 connexions.
   - Les deux valeurs reviennent à chaque démarrage des conteneurs.
-- **Pas corrigé** : le karaoké écrit `--tu-karaoke-avance` sur toute la scène à chaque image. Sur un
-  titre tamoul et latin, le seul calcul de style prend environ 60 % d'un cœur sur l'écran, et autant
-  dans l'aperçu de la régie. « Couper en fondu » peut attendre (9 s, une fois, dans ce mode).
-  Essai concluant, sans toucher au code : ne l'écrire que sur `.tu-karaoke__rempli`.
 - Un essai de charge ne vaut que si les téléphones reçoivent les touches (« 6/6 téléphones en
   direct »). Une première soirée entière à 110 sur 110 ne prouvait rien : ils avaient perdu le signal.
 - e2e : `capitaines-en-direct.spec.ts` ; sa soirée a un code fixe, donné au serveur par
   `playwright.config.ts`. Contre un serveur déjà ouvert sur `:3100`, ce réglage manque.
+
+## Conventions posées le 2026-12-02 (Blind test à 100 joueurs)
+
+Demandé le 2026-12-01 (« optimise tout ça, c'est le jeu à optimiser »). Aucune migration, aucune règle
+de sécurité changée. Mesuré sur le PC des soirées, 100 inscrits et six capitaines en direct, dont un
+vrai téléphone dans un navigateur ; chaque version jouée une fois, la version finale deux fois.
+
+- **Karaoké** : `--tu-karaoke-avance` s'écrit image par image sur les seuls `.tu-karaoke__rempli`,
+  **jamais sur la scène** : toutes les lignes voyaient sinon leur style recalculé (64 % d'un cœur sur
+  l'écran, 60 % dans l'aperçu, en tamoul et en latin ; 6 % et 5 % après, par une correction simulée).
+- **Pas de fête dans l'aperçu de la régie** (`Celebration`, `SalleContexte.apercu`). Seul, ce
+  changement n'a pas donné de gain net ; il enlève un dessin inutile.
+- **Le buzz se départage d'abord** : `buzzerBlind` appelle `buzzer_blind` avant toute lecture. La
+  base vérifie la session ; le cookie d'une autre salle ne fait buzzer que son propre joueur.
+- **Il part quand le doigt se pose** (`onPointerDown`), une seule fois. Le clic seul (clavier,
+  lecteur d'écran) marche toujours.
+- **Aucun étalement** quand seuls les capitaines sont en direct (`etalementMs`, `lib/direct.ts`).
+- **Lecture rapide** (`lib/buzz.ts`, pur, testé) : pendant l'écoute d'un titre, au signal, l'écran
+  lit aussi les deux lignes écrites par un buzz (`pilotage` et `passages`, même RLS), coupe la
+  musique et montre l'équipe. La relecture complète suit. Ni la régie, ni les autres jeux.
+  - Un buzz qui n'est pas plus récent que l'état affiché est ignoré.
+  - Une relecture partie avant un buzz déjà montré est ignorée **si une autre est demandée**, jamais
+    sinon : l'écran ne peut pas rester bloqué. D'où l'ordre du signal : `relire`, puis `lireLeBuzz`.
+- **Mesuré** (médiane, pire cas) :
+  - buzz → écran : 0,59 s (1,4) → **0,25 s (0,57)** ; la musique se coupe au même moment ;
+  - touche de régie → buzzer prêt : 0,37 s → **0,15 s** ;
+  - « Couper en fondu » 3 s après le début : 5,6 s (9,7) → **1,9 s (2,4)** ; 15 s après : 2,1 s (4,9)
+    → **1,0 s (3,0)** ;
+  - 22 bagarres (cinq capitaines à 40 ms d'écart) : un seul gagnant chaque fois, toujours le premier
+    parti. C'était déjà le cas avant, sur 11.
+  - Soirée entière à 100 : 110 contrôles sur 110 ; buzz → écran 0,46 s (1,3) → **0,17 s (0,35)**. Une
+    coupe faite 2,5 s après le début du karaoké y a encore pris jusqu'à 4,2 s.
+- **Reste à gagner** : à 100 joueurs, une lecture `etat_ecran` appelle `anime()` 571 fois. Sans charge,
+  elle prend environ 60 ms, contre 17 ms sans la RLS, et 0,46 s au moment d'un buzz. Ne lire les
+  joueurs qu'une fois, à résultat identique, ne fait gagner que 16 % (essayé, annulé). Changer les
+  politiques reste **à trancher**, après le mariage.
+- e2e : `blind.spec.ts` (doigt posé, lecture complète lente, lecture en retard ignorée, fête absente
+  de l'aperçu). Essais hors dépôt : `blindBuzz` de `Majorie & Harri/Répétition/repetition.mjs`.
