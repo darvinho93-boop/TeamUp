@@ -3,15 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { estEnDirect, prochaineRelectureMs } from '@/lib/direct';
+import { estEnDirect, etalementMs, prochaineRelectureMs } from '@/lib/direct';
 import type { EtatJoueur } from '@/lib/partie';
 import { supabaseNavigateur } from '@/lib/supabase-navigateur';
 
-/**
- * Au signal, 150 téléphones relisent en même temps : chacun attend un instant tiré au hasard,
- * pour étaler la rafale sans retarder la question de façon perceptible.
- */
-const ETALEMENT_MS = 250;
 /**
  * Le canal est public (clé anon) : quelqu'un qui l'inonderait de signaux ne doit pas faire
  * relire 150 téléphones en continu. Un signal reçu pendant qu'une relecture attend s'y joint, et
@@ -48,6 +43,7 @@ export function useEtatJoueur(code: string, initial: EtatJoueur) {
   const relireRef = useRef<() => Promise<void>>(async () => {});
   const evenementId = etat.evenement.id;
   const enDirect = estEnDirect(etat);
+  const etalementMax = etalementMs(!!etat.evenement.capitaines_en_direct);
   // Le même, lu par la minuterie : elle règle la relecture suivante sans relancer son effet.
   const enDirectRef = useRef(enDirect);
 
@@ -144,7 +140,7 @@ export function useEtatJoueur(code: string, initial: EtatJoueur) {
         .on('broadcast', { event: SIGNAL }, () => {
           if (etalement !== undefined) return;
           const attente = Math.max(
-            Math.random() * ETALEMENT_MS,
+            Math.random() * etalementMax,
             derniere + ECART_MIN_MS - Date.now(),
           );
           etalement = setTimeout(() => {
@@ -161,7 +157,7 @@ export function useEtatJoueur(code: string, initial: EtatJoueur) {
       clearTimeout(etalement);
       if (canal) void supabaseNavigateur().removeChannel(canal);
     };
-  }, [evenementId, enDirect]);
+  }, [evenementId, enDirect, etalementMax]);
 
   /** Un état reçu en réponse à une action du joueur (sa réponse au quiz) : affiché tout de suite. */
   const remplacer = recevoir;

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   estEnDirect,
+  ETALEMENT_MS,
+  etalementMs,
   INTERVALLE_MS,
   PERIODE_MAX_MS,
   PERIODE_MIN_MS,
@@ -21,6 +23,13 @@ describe('qui suit la partie en direct', () => {
   it('les capitaines seulement, dans une soirée qui le demande', () => {
     expect(estEnDirect(etat(true, true))).toBe(true);
     expect(estEnDirect(etat(false, true))).toBe(false);
+  });
+});
+
+describe('la relecture sur un signal', () => {
+  it('s’étale quand toute la salle relit, jamais entre quelques capitaines', () => {
+    expect(etalementMs(false)).toBe(ETALEMENT_MS);
+    expect(etalementMs(true)).toBe(0);
   });
 });
 

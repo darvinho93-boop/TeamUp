@@ -18,6 +18,16 @@ export const INTERVALLE_MS = 4000;
 export const PERIODE_MIN_MS = 15_000;
 export const PERIODE_MAX_MS = 20_000;
 
+/**
+ * Au signal, 150 téléphones relisent en même temps : chacun attend un instant tiré au hasard, pour
+ * étaler la rafale sans retarder la question de façon perceptible. Quand seuls les capitaines sont
+ * en direct, ils sont huit au plus : ils relisent aussitôt, et leur buzzer s'ouvre plus tôt.
+ */
+export const ETALEMENT_MS = 250;
+export function etalementMs(capitainesEnDirect: boolean): number {
+  return capitainesEnDirect ? 0 : ETALEMENT_MS;
+}
+
 /** Ce téléphone suit-il la partie en direct ? Un capitaine, toujours. */
 export function estEnDirect(etat: {
   evenement: Pick<EtatJoueur['evenement'], 'capitaines_en_direct'>;

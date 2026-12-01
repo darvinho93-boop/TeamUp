@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { REALTIME_SUBSCRIBE_STATES, type RealtimeChannel } from '@supabase/supabase-js';
+import { attendUnBuzz, avecLeBuzz } from '@/lib/buzz';
 import { relectureDesMots } from '@/lib/mots';
 import { supabaseNavigateur } from '@/lib/supabase-navigateur';
-import type { EtatSalle } from '@/lib/salle';
+import type { EtatSalle, Valeurs } from '@/lib/salle';
 
 /** Relecture de secours quand le canal temps réel est coupé. */
 const SECOURS_MS = 5000;
@@ -54,6 +55,8 @@ export const SIGNAL = 'relire';
 export const SIGNAL_MISES = 'mises';
 /** Ce qu'un signal attend au plus la création du canal. */
 const ATTENTE_CANAL_MS = 3000;
+/** Au-delà, la lecture rapide d'un buzz ne sert plus : la relecture complète est passée. */
+const BUZZ_MAX_MS = 2000;
 
 /**
  * L'état de la salle, tenu à jour en temps réel pour l'écran commun et la régie.
@@ -68,6 +71,9 @@ const ATTENTE_CANAL_MS = 3000;
  * regroupent : un changement pendant une lecture en déclenche une seule autre à la suite.
  * Chaque lecture mesure aussi le décalage entre l'horloge de la base et celle du navigateur,
  * pour que les chronos de toutes les fenêtres affichent la même seconde.
+ *
+ * Pendant l'écoute d'un titre du Blind test, l'écran commun lit d'abord le buzz seul
+ * (`lib/buzz.ts`, 2026-12-01) : la musique se coupe sans attendre la relecture complète.
  */
 export function useEtatSalle(code: string, initial: EtatSalle, regie: boolean) {
   const [etat, setEtat] = useState(initial);
@@ -82,6 +88,14 @@ export function useEtatSalle(code: string, initial: EtatSalle, regie: boolean) {
   // l'écran qu'à sa relecture de sûreté).
   const pretRef = useRef<Promise<RealtimeChannel | null> | null>(null);
   const regroupement = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // L'état affiché, lu par la lecture rapide d'un buzz ; et l'heure où elle en a montré un.
+  const etatRef = useRef(initial);
+  const buzzMontreA = useRef(0);
+
+  const poser = useCallback((suivant: EtatSalle) => {
+    etatRef.current = suivant;
+    setEtat(suivant);
+  }, []);
 
   const relire = useCallback(async () => {
     if (enCours.current) {
@@ -98,17 +112,50 @@ export function useEtatSalle(code: string, initial: EtatSalle, regie: boolean) {
           p_regie: regie,
         });
         const apres = Date.now();
-        if (data) {
+        // Partie avant un buzz déjà montré, une lecture peut encore porter l'écoute : elle ferait
+        // repartir la musique. Le signal du buzz en a demandé une autre, qui suit aussitôt.
+        const perimee = avant < buzzMontreA.current && aRelire.current;
+        if (data && !perimee) {
           const suivant = data as unknown as EtatSalle;
           setDecalageMs(suivant.serveur_ms - (avant + apres) / 2);
-          setEtat(suivant);
+          poser(suivant);
         }
         setEchecs((n) => (data ? 0 : n + 1));
       } while (aRelire.current);
     } finally {
       enCours.current = false;
     }
-  }, [code, regie]);
+  }, [code, regie, poser]);
+
+  /** Les deux lignes écrites par un buzz, sous la même RLS ; toute autre réponse ne change rien. */
+  const lireLeBuzz = useCallback(async () => {
+    const { evenement, pilotage } = etatRef.current;
+    if (!pilotage.passage_id) return;
+    const supabase = supabaseNavigateur();
+    const signal = AbortSignal.timeout(BUZZ_MAX_MS);
+    const [lu, passage] = await Promise.all([
+      supabase
+        .from('pilotage')
+        .select('scene, etape, passage_id, chrono_depart, chrono_duree_s, maj_le')
+        .eq('evenement_id', evenement.id)
+        .abortSignal(signal)
+        .maybeSingle(),
+      supabase
+        .from('passages')
+        .select('resultat')
+        .eq('id', pilotage.passage_id)
+        .abortSignal(signal)
+        .maybeSingle(),
+    ]);
+    if (!lu.data || !passage.data) return;
+    const suivant = avecLeBuzz(etatRef.current, {
+      pilotage: lu.data,
+      resultat: (passage.data.resultat ?? {}) as Valeurs,
+    });
+    if (suivant === etatRef.current) return;
+    buzzMontreA.current = Date.now();
+    poser(suivant);
+  }, [poser]);
 
   useEffect(() => {
     const supabase = supabaseNavigateur();
@@ -131,7 +178,12 @@ export function useEtatSalle(code: string, initial: EtatSalle, regie: boolean) {
       // Le signal peut partir dès que le canal existe : tant qu'il n'est pas ouvert, supabase-js
       // l'envoie par son API.
       resoudre(canal);
-      canal.on('broadcast', { event: SIGNAL }, () => void relire());
+      canal.on('broadcast', { event: SIGNAL }, () => {
+        // La relecture complète d'abord : si une autre est en cours, elle en demande une suivante,
+        // ce que la garde de `relire` suppose.
+        void relire();
+        if (!regie && attendUnBuzz(etatRef.current)) void lireLeBuzz();
+      });
       // Des mises en rafale ne font qu'une lecture de plus : `relire` regroupe.
       canal.on('broadcast', { event: SIGNAL_MISES }, () => void relire());
       for (const { table, event } of regie ? TABLES_REGIE : TABLES) {
@@ -163,7 +215,7 @@ export function useEtatSalle(code: string, initial: EtatSalle, regie: boolean) {
       if (regroupement.current) clearTimeout(regroupement.current);
       if (canal) void supabase.removeChannel(canal);
     };
-  }, [initial.evenement.id, regie, relire]);
+  }, [initial.evenement.id, regie, relire, lireLeBuzz]);
 
   useEffect(() => {
     if (echecs === 0) return;

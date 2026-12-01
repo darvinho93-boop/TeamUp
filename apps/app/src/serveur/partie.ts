@@ -277,7 +277,10 @@ export async function motSurenchere(
 }
 
 /**
- * Blind test (2026-11-15) : le capitaine de ce cookie buzze. La base tranche seule, sous le verrou
+ * Blind test (2026-11-15) : le capitaine de ce cookie buzze. Rien ne précède l'appel à la base
+ * (2026-12-01) : elle vérifie elle-même la session, et relire l'état avant elle retardait chaque
+ * buzz d'une durée variable, ce qui pouvait en faire perdre un parti le premier. Elle tranche
+ * seule, sous le verrou
  * du pilotage (premier arrivé, extrait encore en cours, équipe pas bloquée) ; tout le monde relit
  * aussitôt (signal `relire`) : l'écran montre l'équipe, les téléphones ferment leur buzzer.
  */
@@ -285,10 +288,11 @@ export async function buzzerBlind(
   code: string,
 ): Promise<{ ok: true; etat: EtatJoueur } | { ok: false; refus: RefusBuzz }> {
   const jeton = await jetonDe(code);
-  const etat = jeton ? await etatPourJeton(code, jeton) : null;
-  if (!jeton || !etat) return { ok: false, refus: 'session' };
+  if (!jeton) return { ok: false, refus: 'session' };
 
-  const { error } = await supabaseService().rpc('buzzer_blind', { p_jeton_hash: hacher(jeton) });
+  const { data, error } = await supabaseService().rpc('buzzer_blind', {
+    p_jeton_hash: hacher(jeton),
+  });
   if (error) {
     const refus: RefusBuzz | null = /trop tard|extrait fini/.test(error.message)
       ? 'tard'
@@ -302,11 +306,12 @@ export async function buzzerBlind(
     if (!refus) throw new Error(error.message);
     return { ok: false, refus };
   }
-  const [, suivant] = await Promise.all([
-    signalerSalle(etat.evenement.id, 'relire'),
+  const { evenement } = data as { evenement: string };
+  const [, etat] = await Promise.all([
+    signalerSalle(evenement, 'relire'),
     etatPourJeton(code, jeton),
   ]);
-  return { ok: true, etat: suivant ?? etat };
+  return etat ? { ok: true, etat } : { ok: false, refus: 'session' };
 }
 
 /**

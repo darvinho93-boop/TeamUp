@@ -1,10 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { cx, teamModifier } from '@teamup/ui/react';
 import type { BlindJoueur, EtatJoueur, RefusBuzz } from '@/lib/partie';
 import { useVibration, VIBRATION_JUSTE } from './useApresSuspense';
+
+/** Le clic qui suit un doigt posé appartient au même geste : il ne buzze pas une seconde fois. */
+const MEME_GESTE_MS = 1000;
 
 /**
  * Blind test au téléphone (2026-11-15) : pendant l'écoute, le capitaine d'une équipe qui a encore
@@ -26,6 +29,7 @@ export function BlindTest({
 }) {
   const t = useTranslations('blind');
   const [envoi, setEnvoi] = useState(false);
+  const doigtPose = useRef(Number.NEGATIVE_INFINITY);
   const [refus, setRefus] = useState<{
     titre: number | null;
     cle: Exclude<RefusBuzz, 'session'>;
@@ -90,7 +94,16 @@ export function BlindTest({
           type="button"
           className={cx('tu-buzzer', b.peut_buzzer && 'tu-buzzer--pret')}
           disabled={!b.peut_buzzer || envoi}
-          onClick={() => void buzzer()}
+          // Dès que le doigt se pose (2026-12-01) : attendre qu'il se lève désavantageait celui qui
+          // appuie longtemps. Le clavier et les lecteurs d'écran envoient un clic seul.
+          onPointerDown={(e) => {
+            if (!e.isPrimary || e.button !== 0) return;
+            doigtPose.current = e.timeStamp;
+            void buzzer();
+          }}
+          onClick={(e) => {
+            if (e.timeStamp - doigtPose.current > MEME_GESTE_MS) void buzzer();
+          }}
           data-testid="buzzer"
         >
           {t('buzz')}

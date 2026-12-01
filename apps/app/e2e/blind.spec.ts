@@ -260,10 +260,19 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
   const buzzerAna = ana.getByTestId('buzzer');
   await expect(buzzerAna).toBeEnabled({ timeout: 10_000 });
   await capturer(ana, 'telephone-capitaine');
+  // Le buzz part quand le doigt se pose, sans attendre qu'il se lève, et une seule fois.
+  let envois = 0;
+  ana.on('request', (r) => {
+    if (r.url().endsWith('/buzz')) envois++;
+  });
+  const boite = (await buzzerAna.boundingBox())!;
+  await ana.mouse.move(boite.x + boite.width / 2, boite.y + boite.height / 2);
   const depart = Date.now();
-  await buzzerAna.click();
+  await ana.mouse.down();
   await expect(scene('buzz')).toBeVisible({ timeout: 5000 });
   const latence = Date.now() - depart;
+  await ana.mouse.up();
+  expect(envois).toBe(1);
   test.info().annotations.push({ type: 'latence buzz → écran', description: `${latence} ms` });
   await expect(ecran.getByTestId('blind-equipe')).toContainText(`Équipe ${numeroDe('Ana')}`);
   await expect(ecran.getByTestId('blind-a-vous')).toHaveText('À vous de répondre !');
@@ -306,16 +315,53 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
   await capturer(ana, 'telephone-bloque');
   await capturer(ecran, 'ecran-ecoute-bloquee');
 
-  // --- Bao buzze, bonne réponse : +100, et la chanson repart en karaoké.
+  // --- Bao buzze pendant que l'écran relit toute la soirée, lentement (une base chargée). Le buzz
+  // s'affiche quand même aussitôt, et cette lecture, partie avant lui, ne l'efface pas en arrivant.
   await expect(bao.getByTestId('buzzer')).toBeEnabled({ timeout: 10_000 });
+  await ecran.evaluate(() => {
+    const w = window as unknown as { __etapes: string[] };
+    w.__etapes = [];
+    new MutationObserver(() => {
+      const etape = document.querySelector('[data-scene="blind"]')?.getAttribute('data-etape');
+      if (etape && w.__etapes.at(-1) !== etape) w.__etapes.push(etape);
+    }).observe(document.body, { subtree: true, childList: true, attributes: true });
+  });
+  const departsAvantBao = (await journal(ecran)).filter((s) => s === `extrait:${id}`).length;
+  let lentes = 0;
+  await ecran.route('**/rest/v1/rpc/etat_ecran', async (route) => {
+    const reponse = await route.fetch();
+    lentes++;
+    await new Promise((fin) => setTimeout(fin, 2500));
+    await route.fulfill({ response: reponse });
+  });
+  const canal = service.channel(`salle:${ev.id}`);
+  await canal.httpSend('relire', {});
+  await service.removeChannel(canal);
+  await expect.poll(() => lentes, { timeout: 5000 }).toBe(1);
   await bao.getByTestId('buzzer').click();
-  await expect(scene('buzz')).toBeVisible({ timeout: 5000 });
+  await expect(scene('buzz')).toBeVisible({ timeout: 2000 });
+  await expect(ecran.getByTestId('blind-equipe')).toContainText(`Équipe ${numeroDe('Bao')}`);
+  await expect.poll(async () => (await journal(ecran)).at(-1) !== `extrait:${id}`).toBe(true);
+  // La lecture en retard, puis celle que le buzz a demandée, sont passées.
+  await expect.poll(() => lentes, { timeout: 8000 }).toBe(2);
+  await ecran.waitForTimeout(3000);
+  expect(
+    await ecran.evaluate(() => (window as unknown as { __etapes: string[] }).__etapes),
+  ).toEqual(['buzz']);
+  expect((await journal(ecran)).filter((s) => s === `extrait:${id}`)).toHaveLength(departsAvantBao);
+  await ecran.unroute('**/rest/v1/rpc/etat_ecran');
+
+  // --- Bonne réponse : +100, et la chanson repart en karaoké.
   await regie
     .getByRole('button', { name: `Titre trouvé · +100 pour Équipe ${numeroDe('Bao')}` })
     .click();
   await expect(scene('karaoke')).toBeVisible({ timeout: 10_000 });
   await expect(ecran.getByTestId('blind-reponse')).toHaveText(titre);
   await expect(ecran.getByTestId('blind-verdict')).toContainText(`Équipe ${numeroDe('Bao')}`);
+  // La fête tombe sur l'écran, pas une seconde fois dans l'aperçu de la régie.
+  await expect(ecran.getByTestId('celebration')).toBeAttached();
+  await expect(regie.locator('.tu-karaoke')).toBeAttached({ timeout: 10_000 });
+  await expect(regie.getByTestId('celebration')).toHaveCount(0);
   // La chanson repart : troisième départ de l'extrait (écoute, relance, karaoké).
   await expect
     .poll(async () => (await journal(ecran)).filter((s) => s === `extrait:${id}`).length, {
@@ -331,7 +377,8 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
   await expect(ecran.getByTestId('karaoke-ligne')).toContainText('Ligne chantée');
   const avance = () =>
     ecran
-      .locator('.tu-karaoke')
+      .locator('.tu-karaoke__rempli')
+      .first()
       .evaluate((el: HTMLElement) => Number(el.style.getPropertyValue('--tu-karaoke-avance')));
   await expect.poll(avance, { timeout: 3000 }).toBeGreaterThan(0);
   if (CAPTURES_THEME) {
