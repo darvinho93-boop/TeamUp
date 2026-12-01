@@ -21,7 +21,8 @@
  * n'efface pas la version construite pour le routeur. Construire ne demande pas internet.
  *
  * L'app démarre sur le port 3000 de toutes les interfaces, cookie des joueurs en http
- * (`TU_RESEAU_LOCAL=1`), et redémarre seule si elle s'arrête. Toutes les 3 minutes, la base est
+ * (`TU_RESEAU_LOCAL=1`), seuls les capitaines en direct pour les soirées qui le demandent
+ * (`CAPITAINES_EN_DIRECT`, `soiree-commun.mjs`), et redémarre seule si elle s'arrête. Toutes les 3 minutes, la base est
  * sauvegardée et « ou-en-est-la-soiree.txt » est refait (classement, équipes, jeux) dans
  * « TeamUp sauvegardes », dans le dossier de l'utilisateur ; et sur la clé USB qui porte un dossier
  * « TeamUp secours », s'il y en a une : c'est ce qui reste si le PC lâche. Ctrl+C arrête tout.
@@ -47,6 +48,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
 import {
+  CAPITAINES_EN_DIRECT,
   CONTENEUR_BASE,
   DOCKER,
   dossierDeLaCle,
@@ -359,6 +361,7 @@ ${CODE} (${soiree.client_nom}), servie par ce PC :
   régie  : http://localhost:${PORT}/regie           (ou http://${ip}:${PORT}/regie depuis le wifi)
   invités: http://${ip}:${PORT}/${CODE}             (le QR de l'écran y mène)
   sauvegardes, toutes les 3 minutes : ${sauvegardes}${dossierDeLaCle() ? ` et ${dossierDeLaCle()}` : ''}
+  en direct : ${CAPITAINES_EN_DIRECT.includes(CODE) ? 'les téléphones des capitaines (les autres se mettent à jour toutes les 15 à 20 s)' : 'tous les téléphones'}
 NE FERME PAS CETTE FENÊTRE. Ctrl+C arrête l'app.
 `);
 
@@ -374,6 +377,7 @@ function demarrer() {
       ...process.env,
       TU_DIST_DIR: dossier,
       TU_RESEAU_LOCAL: '1',
+      TU_CAPITAINES_EN_DIRECT: CAPITAINES_EN_DIRECT.join(','),
       NEXT_TELEMETRY_DISABLED: '1',
     },
   });

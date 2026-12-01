@@ -12,6 +12,7 @@ import type {
   RefusQuiz,
   SoireeDuJour,
 } from '@/lib/partie';
+import { capitainesEnDirect } from './direct';
 import { hacher, jetonDe } from './session';
 import { signalerSalle } from './signal';
 import { supabaseService } from './supabase';
@@ -46,7 +47,10 @@ export async function etatPourJeton(code: string, jeton: string): Promise<EtatJo
   if (error) throw new Error(error.message);
   const etat = (data as EtatJoueur | null) ?? null;
   // Un cookie d'une autre salle ne vaut rien ici, même si le nom collait.
-  return etat?.evenement.code === code ? etat : null;
+  if (etat?.evenement.code !== code) return null;
+  return capitainesEnDirect(code)
+    ? { ...etat, evenement: { ...etat.evenement, capitaines_en_direct: true } }
+    : etat;
 }
 
 export type ResultatArrivee =

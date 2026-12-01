@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { CODE_CAPITAINES_EN_DIRECT } from './e2e/capitaines-en-direct';
 
 // Port à part : les tests tournent sur un build de production, jamais sur le serveur de dev
 // (compilation à la volée, React en mode développement) qui fausserait les mesures de latence.
@@ -37,5 +38,7 @@ export default defineConfig({
     url: `http://localhost:${PORT}/api/partie/FETE24`,
     reuseExistingServer: !process.env['CI'],
     timeout: 300_000,
+    // Une seule soirée de test ne garde en direct que ses capitaines (2026-12-01).
+    env: { TU_CAPITAINES_EN_DIRECT: CODE_CAPITAINES_EN_DIRECT },
   },
 });

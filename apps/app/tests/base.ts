@@ -113,10 +113,12 @@ const ANNA = '22222222-2222-4222-8222-222222222222';
  * ne salissent pas la démo. `supprimerEvenements` l'efface avec ses équipes et joueurs.
  */
 export async function creerEvenementJetable(
-  options: { equipes?: number; langues?: string[]; expire?: boolean } = {},
+  options: { equipes?: number; langues?: string[]; expire?: boolean; code?: string } = {},
 ): Promise<{ id: string; code: string }> {
   const service = clientService();
-  const code = Array.from(randomBytes(6), (o) => ALPHABET_CODE[o % ALPHABET_CODE.length]).join('');
+  const code =
+    options.code ??
+    Array.from(randomBytes(6), (o) => ALPHABET_CODE[o % ALPHABET_CODE.length]).join('');
   const { data, error } = await service
     .from('evenements')
     .insert({

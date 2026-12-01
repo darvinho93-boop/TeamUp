@@ -219,6 +219,11 @@ export interface EtatJoueur {
     messages_ouverts?: boolean;
     /** Le bouton « Donner mon avis » ; absent sans la migration du 2026-11-18. */
     avis_ouverts?: boolean;
+    /**
+     * Seuls les capitaines sont en direct (2026-12-01, `lib/direct.ts`). Posé par le serveur, pas
+     * par la base ; absent d'habitude.
+     */
+    capitaines_en_direct?: true;
   };
   equipe: {
     id: string;

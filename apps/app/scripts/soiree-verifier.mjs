@@ -16,6 +16,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
 import {
+  CAPITAINES_EN_DIRECT,
   COMPTES_DE_DEMO,
   DOCKER,
   dossierDeLaCle,
@@ -491,6 +492,20 @@ await rubrique('EN MARCHE, PAR L’ADRESSE DES TÉLÉPHONES', async () => {
   }
   if (app === 200) bon(`la page des invités répond (http://${ip}:${PORT}/${CODE})`);
   else bloquant(`la page des invités répond ${app}`);
+  // Sans ce mode, les 100 téléphones suivraient tous en direct : trop pour ce PC (2026-12-01).
+  if (CAPITAINES_EN_DIRECT.includes(CODE)) {
+    const publique = await fetch(`http://${ip}:${PORT}/api/partie/${CODE}`, {
+      signal: AbortSignal.timeout(10_000),
+    })
+      .then((r) => r.json())
+      .catch(() => null);
+    if (publique?.capitaines_en_direct === true)
+      bon('seuls les téléphones des capitaines sont en direct');
+    else
+      bloquant(
+        "tous les téléphones sont en direct, au lieu des seuls capitaines : ferme la fenêtre de l'app, puis relance le démarrage",
+      );
+  }
   const regie = await reponse(`http://localhost:${PORT}/regie/connexion`);
   if (regie === 200) bon('la régie répond');
   else bloquant(`la régie répond ${regie ?? 'rien'}`);
