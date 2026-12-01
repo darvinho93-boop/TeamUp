@@ -1,5 +1,6 @@
-import { useState, type CSSProperties } from 'react';
+import { useContext, useState, type CSSProperties } from 'react';
 import { cx } from '@teamup/ui/react';
+import { SalleContexte } from './SalleContexte';
 
 /** 1 : la plus forte (mot trouvé au premier palier, vainqueur du podium) ; 3 : la plus légère. */
 export type Force = 1 | 2 | 3;
@@ -30,9 +31,13 @@ export function useArrivee(actif: boolean): boolean {
 
 /**
  * Confettis et feux d'artifice par-dessus la scène, en CSS seulement (`celebration.css`), une
- * fois ; rien sous `prefers-reduced-motion`. Couleurs d'équipe, jamais le corail.
+ * fois ; rien sous `prefers-reduced-motion`. Couleurs d'équipe, jamais le corail. Rien non plus
+ * dans l'aperçu de la régie (2026-12-01) : sur le PC des soirées, la même pluie y était dessinée
+ * une seconde fois, pour personne.
  */
 export function Celebration({ force, className }: { force: Force; className?: string }) {
+  const { apercu } = useContext(SalleContexte);
+  if (apercu) return null;
   return (
     <div className={cx('tu-celebration', className)} aria-hidden="true" data-testid="celebration">
       {Array.from({ length: FEUX[force] }, (_, i) => (

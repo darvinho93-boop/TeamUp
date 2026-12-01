@@ -91,7 +91,13 @@ export function Karaoke({
               chronoDepartMs === null ? 0 : Date.now() + decalageMs - chronoDepartMs,
             );
       const vue = vueKaraoke(paroles, positionMs);
-      racine.current?.style.setProperty('--tu-karaoke-avance', String(vue.avancement));
+      // Sur les seules barres qui se remplissent : écrite sur la scène, la variable faisait
+      // recalculer le style de toutes les lignes à chaque image, soit 60 % d'un cœur sur le PC
+      // des soirées, et autant dans l'aperçu de la régie (2026-12-01).
+      const avance = String(vue.avancement);
+      racine.current
+        ?.querySelectorAll<HTMLElement>('.tu-karaoke__rempli')
+        .forEach((barre) => barre.style.setProperty('--tu-karaoke-avance', avance));
       setIndex(vue.index);
       image = requestAnimationFrame(suivre);
     };
