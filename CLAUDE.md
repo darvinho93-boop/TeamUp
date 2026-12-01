@@ -2328,7 +2328,7 @@ en ligne, ni les autres soirées.
   tournoi, un joueur peut voir son poste avec 20 s de retard : l'écran, lui, reste en direct.
 - `soiree:verifier` lit `capitaines_en_direct` dans `GET /api/partie/<CODE>` ; son absence est
   **BLOQUANTE** pour une soirée de la liste.
-- Mesuré à 100 téléphones (palier, médianes, une seule fois) : touche de régie → écran **2,7 s →
+- Mesuré au palier de 100 (96 téléphones après, médianes, une fois) : touche de régie → écran **2,7 s →
   0,39 s**, buzz → écran **2,4 s → 0,57 s**, PC 79 % → 50 %, aucune lecture en erreur (57 avant). La
   soirée entière : 110 contrôles sur 110, touche → écran 0,54 s en médiane (90e centile 1,2 s).
   100 inscriptions à la même seconde : 4 refusées après 10 s d'attente (un nouvel essai ne crée pas de
