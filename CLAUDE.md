@@ -2306,3 +2306,43 @@ ne plus y toucher. Pannes provoquées pour de vrai, en pleine partie, sur une co
   n'est inscrit, et `soiree:verifier` le signale.
 - `powershell -Command` finit en erreur quand sa dernière recherche ne trouve rien (un port libre) :
   terminer par `; exit 0`. Remplacer l'app, c'est arrêter d'abord **son lanceur**, qui la relancerait.
+
+## Conventions posées le 2026-12-01 (seuls les capitaines en direct)
+
+Tranché le 2026-12-01, après un essai à 100 téléphones sur le PC des soirées (« ça lag trop ») :
+pour le mariage du 5 décembre (environ 100 invités), **seuls les téléphones des capitaines sont en
+direct**, les autres se mettent à jour **toutes les 15 à 20 s**. **Pour cette soirée seulement** : ni
+en ligne, ni les autres soirées.
+
+- La liste est `CAPITAINES_EN_DIRECT` (`scripts/soiree-commun.mjs`) : rien à cocher le soir même.
+  `soiree:pc` la passe à l'app par `TU_CAPITAINES_EN_DIRECT`, lue **à chaque demande**
+  (`src/serveur/direct.ts`), jamais figée dans la version construite. La même variable ajoute des
+  codes, pour répéter sur une copie. En ligne, elle n'existe pas. À retirer après la soirée.
+- Le serveur pose `evenement.capitaines_en_direct` dans l'état du téléphone (`etatPourJeton`), sans
+  migration. Les règles sont dans `src/lib/direct.ts` (pur, testé). Hors direct, le téléphone
+  **n'ouvre pas le temps réel** ; son délai est tiré à chaque fois et reste sous les 30 s au-delà
+  desquelles la Salle et l'écran le croiraient déconnecté.
+- Un téléphone qui devient capitaine passe en direct **à sa mise à jour suivante** (20 s au plus) ;
+  l'éteindre et le rallumer le met à jour tout de suite. Il en sort de la même façon.
+- À ne pas jouer dans ce mode : un quiz au téléphone (une question dure 30 s). PS4EPT n'en a pas. Au
+  tournoi, un joueur peut voir son poste avec 20 s de retard : l'écran, lui, reste en direct.
+- `soiree:verifier` lit `capitaines_en_direct` dans `GET /api/partie/<CODE>` ; son absence est
+  **BLOQUANTE** pour une soirée de la liste.
+- Mesuré à 100 téléphones (palier, médianes, une seule fois) : touche de régie → écran **2,7 s →
+  0,39 s**, buzz → écran **2,4 s → 0,57 s**, PC 79 % → 50 %, aucune lecture en erreur (57 avant). La
+  soirée entière : 110 contrôles sur 110, touche → écran 0,54 s en médiane (90e centile 1,2 s).
+  100 inscriptions à la même seconde : 4 refusées après 10 s d'attente (un nouvel essai ne crée pas de
+  doublon) ; étalées sur 40 s, toutes passent en 0,1 s.
+- **Limites de la base locale**, loin de ce mode, mais à connaître à 100 téléphones en direct :
+  - le temps réel coupe **tout** au-delà de 100 messages par seconde (un signal en compte un par
+    téléphone abonné), et les téléphones **ne se réabonnent pas** ;
+  - Kong ne tient que 512 connexions.
+  - Les deux valeurs reviennent à chaque démarrage des conteneurs.
+- **Pas corrigé** : le karaoké écrit `--tu-karaoke-avance` sur toute la scène à chaque image. Sur un
+  titre tamoul et latin, le seul calcul de style prend environ 60 % d'un cœur sur l'écran, et autant
+  dans l'aperçu de la régie. « Couper en fondu » peut attendre (9 s, une fois, dans ce mode).
+  Essai concluant, sans toucher au code : ne l'écrire que sur `.tu-karaoke__rempli`.
+- Un essai de charge ne vaut que si les téléphones reçoivent les touches (« 6/6 téléphones en
+  direct »). Une première soirée entière à 110 sur 110 ne prouvait rien : ils avaient perdu le signal.
+- e2e : `capitaines-en-direct.spec.ts` ; sa soirée a un code fixe, donné au serveur par
+  `playwright.config.ts`. Contre un serveur déjà ouvert sur `:3100`, ce réglage manque.

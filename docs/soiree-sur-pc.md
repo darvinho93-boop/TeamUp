@@ -63,6 +63,25 @@ une fenêtre PowerShell, **Claude Code fermé** : il arrête ses commandes quand
 6. **Les invités** se branchent au wifi `TeamUp` (avec l'affiche), puis scannent le QR de l'écran.
    Un téléphone qui reste sur sa 4G ne joint pas le PC : lui faire couper ses données mobiles.
 
+## Seuls les capitaines en direct (PS4EPT)
+
+Pour cette soirée, d'environ 100 invités, **seuls les téléphones des capitaines suivent en direct**.
+Les autres se mettent à jour **toutes les 15 à 20 s**. L'écran et la régie ne changent pas. Il n'y a
+rien à régler : la vérification doit dire « seuls les téléphones des capitaines sont en direct ».
+
+- **Après la formation des équipes**, attendre 20 s avant de lancer un jeu : chaque capitaine passe
+  alors en direct.
+- **Un capitaine nommé en cours de soirée** passe en direct en 20 s au plus. Pour aller plus vite, il
+  éteint l'écran de son téléphone, puis le rallume.
+- **Au tournoi**, un joueur peut voir son poste avec 20 s de retard : il regarde le grand écran.
+- **Ne pas jouer de quiz au téléphone** ce soir-là : les joueurs verraient la question trop tard.
+- Si la vérification affiche « tous les téléphones sont en direct », fermer la fenêtre de l'app, puis
+  relancer le démarrage.
+
+Le réglage est dans `CAPITAINES_EN_DIRECT` (`apps/app/scripts/soiree-commun.mjs`). Pour répéter sur
+une copie, ajouter son code avant de lancer l'app et la vérification, dans la même fenêtre :
+`$env:TU_CAPITAINES_EN_DIRECT = 'CODE'`.
+
 ## Si quelque chose lâche
 
 - **L'app ou un service** : attendre 30 s, tout redémarre seul. Sinon, relancer le démarrage.
