@@ -1,0 +1,21 @@
+/* La planche des pictogrammes de la page de contrôle (`?tous=1`). */
+.tu-kit-pictos {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--tu-space-6);
+  padding: var(--tu-space-16) var(--tu-space-12);
+  margin: 0;
+  font-size: var(--tu-size-lg);
+  list-style: none;
+}
+
+.tu-kit-pictos li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tu-space-3);
+  align-items: center;
+}
+
+.tu-kit-pictos .tu-reponse-expliquee__picto {
+  width: 100%;
+}
