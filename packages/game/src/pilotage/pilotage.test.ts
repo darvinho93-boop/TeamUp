@@ -16,6 +16,7 @@ import {
   actionsQuiz,
   appliquerQuiz,
   CHRONO_QUESTION_S,
+  EXPLICATION_QUIZ,
   MODES_QUIZ,
   QUESTIONS_QUIZ,
   QUESTIONS_QUIZ_DEFAUT,
@@ -428,5 +429,50 @@ describe('pilotage de la diffusion photo', () => {
     expect(() =>
       appliquerPhoto('theme', { type: 'gagnante', equipe: 2, equipesAvecPhoto: [1, 3] }),
     ).toThrow(/rien envoyé/);
+  });
+});
+
+describe('explication après la révélation (2026-12-04)', () => {
+  const revelee = (explication: boolean, propositions = 4): EtatQuiz => ({
+    etape: 'reponse',
+    resteDesQuestions: true,
+    propositions,
+    explication,
+  });
+
+  it('quiz : la touche « expliquer » ne paraît que si la question a une explication', () => {
+    expect(actionsQuiz(revelee(true))).toEqual(['expliquer', 'suivante', 'fin']);
+    expect(actionsQuiz(revelee(false))).toEqual(['suivante', 'fin']);
+    expect(() => appliquerQuiz(revelee(false), { type: 'expliquer' })).toThrow(/impossible/);
+  });
+
+  it("quiz : l'explication reste à l'étape « reponse », un cran après les quatre réponses", () => {
+    const suite = appliquerQuiz(revelee(true), { type: 'expliquer' });
+    expect(suite).toEqual({ etape: 'reponse', chrono: 'garder', propositions: EXPLICATION_QUIZ });
+    expect(EXPLICATION_QUIZ).toBe(5);
+    // Montrée une fois : il ne reste que la suite.
+    expect(actionsQuiz(revelee(true, EXPLICATION_QUIZ))).toEqual(['suivante', 'fin']);
+    expect(appliquerQuiz(revelee(true, EXPLICATION_QUIZ), { type: 'suivante' })).toMatchObject({
+      etape: 'pret',
+      propositions: 0,
+    });
+  });
+
+  it('surenchère : expliquer un thème joué, une fois, puis retour aux thèmes', () => {
+    const podium: EtatSurenchere = { etape: 'podium', passageId: 'p', explication: true };
+    expect(actionsSurenchere(podium)).toEqual(['expliquer', 'retour']);
+    expect(actionsSurenchere({ ...podium, explication: false })).toEqual(['retour']);
+    const suite = appliquerSurenchere(podium, { type: 'expliquer' });
+    expect(suite).toEqual({ etat: { ...podium, expliquee: true }, chrono: 'garder' });
+    expect(actionsSurenchere(suite.etat)).toEqual(['retour']);
+    expect(appliquerSurenchere(suite.etat, { type: 'retour' }).etat).toEqual(
+      ETAT_INITIAL_SURENCHERE,
+    );
+    expect(actionsSurenchere({ etape: 'tenu', passageId: 'p', explication: true })).toContain(
+      'expliquer',
+    );
+    expect(actionsSurenchere({ etape: 'chrono', passageId: 'p', explication: true })).not.toContain(
+      'expliquer',
+    );
   });
 });

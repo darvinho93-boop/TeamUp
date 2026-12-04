@@ -9,6 +9,9 @@
  * 30 s. Alors seulement on répond : en mode croix, la salle se place ; en mode téléphone, chacun
  * répond sur son écran ; en mode jetons, le capitaine de chaque équipe répartit les jetons.
  * `reponse` : la bonne réponse est révélée, les mauvaises zones (ou les mauvais téléphones) sortent.
+ * `expliquer` (2026-12-04) : si la question a une explication, la régie la montre à l'écran, sans
+ * changer d'étape (`propositions` passe à 5 : la question, ses quatre réponses, puis l'explication).
+ * Les téléphones gardent leur verdict ; on peut aussi passer à la suite sans la montrer.
  * `annuler` : la question ne compte pas (réseau tombé en mode téléphone) ; on passe à la suivante.
  * `survivants` : en mode croix, la régie saisit les survivants par équipe, puis valide.
  * En modes téléphone et jetons, c'est l'app qui compte (les jetons restants valent des
@@ -41,12 +44,16 @@ export type EtapeQuiz = 'pret' | 'question' | 'reponse' | 'survivants' | 'result
 
 /** A, B, C, D : affichées une à une avant le chrono. */
 export const PROPOSITIONS_QUIZ = 4;
+/** L'explication montrée après la révélation : un cran de plus que les quatre réponses. */
+export const EXPLICATION_QUIZ = PROPOSITIONS_QUIZ + 1;
 
 export type ActionQuiz =
   | { type: 'afficher' }
   | { type: 'proposition' }
   | { type: 'lancer' }
   | { type: 'reveler' }
+  /** Montrer l'explication de la réponse révélée (2026-12-04). */
+  | { type: 'expliquer' }
   | { type: 'annuler' }
   | { type: 'suivante' }
   /** `survivants` : le compte de l'app (téléphone, jetons), qui valide du même geste. */
@@ -61,6 +68,8 @@ export interface EtatQuiz {
   propositions?: number;
   /** Le chrono de la question est lancé : on peut répondre, puis révéler. */
   chronoLance?: boolean;
+  /** La question a une explication à montrer après la révélation. */
+  explication?: boolean;
 }
 
 export interface TransitionQuiz {
@@ -82,9 +91,12 @@ export function actionsQuiz(etat: EtatQuiz): ActionQuiz['type'][] {
       return (etat.propositions ?? 0) < PROPOSITIONS_QUIZ
         ? ['proposition', 'annuler']
         : ['lancer', 'annuler'];
-    case 'reponse':
+    case 'reponse': {
       // Terminer avant la dernière question : les questions non jouées ne comptent pas.
-      return etat.resteDesQuestions ? ['suivante', 'fin'] : ['fin'];
+      const suite: ActionQuiz['type'][] = etat.resteDesQuestions ? ['suivante', 'fin'] : ['fin'];
+      const aMontrer = etat.explication && (etat.propositions ?? 0) < EXPLICATION_QUIZ;
+      return aMontrer ? ['expliquer', ...suite] : suite;
+    }
     case 'survivants':
       return ['valider'];
     case 'resultat':
@@ -119,6 +131,8 @@ export function appliquerQuiz(etat: EtatQuiz, action: ActionQuiz): TransitionQui
       };
     case 'reveler':
       return { etape: 'reponse', chrono: 'arreter' };
+    case 'expliquer':
+      return { etape: 'reponse', chrono: 'garder', propositions: EXPLICATION_QUIZ };
     case 'annuler':
       // Une question annulée n'a plus de suite si c'était la dernière : on va aux survivants.
       return {

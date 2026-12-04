@@ -12,6 +12,9 @@
  * Mode téléphones (2026-11-08) : « adjuger » lance le chrono pendant lequel les capitaines tapent
  * leurs mots ; à la fin, l'écran les montre tous. L'animateur raye les mots hors sujet, puis
  * « classer » donne le podium du thème (+100, +60, +30) d'après les mots validés.
+ *
+ * `expliquer` (2026-12-04) : une fois le thème joué (tenu, raté ou podium), la régie peut montrer à
+ * l'écran l'explication du sujet et les réponses attendues, sans changer d'étape.
  */
 
 import { podiumDesMots, scoreSurenchere } from '../surenchere';
@@ -27,6 +30,10 @@ export interface EtatSurenchere {
   etape: EtapeSurenchere;
   /** Le thème en jeu ; aucun à l'étape `themes`. */
   passageId: string | null;
+  /** Le thème a une explication à montrer une fois joué. */
+  explication?: boolean;
+  /** L'explication du thème joué est à l'écran (`pilotage.indices` à 1). */
+  expliquee?: boolean;
 }
 
 export type ActionSurenchere =
@@ -40,6 +47,8 @@ export type ActionSurenchere =
     }
   /** Mode téléphones : les mots validés de chaque équipe, par numéro. */
   | { type: 'classer'; comptes: Readonly<Record<number, number>> }
+  /** Montrer l'explication du thème joué (2026-12-04). */
+  | { type: 'expliquer' }
   | { type: 'retour' };
 
 /** Ce que garde le passage d'un thème joué au téléphone. */
@@ -65,13 +74,14 @@ const PERMISES: Record<EtapeSurenchere, ActionSurenchere['type'][]> = {
   themes: ['devoiler'],
   sujet: ['adjuger'],
   chrono: ['verdict', 'classer'],
-  tenu: ['retour'],
-  rate: ['retour'],
-  podium: ['retour'],
+  tenu: ['expliquer', 'retour'],
+  rate: ['expliquer', 'retour'],
+  podium: ['expliquer', 'retour'],
 };
 
 export function actionsSurenchere(etat: EtatSurenchere): ActionSurenchere['type'][] {
-  return PERMISES[etat.etape];
+  const permises = PERMISES[etat.etape];
+  return etat.explication && !etat.expliquee ? permises : permises.filter((a) => a !== 'expliquer');
 }
 
 export function appliquerSurenchere(
@@ -111,6 +121,8 @@ export function appliquerSurenchere(
         resultat: { mode: 'telephones', comptes: { ...action.comptes }, rangs, points },
       };
     }
+    case 'expliquer':
+      return { etat: { ...etat, expliquee: true }, chrono: 'garder' };
     case 'retour':
       return { etat: ETAT_INITIAL_SURENCHERE, chrono: 'garder' };
   }
