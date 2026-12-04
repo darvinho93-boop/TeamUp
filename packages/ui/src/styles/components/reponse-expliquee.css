@@ -1,0 +1,151 @@
+/* Réponses expliquées (2026-12-04) : après la révélation d'une question du quiz, ou une fois un
+   thème de la Surenchère joué, l'explication à l'écran commun. Le pictogramme à gauche, la bonne
+   réponse en tête, l'explication en grand ; dessous, pour la Surenchère, les réponses attendues.
+   Tout se réduit ensemble (--tu-explication-echelle, useAjusterTexte) jusqu'à tenir. */
+.tu-reponse-expliquee {
+  --tu-explication-echelle: 1;
+  gap: calc(var(--tu-space-8) * var(--tu-explication-echelle));
+  justify-content: safe center;
+}
+
+.tu-reponse-expliquee__corps {
+  display: grid;
+  grid-template-columns: calc(var(--tu-expl-picto) * var(--tu-explication-echelle)) 1fr;
+  gap: var(--tu-space-12);
+  align-items: center;
+}
+
+.tu-reponse-expliquee__corps--seul {
+  grid-template-columns: 1fr;
+}
+
+.tu-reponse-expliquee__picto {
+  aspect-ratio: 1;
+  padding: var(--tu-space-8);
+  color: var(--tu-text);
+  background: var(--tu-surface);
+  border-radius: var(--tu-radius-lg);
+  box-shadow: var(--tu-shadow-md);
+}
+
+.tu-reponse-expliquee__textes {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--tu-space-6) * var(--tu-explication-echelle));
+  min-width: 0;
+}
+
+.tu-reponse-expliquee__bonne {
+  display: flex;
+  gap: var(--tu-space-6);
+  align-items: center;
+  align-self: flex-start;
+  padding: var(--tu-space-4) var(--tu-space-8) var(--tu-space-4) var(--tu-space-4);
+  color: var(--tu-text-invert);
+  background: var(--tu-success);
+  border-radius: var(--tu-radius-pill);
+}
+
+.tu-reponse-expliquee__lettre {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--tu-expl-lettre) * var(--tu-explication-echelle));
+  aspect-ratio: 1;
+  font-family: var(--tu-font-display);
+  font-size: calc(var(--tu-size-4xl) * var(--tu-explication-echelle));
+  font-weight: 700;
+  color: var(--tu-success);
+  background: var(--tu-surface);
+  border-radius: var(--tu-radius-pill);
+}
+
+.tu-reponse-expliquee__reponse {
+  --tu-multi-taille: calc(var(--tu-size-4xl) * var(--tu-explication-echelle));
+  font-family: var(--tu-font-display);
+  font-weight: 700;
+}
+
+.tu-reponse-expliquee__explication {
+  --tu-multi-taille: calc(var(--tu-size-4xl) * var(--tu-explication-echelle));
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+
+.tu-reponse-expliquee__attendues {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tu-space-4);
+}
+
+.tu-reponse-expliquee__sous-titre {
+  margin: 0;
+  font-family: var(--tu-font-display);
+  font-size: calc(var(--tu-size-3xl) * var(--tu-explication-echelle));
+  color: var(--tu-text-muted);
+}
+
+.tu-reponse-expliquee__attendues ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--tu-space-4) * var(--tu-explication-echelle));
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.tu-reponse-expliquee__attendues li {
+  display: flex;
+  gap: var(--tu-space-3);
+  align-items: center;
+  padding: var(--tu-space-3) var(--tu-space-6);
+  font-size: calc(var(--tu-size-2xl) * var(--tu-explication-echelle));
+  color: var(--tu-text-muted);
+  background: var(--tu-surface);
+  border: var(--tu-border-width) solid var(--tu-border);
+  border-radius: var(--tu-radius-pill);
+}
+
+.tu-reponse-expliquee__attendues li[data-trouvee] {
+  font-weight: 600;
+  color: var(--tu-text-invert);
+  background: var(--tu-success);
+  border-color: var(--tu-success);
+}
+
+.tu-reponse-expliquee__coche {
+  font-weight: 700;
+}
+
+/* Les pictogrammes : un trait d'encre, une teinte d'accent, un trait barré. */
+.tu-picto {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: var(--tu-expl-picto-trait);
+}
+
+.tu-picto__a {
+  fill: var(--tu-picto-accent);
+  stroke: none;
+}
+
+.tu-picto__trait-a {
+  stroke: var(--tu-success);
+  stroke-width: calc(var(--tu-expl-picto-trait) * 1.4);
+}
+
+.tu-picto__barre {
+  stroke: var(--tu-picto-barre);
+  stroke-width: calc(var(--tu-expl-picto-trait) * 1.6);
+}
+
+.tu-picto__pointilles {
+  stroke-dasharray: 3 5;
+  opacity: 0.5;
+}

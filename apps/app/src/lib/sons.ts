@@ -9,6 +9,7 @@ import {
 import { musiquesDe } from './musiques';
 import { FINALE } from './ouverture';
 import { ETAPE_FORMATION, ETAPE_TIRAGE_ORDRE, extraitBlind, titresBlind } from './pilotage';
+import { explicationMontreeQuiz, explicationMontreeSurenchere } from './reponses-expliquees';
 import { mancheCourante, type EtatSalle } from './salle';
 
 /**
@@ -60,6 +61,8 @@ export const DECLINAISONS = {
   'depart-list2': 'top',
   /** La clôture. */
   cloture: 'finale',
+  /** L'explication d'une réponse paraît (2026-12-04) : quiz révélé, thème de la Surenchère joué. */
+  'reponse-expliquee': 'indice',
 } as const satisfies Record<string, Son>;
 export type Declinaison = keyof typeof DECLINAISONS;
 
@@ -365,6 +368,16 @@ export function sonsPour(avant: Instant, apres: Instant): SonDemande[] {
     if (apres.jeu === 'qcm2' && apres.etape === 'question') {
       const memeQuestion = !nouvelleEtape;
       if (!memeQuestion || apres.indices > avant.indices) sons.push('glisse');
+    }
+    // L'explication d'une réponse (2026-12-04) : même étape, même passage, `indices` qui monte.
+    if (
+      !nouvelleEtape &&
+      apres.passageId === avant.passageId &&
+      apres.indices > avant.indices &&
+      ((apres.jeu === 'qcm2' && explicationMontreeQuiz(apres.etape, apres.indices)) ||
+        (apres.jeu === 'enchere2' && explicationMontreeSurenchere(apres.etape, apres.indices)))
+    ) {
+      sons.push('reponse-expliquee');
     }
     // Le départ de chaque chrono de jeu : le top. Au Ciné-mime, celui de la chaîne seulement :
     // le chrono de la scène (muette, puis rejouée avec son son) ne sonne pas.

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Button, cx, teamModifier } from '@teamup/ui/react';
 import {
+  avisDesMots,
   actionsBlind,
   actionsCinemime,
   actionsMime,
@@ -59,6 +60,14 @@ import {
 import { extraitDe } from '@/lib/extraits';
 import { membresTries } from '@/lib/membres';
 import { classementDuTheme, equipesEnJeu } from '@/lib/mots';
+import {
+  aUneExplication,
+  attenduesDuTheme,
+  explicationDe,
+  explicationMontreeQuiz,
+  explicationMontreeSurenchere,
+  noteDe,
+} from '@/lib/reponses-expliquees';
 import { reglageDe } from '@/lib/sons';
 import { useMusiquesDuJeu } from '@/ecran/useMusiquesDuJeu';
 import { supabaseNavigateur } from '@/lib/supabase-navigateur';
@@ -1077,6 +1086,12 @@ function PanneauPointsCommuns({ etat, manche, decalageMs, agir }: PanneauProps) 
             {t('indices')} : {(indices as string[]).join(' · ')}
           </p>
         )}
+        {noteDe(passage.secret, langue) && (
+          // La note de l'animateur (2026-12-04) : à dire, jamais à l'écran.
+          <p className="tu-regie__muted" data-testid="regie-note">
+            <strong>{t('note')}</strong> {noteDe(passage.secret, langue)}
+          </p>
+        )}
       </div>
       <Chrono
         departMs={etat.pilotage.chrono_depart_ms}
@@ -1301,18 +1316,51 @@ function PanneauSurenchere({
         </>
       )}
       {(etape === 'tenu' || etape === 'rate') && (
-        <Button
-          variant="accent"
-          size="lg"
-          onClick={() => {
-            setChampion(null);
-            agir({ type: 'retour' });
-          }}
-        >
-          {t('retour')}
-        </Button>
+        <div className="tu-regie-keys">
+          <ToucheExplicationTheme etat={etat} passage={passage} agir={agir} />
+          <Button
+            variant="accent"
+            size="lg"
+            onClick={() => {
+              setChampion(null);
+              agir({ type: 'retour' });
+            }}
+          >
+            {t('retour')}
+          </Button>
+        </div>
       )}
     </section>
+  );
+}
+
+/**
+ * Une fois le thème joué (2026-12-04) : son explication et ses réponses attendues à l'écran, d'une
+ * touche, s'il en a une. L'animateur la lit d'abord ici.
+ */
+function ToucheExplicationTheme({
+  etat,
+  passage,
+  agir,
+}: {
+  etat: EtatSalle;
+  passage: PassageSalle | null;
+  agir: Agir;
+}) {
+  const ts = useTranslations('regie.pilotage.surenchereMots');
+  const langues = etat.evenement.langues;
+  if (!passage || !aUneExplication(passage.secret, langues)) return null;
+  const montree = explicationMontreeSurenchere(etat.pilotage.etape, etat.pilotage.indices);
+  return (
+    <Button
+      variant={montree ? 'ghost' : 'accent'}
+      size="lg"
+      disabled={montree}
+      onClick={() => agir({ type: 'expliquerTheme' })}
+      data-testid="expliquer-theme"
+    >
+      {ts(montree ? 'explicationALEcran' : 'expliquer')}
+    </Button>
   );
 }
 
@@ -1629,13 +1677,29 @@ function PanneauMots({
   const fini = depart !== null && maintenant >= depart + (duree ?? chronoS) * 1000;
   const classement = classementDuTheme(passage);
   const mots = passage.mots ?? {};
+  // Les réponses attendues du thème (2026-12-04) : une aide pour rayer, jamais un juge.
+  const attendues = attenduesDuTheme(passage.secret, etat.evenement.langues);
+  const explication = explicationDe(passage.secret, etat.evenement.langues)[0]?.texte ?? null;
 
   return (
     <section className="tu-regie__section" aria-label={t('surenchere')} data-testid="panneau-mots">
       <div className="tu-regie-secret">
         <p className="tu-regie__muted">{theme}</p>
         <p className="tu-regie-item__title">{sujet}</p>
+        {attendues.length > 0 && (
+          <p className="tu-regie__muted" data-testid="regie-attendues">
+            <strong>{ts('attendues')}</strong> {attendues.map((a) => a.libelle).join(' · ')}
+          </p>
+        )}
+        {explication && (
+          <p className="tu-regie__muted">
+            <strong>{ts('explication')}</strong> {explication}
+          </p>
+        )}
       </div>
+      {attendues.length > 0 && etape === 'chrono' && (
+        <p className="tu-regie__muted">{ts('aideCouleurs')}</p>
+      )}
       {etape === 'sujet' && (
         <Button variant="accent" size="lg" onClick={() => agir({ type: 'adjuger' })}>
           {ts('lancer', { secondes: chronoS })}
@@ -1660,6 +1724,12 @@ function PanneauMots({
         {equipesEnJeu(etat).map((e) => {
           const leurs = mots[String(e.numero)];
           const rang = classement?.rangs[e.numero];
+          const liste = leurs?.liste ?? [];
+          const avis = avisDesMots(
+            liste.map((m) => m.mot),
+            attendues,
+            new Set(liste.filter((m) => m.refuse).map((m) => m.mot)),
+          );
           return (
             <li key={e.id} className="tu-regie-item tu-regie-item--mots">
               <span className={cx('tu-team tu-team--badge', teamModifier(e.numero))}>{e.nom}</span>
@@ -1671,22 +1741,40 @@ function PanneauMots({
                     : []),
                 ].join(' · ')}
               </span>
-              {(leurs?.liste ?? []).length > 0 && (
+              {liste.length > 0 && (
                 <ul className="tu-regie-chips">
-                  {(leurs?.liste ?? []).map((m) => (
-                    <li key={m.id}>
-                      <button
-                        type="button"
-                        className={cx('tu-regie-chip', m.refuse && 'tu-regie-chip--raye')}
-                        aria-pressed={m.refuse}
-                        aria-label={ts(m.refuse ? 'retablir' : 'rayer', { mot: m.mot })}
-                        disabled={etape !== 'chrono'}
-                        onClick={() => refuser(m.id, !m.refuse)}
-                      >
-                        {m.mot}
-                      </button>
-                    </li>
-                  ))}
+                  {liste.map((m, i) => {
+                    const a = avis[i];
+                    const reponse = a && a.avis !== 'a-juger' ? attendues[a.reponse] : undefined;
+                    return (
+                      <li key={m.id}>
+                        <button
+                          type="button"
+                          className={cx(
+                            'tu-regie-chip',
+                            m.refuse && 'tu-regie-chip--raye',
+                            !m.refuse && a?.avis === 'reconnu' && 'tu-regie-chip--reconnu',
+                            !m.refuse && a?.avis === 'doublon' && 'tu-regie-chip--doublon',
+                          )}
+                          aria-pressed={m.refuse}
+                          aria-label={ts(m.refuse ? 'retablir' : 'rayer', { mot: m.mot })}
+                          title={
+                            a?.avis === 'doublon'
+                              ? ts('doublon', {
+                                  premier: a.premier,
+                                  reponse: reponse?.libelle ?? '',
+                                })
+                              : reponse?.libelle
+                          }
+                          data-avis={m.refuse ? 'raye' : (a?.avis ?? 'a-juger')}
+                          disabled={etape !== 'chrono'}
+                          onClick={() => refuser(m.id, !m.refuse)}
+                        >
+                          {m.mot}
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </li>
@@ -1703,9 +1791,12 @@ function PanneauMots({
         </BoutonConfirme>
       )}
       {etape === 'podium' && (
-        <Button variant="accent" size="lg" onClick={() => agir({ type: 'retour' })}>
-          {t('retour')}
-        </Button>
+        <div className="tu-regie-keys">
+          <ToucheExplicationTheme etat={etat} passage={passage} agir={agir} />
+          <Button variant="accent" size="lg" onClick={() => agir({ type: 'retour' })}>
+            {t('retour')}
+          </Button>
+        </div>
       )}
     </section>
   );
@@ -1735,7 +1826,11 @@ function PanneauQuiz({
     resteDesQuestions: reste,
     propositions: etat.pilotage.indices,
     chronoLance: etat.pilotage.chrono_depart_ms !== null,
+    explication: aUneExplication(passage?.secret ?? null, etat.evenement.langues),
   });
+  // L'explication, pour l'animateur dès la question (2026-12-04) ; à l'écran sur sa touche.
+  const explication = explicationDe(passage?.secret ?? null, [langue])[0]?.texte ?? null;
+  const expliquee = explicationMontreeQuiz(etape, etat.pilotage.indices);
 
   const question = passage?.public[langue];
   const propositions = Array.isArray(question?.['propositions'])
@@ -1763,11 +1858,12 @@ function PanneauQuiz({
   const attendLesMises = jetons && etape === 'question' && !revelationPrete(mises);
 
   const touche = (
-    action: 'afficher' | 'proposition' | 'lancer' | 'reveler' | 'suivante' | 'fin',
+    action: 'afficher' | 'proposition' | 'lancer' | 'reveler' | 'expliquer' | 'suivante' | 'fin',
     libelle: string,
   ) => (
     <Button
       key={action}
+      {...(action === 'expliquer' ? { variant: 'accent' as const } : {})}
       disabled={!permises.includes(action) || (action === 'reveler' && attendLesMises)}
       onClick={() => agir({ type: 'quiz', action })}
     >
@@ -1855,6 +1951,11 @@ function PanneauQuiz({
             </li>
           ))}
         </ol>
+        {explication && (
+          <p className="tu-regie__muted" data-testid="regie-explication">
+            <strong>{tq(expliquee ? 'explicationALEcran' : 'explication')}</strong> {explication}
+          </p>
+        )}
       </div>
       {etape === 'question' && (
         <Chrono
@@ -1939,6 +2040,7 @@ function PanneauQuiz({
             {tq('revelerQuandMeme')}
           </BoutonConfirme>
         )}
+        {permises.includes('expliquer') && touche('expliquer', tq('expliquer'))}
         {permises.includes('suivante') && touche('suivante', tq('suivante'))}
         {permises.includes('fin') && !reste && touche('fin', tq('fin'))}
         {permises.includes('fin') && reste && (

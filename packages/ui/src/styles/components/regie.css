@@ -682,6 +682,21 @@ button.tu-regie-chip:hover,
   text-decoration: line-through;
 }
 
+/* Surenchère au téléphone (2026-12-04) : le mot rappelle une réponse attendue (vert), ou une
+   réponse que son équipe a déjà donnée (orange, sans doute la même idée). Le reste est à juger. */
+.tu-regie-chip--reconnu {
+  border-color: var(--tu-success);
+  color: var(--tu-text-invert);
+  background: var(--tu-success);
+}
+
+.tu-regie-chip--doublon {
+  border-color: var(--tu-alerte);
+  border-style: dashed;
+  color: var(--tu-text);
+  background: var(--tu-surface);
+}
+
 button.tu-regie-chip:disabled {
   cursor: default;
 }

@@ -88,6 +88,13 @@
      réduites avec leur bloc quand il le faut (`useAjusterTexte`). */
   --tu-stage-plateau: 9rem;
   --tu-stage-plateau-xl: 12rem;
+  /* Réponses expliquées (2026-12-04, reponse-expliquee.css) : le pictogramme, son trait, la
+     lettre de la bonne réponse, la teinte d'accent des dessins. */
+  --tu-expl-picto: 22rem;
+  --tu-expl-picto-trait: 3.5;
+  --tu-expl-lettre: 6rem;
+  --tu-picto-accent: var(--tu-sage-200);
+  --tu-picto-barre: var(--tu-palier-3);
   /* Habillage du plateau (2026-11-19, habillage.css) : le halo de projecteur (le beige éclairci
      au centre, un peu plus soutenu sur les bords) et les grands ronds pâles des attentes. */
   --tu-stage-halo-centre: #fffcf4;

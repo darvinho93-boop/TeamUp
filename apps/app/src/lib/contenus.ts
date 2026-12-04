@@ -8,7 +8,9 @@
  */
 
 import { z } from 'zod';
+import { ecrireAttendues, lireAttendues, attenduesDe } from '@teamup/game';
 import { LANGUES, type Langue } from './partie';
+import { estVisuel, type Visuel } from './reponses-expliquees';
 
 export const JEUX_CONTENUS = [
   'list2',
@@ -43,6 +45,31 @@ export const CHAMPS = {
 
 export type Champ = (typeof CHAMPS)[JeuContenu][number];
 
+/**
+ * Les champs facultatifs, par langue (2026-12-04) : l'explication d'une réponse (quiz,
+ * Surenchère), les réponses attendues d'un thème (« libellé = variantes ; … », voir
+ * `lireAttendues`), la note de l'animateur de Points communs. Vides, ils ne sont pas gardés.
+ */
+export const FACULTATIFS = {
+  list2: ['note'],
+  qcm2: ['explication'],
+  enchere2: ['explication', 'attendues'],
+  mime2: [],
+  photo2: [],
+  portrait: [],
+  cinemime: [],
+} as const satisfies Record<JeuContenu, readonly string[]>;
+export type Facultatif = (typeof FACULTATIFS)[JeuContenu][number];
+
+const MAX_FACULTATIF: Record<Facultatif, number> = {
+  note: 300,
+  explication: 500,
+  attendues: 2000,
+};
+
+/** Les jeux dont l'explication peut porter un pictogramme (un seul, pour toutes les langues). */
+export const AVEC_VISUEL: readonly JeuContenu[] = ['qcm2', 'enchere2'];
+
 /** Nom du champ de formulaire : `fr.consigne`, `ta.mot`… */
 export const nomChamp = (langue: Langue, champ: string) => `${langue}.${champ}`;
 
@@ -53,6 +80,7 @@ export const TEXTE_MAX = 300;
  * et le titre d'un film (80).
  */
 export function longueurMax(jeu: JeuContenu, champ: string): number {
+  if (champ in MAX_FACULTATIF) return MAX_FACULTATIF[champ as Facultatif];
   if (jeu === 'cinemime') return 80;
   if (jeu !== 'portrait') return TEXTE_MAX;
   return champ === 'nom' ? 60 : 200;
@@ -122,6 +150,11 @@ export function lireSaisie(jeu: JeuContenu, lire: (nom: string) => unknown): Sai
   const etiquette = z.enum(ETIQUETTES).safeParse(lire('etiquette'));
   if (!etiquette.success) erreurs['etiquette'] = 'invalide';
 
+  // Le pictogramme de l'explication : un nom connu, ou rien.
+  const visuelLu = lire('visuel');
+  const visuel = estVisuel(visuelLu) ? visuelLu : null;
+  if (typeof visuelLu === 'string' && visuelLu !== '' && !visuel) erreurs['visuel'] = 'invalide';
+
   let bonne = -1;
   if (jeu === 'qcm2') {
     const lue = z.enum(['0', '1', '2', '3']).safeParse(lire('bonne'));
@@ -139,7 +172,25 @@ export function lireSaisie(jeu: JeuContenu, lire: (nom: string) => unknown): Sai
       const lu = z.string().trim().min(1).max(longueurMax(jeu, c)).safeParse(valeurs[c]);
       if (!lu.success) erreurs[nomChamp(langue, c)] = valeurs[c] ? 'trop_long' : 'requis';
     }
-    langues[langue] = versBloc(jeu, valeurs, bonne);
+    const bloc = versBloc(jeu, valeurs, bonne);
+    // Les champs facultatifs vont dans le secret, seulement remplis.
+    const enPlus: Record<string, unknown> = {};
+    for (const c of FACULTATIFS[jeu] as readonly Facultatif[]) {
+      const valeur = texte(nomChamp(langue, c));
+      if (!valeur) continue;
+      if (valeur.length > longueurMax(jeu, c)) {
+        erreurs[nomChamp(langue, c)] = 'trop_long';
+      } else if (c === 'attendues') {
+        const attendues = lireAttendues(valeur);
+        if (attendues) enPlus['attendues'] = attendues;
+        else erreurs[nomChamp(langue, c)] = 'invalide';
+      } else {
+        enPlus[c] = valeur;
+      }
+    }
+    if (visuel && AVEC_VISUEL.includes(jeu)) enPlus['visuel'] = visuel;
+    if (Object.keys(enPlus).length > 0) bloc.secret = { ...bloc.secret, ...enPlus };
+    langues[langue] = bloc;
   }
 
   if (Object.keys(erreurs).length > 0 || !etiquette.success) return { ok: false, erreurs };
@@ -210,6 +261,12 @@ export function valeursDuFormulaire(
     };
     for (const c of CHAMPS[jeu]) valeurs[nomChamp(langue, c)] = champs[c] ?? '';
     if (jeu === 'qcm2' && typeof s['bonne'] === 'number') valeurs['bonne'] = String(s['bonne']);
+    for (const c of FACULTATIFS[jeu] as readonly Facultatif[]) {
+      const valeur =
+        c === 'attendues' ? ecrireAttendues(attenduesDe(s['attendues'])) : chaine(s[c]);
+      if (valeur) valeurs[nomChamp(langue, c)] = valeur;
+    }
+    if (estVisuel(s['visuel'])) valeurs['visuel'] = s['visuel'] satisfies Visuel;
   }
   return valeurs;
 }

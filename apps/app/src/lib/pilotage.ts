@@ -89,6 +89,7 @@ import {
   type PassageSalle,
   type Scene,
 } from './salle';
+import { aUneExplication } from './reponses-expliquees';
 import { estTournoi, etapeDeReprise } from './tournoi';
 
 /** Une séquence du tournoi à ouvrir : ses matchs, dans l'ordre des postes. */
@@ -148,6 +149,8 @@ export type Commande =
   | { type: 'verdict'; tenu: boolean; equipeChampion: number }
   /** Surenchère en mode téléphones : le podium du thème, d'après les mots non rayés. */
   | { type: 'classer' }
+  /** Surenchère, un thème joué : son explication à l'écran (2026-12-04). */
+  | { type: 'expliquerTheme' }
   | { type: 'retour' }
   | { type: 'terminer' }
   /** Le dévoilement animé des équipes formées (2026-11-04), rejouable. */
@@ -823,6 +826,7 @@ export function calculerEtape(
             resteDesQuestions: suivante !== undefined,
             propositions: p.indices,
             chronoLance: p.chrono_depart_ms !== null,
+            explication: aUneExplication(passage.secret, etat.evenement.langues),
           },
           action,
         );
@@ -1131,6 +1135,7 @@ export function calculerEtape(
       case 'adjuger':
       case 'verdict':
       case 'classer':
+      case 'expliquerTheme':
       case 'retour': {
         if (manche?.jeu !== 'enchere2') return null;
         const modeS = modeDeLaSurenchere(manche);
@@ -1159,9 +1164,16 @@ export function calculerEtape(
                   }
                 : commande.type === 'classer' && passage
                   ? { type: 'classer', comptes: comptesDesMots(passage) }
-                  : { type: 'retour' };
+                  : commande.type === 'expliquerTheme'
+                    ? { type: 'expliquer' }
+                    : { type: 'retour' };
         const suite = appliquerSurenchere(
-          { etape: p.etape as EtapeSurenchere, passageId: p.passage_id },
+          {
+            etape: p.etape as EtapeSurenchere,
+            passageId: p.passage_id,
+            explication: aUneExplication(passage?.secret ?? null, etat.evenement.langues),
+            expliquee: p.indices > 0,
+          },
           action,
           dejaJoues,
         );
@@ -1169,6 +1181,8 @@ export function calculerEtape(
           passage_id: suite.etat.passageId,
           etape: suite.etat.etape,
           ...chronoDe(suite.chrono),
+          // L'explication montrée vit dans `indices` (inutilisé par la Surenchère) : 1 ou 0.
+          indices: suite.etat.expliquee ? 1 : 0,
         });
         if (commande.type === 'devoiler') {
           ecriture.passage = { id: commande.passageId, statut: 'en_cours' };

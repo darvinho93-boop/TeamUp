@@ -17,6 +17,7 @@ import {
   POINTS_PAR_SURVIVANT,
   POINTS_RATE_PAR_AUTRE_EQUIPE,
   POINTS_TENU,
+  reponsesTrouvees,
   tempsDeJeu,
 } from '@teamup/game';
 import {
@@ -73,11 +74,20 @@ import { Explication } from './Explication';
 import { SurenchereTelephones } from './SurenchereTelephones';
 import { Tournoi } from './Tournoi';
 import { estTournoi } from '@/lib/tournoi';
+import { chapitreDe } from '@/lib/chapitres';
+import {
+  explicationDe,
+  explicationMontreeQuiz,
+  explicationMontreeSurenchere,
+  attenduesDuTheme,
+  visuelDe,
+} from '@/lib/reponses-expliquees';
 import { useAjusterQuiz } from './useAjusterQuiz';
 import { useAjusterTexte } from './useAjusterTexte';
 import { useTenirEnLargeur } from './useTenirEnLargeur';
 import { OrdreTire, ordreDesEquipes, TirageOrdre, useMouvementReduit } from './TirageOrdre';
 import { Multilingue } from './Multilingue';
+import { ReponseExpliquee } from './ReponseExpliquee';
 import { usePhotosSignees } from './usePhotosSignees';
 import { Connaissance } from './Connaissance';
 import { useCompteur } from './useCompteur';
@@ -564,6 +574,8 @@ function Programme({ etat }: { etat: EtatSalle }) {
   const jeux = etat.programme.filter((m) => m.statut !== 'annulee');
   // Au-delà de quatre jeux, deux colonnes (2026-10-30) : une seule laissait la moitié droite vide.
   const colonnes = jeux.length > 4 ? 2 : 1;
+  // Une soirée racontée en chapitres (2026-12-04) : le chapitre, puis le nom du jeu dessous.
+  const chapitres = jeux.some((m) => chapitreDe(m.options));
   return (
     <div className="tu-stage__body" data-scene="programme">
       <h1 className="tu-stage__xl">{t('ecran.programme')}</h1>
@@ -571,6 +583,7 @@ function Programme({ etat }: { etat: EtatSalle }) {
         className={cx(
           'tu-stage-list tu-stage-list--programme',
           colonnes === 2 && 'tu-stage-list--2-colonnes',
+          chapitres && 'tu-stage-list--chapitres',
         )}
         style={
           {
@@ -588,7 +601,14 @@ function Programme({ etat }: { etat: EtatSalle }) {
               m.statut === 'terminee' && 'tu-stage-list__item--fait',
             )}
           >
-            {t(`jeux.${m.jeu}`)}
+            {chapitreDe(m.options) ? (
+              <span className="tu-stage-list__libelle">
+                <span>{chapitreDe(m.options)}</span>
+                <span className="tu-stage-list__jeu">{t(`jeux.${m.jeu}`)}</span>
+              </span>
+            ) : (
+              t(`jeux.${m.jeu}`)
+            )}
           </li>
         ))}
       </ol>
@@ -657,6 +677,11 @@ function Intro({ etat, decalageMs }: { etat: EtatSalle; decalageMs: number }) {
         {theme && place > 0 && (
           <p className="tu-fp-rang" data-testid="rang-du-jeu">
             {t('ecran.rangDuJeu', { n: place })}
+          </p>
+        )}
+        {chapitreDe(manche.options) && (
+          <p className="tu-stage-intro__chapitre" data-testid="chapitre">
+            {chapitreDe(manche.options)}
           </p>
         )}
         <h1
@@ -950,6 +975,26 @@ function Surenchere({ etat, decalageMs, manche }: Props & { manche: MancheSalle 
           })}
         </ul>
       </div>
+    );
+  }
+
+  // L'explication du thème joué (2026-12-04), quand la régie la montre. Au téléphone, les réponses
+  // attendues que les mots non rayés rappellent sont cochées.
+  if (explicationMontreeSurenchere(etape, etat.pilotage.indices)) {
+    const attendues = attenduesDuTheme(passage.secret, langues);
+    const mots = Object.values(passage.mots ?? {}).flatMap((m) =>
+      (m.liste ?? []).filter((x) => !x.refuse && !x.masque).map((x) => x.mot),
+    );
+    const trouvees = reponsesTrouvees(mots, attendues);
+    return (
+      <ReponseExpliquee
+        tete={texteParLangue(passage.public, 'theme', langues)[0]?.texte ?? t('themes')}
+        explication={explicationDe(passage.secret, langues)}
+        visuel={visuelDe(passage.secret, langues)}
+        attendues={attendues.map((a, i) => ({ libelle: a.libelle, trouvee: trouvees.has(i) }))}
+        compter={mode === 'telephones'}
+        cle={`${passage.id}:${langues.join()}`}
+      />
     );
   }
 
@@ -1528,6 +1573,20 @@ function Quiz({ etat, decalageMs, manche }: Props & { manche: MancheSalle }) {
       const texte: unknown = Array.isArray(liste) ? liste[i] : undefined;
       return typeof texte === 'string' ? [{ langue, texte }] : [];
     });
+
+  // L'explication de la réponse (2026-12-04), quand la régie la montre : la bonne réponse en tête.
+  if (revelee && explicationMontreeQuiz(etape, etat.pilotage.indices)) {
+    const b = typeof bonne === 'number' ? bonne : null;
+    return (
+      <ReponseExpliquee
+        tete={numero}
+        reponse={b !== null ? { lettre: LETTRES[b]!, textes: propositions(b) } : null}
+        explication={explicationDe(passage.secret, langues)}
+        visuel={visuelDe(passage.secret, langues)}
+        cle={`${passage.id}:${langues.join()}`}
+      />
+    );
+  }
 
   // La question seule, avant sa première réponse : en grand, au milieu, sans les cases vides
   // (inventaire du 2026-10-24). Les cases arrivent avec la réponse A.

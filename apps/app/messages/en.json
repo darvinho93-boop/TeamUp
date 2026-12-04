@@ -653,7 +653,10 @@
         "jetons": "{n, plural, =0 {no tokens} one {# token} other {# tokens}}",
         "validerJetons": "Confirm the tokens left",
         "proposition": "Show answer {lettre}",
-        "lancer": "Start the timer"
+        "lancer": "Start the timer",
+        "expliquer": "Show the explanation",
+        "explication": "Explanation:",
+        "explicationALEcran": "Explanation (on screen):"
       },
       "surenchereMots": {
         "commencerVoix": "Start the Bidding war by voice",
@@ -668,7 +671,13 @@
         "classer": "Confirm the ranking",
         "rayer": "Strike “{mot}”",
         "retablir": "Restore “{mot}”",
-        "place": "{rang, select, 1 {1st place} 2 {2nd place} 3 {3rd place} other {off the podium}}"
+        "place": "{rang, select, 1 {1st place} 2 {2nd place} 3 {3rd place} other {off the podium}}",
+        "attendues": "Expected answers:",
+        "explication": "Explanation:",
+        "expliquer": "Show the explanation",
+        "explicationALEcran": "Explanation on screen",
+        "aideCouleurs": "Green: an expected answer recognised. Orange: probably the same idea as another word from the team. No colour: your call.",
+        "doublon": "Same idea as “{premier}” ({reponse})"
       },
       "mime": {
         "titre": "Mime",
@@ -872,7 +881,8 @@
         "rate": "Missed",
         "rejouer": "Replay with sound for the whole room",
         "sansVideo": "This scene has no video any more: give the verdict, or move on."
-      }
+      },
+      "note": "Note for you:"
     },
     "salle": {
       "titre": "Room",
@@ -1311,7 +1321,10 @@
       "chaine": "The scene goes from group to group… the last group names the movie!",
       "leFilm": "The movie",
       "toutLaSalle": "Everyone can watch now!"
-    }
+    },
+    "lExplication": "The explanation",
+    "attendues": "The expected answers",
+    "attenduesTrouvees": "The expected answers · {n} of {total} found"
   },
   "admin": {
     "nav": {
@@ -1363,7 +1376,10 @@
         "mot": "Word",
         "nom": "Name (on screen)",
         "indice3": "Clue 3",
-        "film": "Movie title"
+        "film": "Movie title",
+        "explication": "Explanation (optional)",
+        "attendues": "Expected answers (optional)",
+        "note": "Note for the host (optional)"
       },
       "erreurs": {
         "requis": "Required field.",
@@ -1395,6 +1411,34 @@
           "duree": "The scene must last 3 to 90 s.",
           "envoi": "The video could not be uploaded. Try again."
         }
+      },
+      "visuel": "Explanation pictogram",
+      "sansVisuel": "None",
+      "visuels": {
+        "calendrier": "Calendar",
+        "bouclier": "Shield",
+        "calculatrice": "Calculator",
+        "camembert": "Pie chart",
+        "ticket": "Receipt",
+        "gateau": "Slice of cake",
+        "maison-seul": "A person by a house",
+        "maison-mains": "Two hands and a house",
+        "balance": "Scales",
+        "testament": "Will",
+        "danger": "Warning sign",
+        "alliances": "Two rings",
+        "cadeau": "Gift",
+        "maison-coupee": "House split in two",
+        "ciseaux": "Scissors",
+        "pret-barre": "Loan crossed out",
+        "tableau": "Table",
+        "pieces": "Melting coins",
+        "cles": "Keys"
+      },
+      "aides": {
+        "explication": "Shown on screen after the answer, on a control-room key.",
+        "attendues": "Separated by “;”. Each one: “label = variants separated by commas”, * for the start of a word. E.g.: Simplicity = simpl*, easy ; LMNP = furnished",
+        "note": "Read by the host only, never on screen."
       }
     },
     "musiques": {

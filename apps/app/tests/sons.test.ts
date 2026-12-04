@@ -211,6 +211,18 @@ describe('le son d’un changement d’état', () => {
     expect(sonsPour(question(4, 1000), question(4, 1000))).toEqual([]);
   });
 
+  it('sonne l’explication d’une réponse quand la régie la montre (2026-12-04)', () => {
+    const reponse = (indices: number) => ({ ...enJeu('qcm2', 'reponse'), indices });
+    expect(sonsPour(reponse(4), reponse(5))).toEqual(['reponse-expliquee']);
+    expect(sonsPour(reponse(5), reponse(5))).toEqual([]);
+    const theme = (indices: number) => ({ ...enJeu('enchere2', 'podium'), indices });
+    expect(sonsPour(theme(0), theme(1))).toEqual(['reponse-expliquee']);
+    // Pas à la question suivante, qui repart de zéro.
+    expect(sonsPour(reponse(5), { ...enJeu('qcm2', 'question', 'p2'), indices: 0 })).not.toContain(
+      'reponse-expliquee',
+    );
+  });
+
   it('joue le son demandé par la boîte à sons de la régie, une fois, jamais au chargement', () => {
     const jeu = enJeu('list2', 'lance');
     const applaudir = { ...jeu, bruitageSon: 'applaudissements', bruitageMs: 1000 };
@@ -372,6 +384,7 @@ describe('un son par moment (2026-11-29)', () => {
       classement: 'presentation',
       'depart-list2': 'top',
       cloture: 'finale',
+      'reponse-expliquee': 'indice',
     });
     for (const [moment, base] of Object.entries(DECLINAISONS)) {
       expect(baseDe(moment as Declinaison)).toBe(base);

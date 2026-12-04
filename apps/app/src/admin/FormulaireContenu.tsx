@@ -5,8 +5,10 @@ import { useTranslations } from 'next-intl';
 import { Button, TextField } from '@teamup/ui/react';
 import { enregistrerContenu } from '@/app/admin/contenus/actions';
 import {
+  AVEC_VISUEL,
   CHAMPS,
   ETIQUETTES,
+  FACULTATIFS,
   longueurMax,
   nomChamp,
   type Champ,
@@ -20,6 +22,7 @@ import {
 } from '@/lib/extraits';
 import { NOMS_LANGUES } from '@/lib/langue-navigateur';
 import { LANGUES } from '@/lib/partie';
+import { VISUELS } from '@/lib/reponses-expliquees';
 import { supabaseNavigateur } from '@/lib/supabase-navigateur';
 import { ChampExtrait, type ExtraitChoisi } from './ChampExtrait';
 
@@ -131,6 +134,23 @@ export function FormulaireContenu({
             {erreur('bonne') && <span className="tu-field__error">{erreur('bonne')}</span>}
           </label>
         )}
+        {AVEC_VISUEL.includes(jeu) && (
+          <label className="tu-field">
+            <span className="tu-field__label">{t('visuel')}</span>
+            <select
+              name="visuel"
+              defaultValue={valeurs['visuel'] ?? ''}
+              aria-invalid={erreur('visuel') !== undefined}
+            >
+              <option value="">{t('sansVisuel')}</option>
+              {VISUELS.map((v) => (
+                <option key={v} value={v}>
+                  {t(`visuels.${v}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
 
       {LANGUES.map((langue) => (
@@ -162,6 +182,26 @@ export function FormulaireContenu({
                   multiline
                   // Les quatre réponses deux par deux, comme à l'écran ; tout le reste en pleine largeur.
                   {...(estProposition(champ) ? {} : { className: 'tu-admin-champs__large' })}
+                />
+              );
+            })}
+            {/* Facultatifs (2026-12-04) : l'explication, les réponses attendues, la note. */}
+            {FACULTATIFS[jeu].map((champ) => {
+              const nom = nomChamp(langue, champ);
+              const message = erreur(nom);
+              return (
+                <TextField
+                  key={nom}
+                  label={t(`champs.${champ}`)}
+                  hint={t(`aides.${champ}`)}
+                  name={nom}
+                  defaultValue={valeurs[nom] ?? ''}
+                  maxLength={longueurMax(jeu, champ)}
+                  {...(message ? { error: message } : {})}
+                  lang={langue}
+                  autoComplete="off"
+                  multiline
+                  className="tu-admin-champs__large"
                 />
               );
             })}

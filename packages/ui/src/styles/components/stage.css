@@ -707,6 +707,37 @@
   color: var(--tu-text-muted);
 }
 
+/* Une soirée racontée en chapitres (2026-12-04) : le chapitre, puis le nom du jeu, plus petit,
+   dessous ; la ligne peut tenir sur deux rangées. */
+.tu-stage-list--programme.tu-stage-list--chapitres .tu-stage-list__item {
+  max-height: none;
+  font-size: min(
+    var(--tu-size-3xl),
+    (100cqh - var(--tu-space-4) * (var(--tu-programme-n) - 1)) / var(--tu-programme-n) * 0.3
+  );
+}
+
+.tu-stage-list__libelle {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tu-stage-list__jeu {
+  font-size: 0.6em;
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+.tu-stage-intro__chapitre {
+  margin: 0;
+  font-family: var(--tu-font-display);
+  font-size: var(--tu-size-4xl);
+  font-weight: 600;
+  color: var(--tu-text-muted);
+  text-align: center;
+}
+
 /* Un jeu joué porte sa coche au bout de la ligne (2026-10-30). */
 .tu-stage-list--programme .tu-stage-list__item--fait::after {
   content: '✓';

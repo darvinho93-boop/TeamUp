@@ -653,7 +653,10 @@
         "jetons": "{n, plural, =0 {aucun jeton} one {# jeton} other {# jetons}}",
         "validerJetons": "Valider les jetons restants",
         "proposition": "Afficher la réponse {lettre}",
-        "lancer": "Lancer le chrono"
+        "lancer": "Lancer le chrono",
+        "expliquer": "Montrer l'explication",
+        "explication": "Explication :",
+        "explicationALEcran": "Explication (à l'écran) :"
       },
       "surenchereMots": {
         "commencerVoix": "Commencer la Surenchère à la voix",
@@ -668,7 +671,13 @@
         "classer": "Valider le classement",
         "rayer": "Rayer « {mot} »",
         "retablir": "Rétablir « {mot} »",
-        "place": "{rang, select, 1 {1re place} 2 {2e place} 3 {3e place} other {hors podium}}"
+        "place": "{rang, select, 1 {1re place} 2 {2e place} 3 {3e place} other {hors podium}}",
+        "attendues": "Réponses attendues :",
+        "explication": "Explication :",
+        "expliquer": "Montrer l'explication",
+        "explicationALEcran": "Explication à l'écran",
+        "aideCouleurs": "En vert : une réponse attendue reconnue. En orange : sans doute la même idée qu'un autre mot de l'équipe. Sans couleur : à vous de juger.",
+        "doublon": "Même idée que « {premier} » ({reponse})"
       },
       "mime": {
         "titre": "Mime",
@@ -872,7 +881,8 @@
         "rate": "Raté",
         "rejouer": "Rejouer avec le son pour toute la salle",
         "sansVideo": "Cette scène n'a plus de vidéo : donnez le verdict, ou passez à la suite."
-      }
+      },
+      "note": "Note pour vous :"
     },
     "salle": {
       "titre": "Salle",
@@ -1311,7 +1321,10 @@
       "chaine": "La scène passe de groupe en groupe… le dernier groupe trouve le film !",
       "leFilm": "Le film",
       "toutLaSalle": "Toute la salle peut regarder !"
-    }
+    },
+    "lExplication": "L'explication",
+    "attendues": "Les réponses attendues",
+    "attenduesTrouvees": "Les réponses attendues · {n} sur {total} trouvées"
   },
   "admin": {
     "nav": {
@@ -1363,7 +1376,10 @@
         "mot": "Mot",
         "nom": "Nom (à l’écran)",
         "indice3": "Indice 3",
-        "film": "Titre du film"
+        "film": "Titre du film",
+        "explication": "Explication (facultative)",
+        "attendues": "Réponses attendues (facultatives)",
+        "note": "Note pour l'animateur (facultative)"
       },
       "erreurs": {
         "requis": "Champ obligatoire.",
@@ -1395,6 +1411,34 @@
           "duree": "La scène doit durer de 3 à 90 s.",
           "envoi": "La vidéo n'a pas pu être envoyée. Réessaie."
         }
+      },
+      "visuel": "Pictogramme de l'explication",
+      "sansVisuel": "Aucun",
+      "visuels": {
+        "calendrier": "Calendrier",
+        "bouclier": "Bouclier",
+        "calculatrice": "Calculatrice",
+        "camembert": "Camembert",
+        "ticket": "Ticket de caisse",
+        "gateau": "Part de gâteau",
+        "maison-seul": "Une personne devant une maison",
+        "maison-mains": "Deux mains et une maison",
+        "balance": "Balance",
+        "testament": "Testament",
+        "danger": "Panneau danger",
+        "alliances": "Deux alliances",
+        "cadeau": "Cadeau",
+        "maison-coupee": "Maison coupée en deux",
+        "ciseaux": "Ciseaux",
+        "pret-barre": "Prêt barré",
+        "tableau": "Tableau",
+        "pieces": "Pièces qui fondent",
+        "cles": "Clés"
+      },
+      "aides": {
+        "explication": "Montrée à l'écran après la réponse, sur une touche de la régie.",
+        "attendues": "Séparées par « ; ». Pour chacune, « libellé = variantes séparées par des virgules », * pour un début de mot. Ex. : Simplicité = simpl*, facile ; LMNP = meublé",
+        "note": "Lue par l'animateur seul, jamais à l'écran."
       }
     },
     "musiques": {

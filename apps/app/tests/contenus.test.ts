@@ -201,3 +201,86 @@ describe('contenus proposés à la préparation', () => {
     expect(proposable(contenu('enchere2', 'tout_public', ['fr'], ['fr']), soiree)).toBe(true);
   });
 });
+
+describe('réponses expliquées à la saisie (2026-12-04)', () => {
+  it('range l’explication et le pictogramme d’une question dans son secret', () => {
+    const saisie = lireSaisie(
+      'qcm2',
+      formulaire({
+        etiquette: 'tout_public',
+        'fr.question': 'Combien de jours ?',
+        'fr.proposition1': '7',
+        'fr.proposition2': '10',
+        'fr.proposition3': '14',
+        'fr.proposition4': '30',
+        bonne: '1',
+        'fr.explication': ' Dix jours après la remise du compromis. ',
+        visuel: 'calendrier',
+      }),
+    );
+    expect(saisie).toMatchObject({
+      ok: true,
+      langues: {
+        fr: {
+          secret: {
+            bonne: 1,
+            explication: 'Dix jours après la remise du compromis.',
+            visuel: 'calendrier',
+          },
+        },
+      },
+    });
+  });
+
+  it('ne garde rien d’un champ facultatif vide, refuse un pictogramme inconnu', () => {
+    const base = {
+      etiquette: 'tout_public',
+      'fr.consigne': 'Levez-vous',
+      'fr.reponse': 'Propriétaires',
+      'fr.indice1': 'Un',
+      'fr.indice2': 'Deux',
+    };
+    const saisie = lireSaisie('list2', formulaire(base));
+    expect(saisie).toMatchObject({ ok: true });
+    if (saisie.ok) expect(saisie.langues.fr?.secret).not.toHaveProperty('note');
+    expect(lireSaisie('list2', formulaire({ ...base, 'fr.note': 'À dire après' }))).toMatchObject({
+      ok: true,
+      langues: { fr: { secret: { note: 'À dire après' } } },
+    });
+    expect(lireSaisie('qcm2', formulaire({ visuel: 'licorne' }))).toMatchObject({
+      ok: false,
+      erreurs: { visuel: 'invalide' },
+    });
+  });
+
+  it('lit les réponses attendues d’un thème, et les relit dans le formulaire', () => {
+    const saisie = lireSaisie(
+      'enchere2',
+      formulaire({
+        etiquette: 'tout_public',
+        'fr.theme': 'Nom propre',
+        'fr.sujet': 'Les avantages',
+        'fr.attendues': 'Simplicité = simpl*, facile ; LMNP',
+      }),
+    );
+    const attendues = [
+      { libelle: 'Simplicité', variantes: ['simpl*', 'facile'] },
+      { libelle: 'LMNP', variantes: ['LMNP'] },
+    ];
+    expect(saisie).toMatchObject({ ok: true, langues: { fr: { secret: { attendues } } } });
+    expect(
+      valeursDuFormulaire(
+        'enchere2',
+        [{ langue: 'fr', valeur: { theme: 'Nom propre' } }],
+        [{ langue: 'fr', valeur: { sujet: 'Les avantages', attendues, explication: 'Car…' } }],
+      ),
+    ).toMatchObject({
+      'fr.attendues': 'Simplicité = simpl*, facile ; LMNP',
+      'fr.explication': 'Car…',
+    });
+    expect(lireSaisie('enchere2', formulaire({ 'fr.attendues': ' = rien' }))).toMatchObject({
+      ok: false,
+      erreurs: { 'fr.attendues': 'invalide' },
+    });
+  });
+});
