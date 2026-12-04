@@ -27,6 +27,7 @@ import { ExtraitsContexte } from './VideoDeScene';
 import { extraitsDuProgramme } from '@/lib/extraits';
 import { DEPART_MUSIQUE_MS, entreeFairePart } from '@/lib/faire-part';
 import { EntreeContexte, ThemeContexte, useThemeSoiree } from './faire-part/useThemeSoiree';
+import { useUniversSoiree } from './univers/useUniversSoiree';
 import { DecorFairePart, MarquesFairePart, variablesDuTheme } from './faire-part/DecorFairePart';
 
 /** Après l'entrée à thème, le temps que ses dernières animations se posent. */
@@ -76,6 +77,8 @@ export function Salle({
   // Le thème de la soirée (2026-11-27), s'il y en a un : prêt quand tous ses fichiers sont là.
   // L'aperçu de la régie le montre, sans ses musiques.
   const { charge: theme, enChemin } = useThemeSoiree(etat.evenement.id, { sons: !apercu });
+  // L'univers de la soirée (2026-12-04) : un décor et des sons, sans toucher à l'ouverture.
+  const univers = useUniversSoiree(etat.evenement.id, { sons: !apercu });
   const themeRef = useRef(theme);
   const enCheminRef = useRef(enChemin);
   useEffect(() => {
@@ -204,7 +207,7 @@ export function Salle({
 
   // Le son ne sort que de l'écran commun : l'aperçu de la régie reste muet.
   const sons = useSons(etat, apercu, decalageMs, {
-    sons: theme?.sons ?? null,
+    sons: theme?.sons ?? univers.sons,
     entreeEnCours: enCours,
     bonus: theme?.theme.reglages.bonus?.musique ?? null,
   });
@@ -244,7 +247,7 @@ export function Salle({
                   >
                     {sceneAuTheme && <DecorFairePart />}
                     {fonds.size > 0 && <FondDeScene url={urlFond} />}
-                    {habille && <Habillage ronds={fondDeRonds(etat)} />}
+                    {habille && <Habillage ronds={fondDeRonds(etat)} decor={univers.decor} />}
                     {/* La clé remonte la scène quand elle change, ou le jeu : c'est ce qui la fait fondre. */}
                     <Scene
                       key={`${sceneAffichee}:${mancheId ?? ''}`}

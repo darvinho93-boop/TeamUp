@@ -89,6 +89,32 @@ const CHEMIN = /^[a-z0-9][a-z0-9-]*(\/[a-z0-9][a-z0-9._-]*)+$/;
 const estChemin = (x: unknown): x is string =>
   typeof x === 'string' && CHEMIN.test(x) && !x.includes('..');
 
+/**
+ * Les musiques de chaque instant (`fond-<instant>`) et les sons remplacés (`son-<son>`,
+ * `jingle-<jeu>`) parmi les fichiers d'un thème : un rôle inconnu ou mal formé est ignoré, le
+ * reste du thème tient. Commun au faire-part et à l'univers d'une soirée (2026-12-04).
+ */
+export function rolesSonores(fichiers: Record<string, unknown>): {
+  fonds: NonNullable<FichiersFairePart['fonds']>;
+  remplacements: NonNullable<FichiersFairePart['remplacements']>;
+} {
+  const fonds: NonNullable<FichiersFairePart['fonds']> = {};
+  const remplacements: NonNullable<FichiersFairePart['remplacements']> = {};
+  for (const [role, chemin] of Object.entries(fichiers)) {
+    if (!estChemin(chemin)) continue;
+    const [genre, ...reste] = role.split('-');
+    const nom = reste.join('-');
+    if (genre === 'fond' && (INSTANTS_MUSICAUX as readonly string[]).includes(nom))
+      fonds[nom as InstantMusical] = chemin;
+    else if (genre === 'son' && estSonRemplacable(nom)) remplacements[nom] = chemin;
+    else if (genre === 'jingle' && (CODES_DE_JEU as readonly string[]).includes(nom))
+      remplacements[`jingle-${nom as GameCode}`] = chemin;
+  }
+  return { fonds, remplacements };
+}
+
+export { estChemin };
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** L'orchestre entre au plus tard 20 s après le début : au-delà, l'attente serait trop longue. */
@@ -133,20 +159,7 @@ export function themeDe(ligne: unknown): ThemeFairePart | null {
     (n): n is number => typeof n === 'number' && n >= 0 && n < orchestreMs,
   );
   const merci = typeof r['merci'] === 'string' && r['merci'].trim() ? r['merci'].trim() : undefined;
-  // Les musiques de chaque instant et les sons remplacés : un rôle inconnu ou mal formé est
-  // ignoré, le reste du thème tient.
-  const fonds: NonNullable<FichiersFairePart['fonds']> = {};
-  const remplacements: NonNullable<FichiersFairePart['remplacements']> = {};
-  for (const [role, chemin] of Object.entries(f)) {
-    if (!estChemin(chemin)) continue;
-    const [genre, ...reste] = role.split('-');
-    const nom = reste.join('-');
-    if (genre === 'fond' && (INSTANTS_MUSICAUX as readonly string[]).includes(nom))
-      fonds[nom as InstantMusical] = chemin;
-    else if (genre === 'son' && estSonRemplacable(nom)) remplacements[nom] = chemin;
-    else if (genre === 'jingle' && (CODES_DE_JEU as readonly string[]).includes(nom))
-      remplacements[`jingle-${nom as GameCode}`] = chemin;
-  }
+  const { fonds, remplacements } = rolesSonores(f);
   // Un bonus mal formé est ignoré : le reste du thème tient.
   const bonus = r['bonus'] as Record<string, unknown> | undefined;
   const musiqueBonus =

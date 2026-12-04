@@ -98,3 +98,79 @@
       scale(1.12);
   }
 }
+
+/* Univers d'une soirée (2026-12-04) : le décor « plan ». Le papier quadrillé d'un architecte,
+   puis le plan d'un deux-pièces au trait, coté, dans le coin bas droit. Immobile. */
+.tu-univers {
+  position: absolute;
+  inset: 0;
+}
+
+.tu-univers__grille {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(
+      to right,
+      var(--tu-univers-encre) var(--tu-border-width),
+      transparent var(--tu-border-width)
+    ),
+    linear-gradient(
+      to bottom,
+      var(--tu-univers-encre) var(--tu-border-width),
+      transparent var(--tu-border-width)
+    );
+  background-size: var(--tu-univers-pas) var(--tu-univers-pas);
+  opacity: var(--tu-univers-grille-opacite);
+}
+
+.tu-univers__grille::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background-image:
+    linear-gradient(
+      to right,
+      var(--tu-univers-encre) calc(var(--tu-border-width) * 2),
+      transparent calc(var(--tu-border-width) * 2)
+    ),
+    linear-gradient(
+      to bottom,
+      var(--tu-univers-encre) calc(var(--tu-border-width) * 2),
+      transparent calc(var(--tu-border-width) * 2)
+    );
+  background-size: calc(var(--tu-univers-pas) * 5) calc(var(--tu-univers-pas) * 5);
+  opacity: var(--tu-univers-grille-forte-opacite);
+}
+
+.tu-univers__plan {
+  position: absolute;
+  right: var(--tu-space-12);
+  bottom: var(--tu-space-12);
+  width: var(--tu-univers-plan);
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke: var(--tu-univers-encre);
+  stroke-linecap: square;
+  opacity: var(--tu-univers-plan-opacite);
+}
+
+.tu-univers__mur {
+  stroke-width: 8;
+}
+
+.tu-univers__cloison {
+  stroke-width: 4;
+}
+
+.tu-univers__fenetre,
+.tu-univers__porte,
+.tu-univers__meuble {
+  stroke-width: 1.5;
+}
+
+.tu-univers__cote {
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}

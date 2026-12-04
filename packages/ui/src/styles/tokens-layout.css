@@ -100,6 +100,14 @@
   --tu-stage-halo-centre: #fffcf4;
   --tu-stage-halo-bord: #e9dfc8;
   --tu-habillage-rond: 30rem;
+  /* Univers « plan » (2026-12-04, habillage.css) : le quadrillage d'architecte (un pas, un trait
+     plus marqué toutes les cinq cases) et le plan d'un deux-pièces dans le coin bas droit. */
+  --tu-univers-pas: 2.5rem;
+  --tu-univers-grille-opacite: 0.07;
+  --tu-univers-grille-forte-opacite: 0.1;
+  --tu-univers-plan: 46rem;
+  --tu-univers-plan-opacite: 0.14;
+  --tu-univers-encre: var(--tu-navy-500);
   --tu-habillage-ronds-opacite: 0.09;
   --tu-habillage-derive: 4rem;
   --tu-dur-habillage: 24000ms;
