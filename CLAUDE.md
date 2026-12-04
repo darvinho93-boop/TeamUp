@@ -2380,3 +2380,42 @@ vrai téléphone dans un navigateur ; chaque version jouée une fois, la version
   politiques reste **à trancher**, après le mariage.
 - e2e : `blind.spec.ts` (doigt posé, lecture complète lente, lecture en retard ignorée, fête absente
   de l'aperçu). Essais hors dépôt : `blindBuzz` de `Majorie & Harri/Répétition/repetition.mjs`.
+
+## Conventions posées le 2026-12-04 (réponses expliquées, univers, chapitres)
+
+Tranché le 2026-12-04 pour la soirée pédagogique du 6 décembre (immobilier, en ligne, 5 équipes) :
+une **étape d'explication** après chaque réponse, sur une touche de la régie ; une **aide à la
+reconnaissance** des mots de la Surenchère au téléphone (jamais un juge) ; un **univers** graphique
+et sonore pour la soirée, sans toucher à l'ouverture ni à la charte.
+
+- Moteur (`packages/game`) : action `expliquer`. Quiz : à l'étape `reponse`, `pilotage.indices`
+  passe à `EXPLICATION_QUIZ` (5), sans changer d'étape, donc les téléphones gardent leur verdict ;
+  proposée seulement si le contenu a une explication. Surenchère : après `tenu`, `rate` ou `podium`,
+  `indices` à 1, une fois (commande `expliquerTheme`). Migration `20261204090000` : contrainte de
+  `indices` à 0–5, et `secret_visible` ne donne à l'écran que le sujet pendant le défi
+  (l'explication et les réponses attendues n'y arrivent qu'une fois le thème joué ; la régie voit
+  tout, les téléphones n'ont jamais que le sujet et la bonne réponse).
+- Contenu : dans le **secret**, facultatifs, par langue : `explication` (500), `visuel` (un
+  pictogramme de `VISUELS`, le même pour toutes les langues), `attendues` (Surenchère,
+  `[{ libelle, variantes }]`, saisies au back-office en « Libellé = var, var ; … », `*` pour un début
+  de mot), `note` (Points communs : lue par l'animateur seul, jamais à l'écran). Vides, rien n'est
+  gardé. `src/lib/reponses-expliquees.ts`, `FACULTATIFS` de `src/lib/contenus.ts`.
+- Écran : `ReponseExpliquee.tsx` (la bonne réponse en vert, le pictogramme, le texte, réduits
+  ensemble par `--tu-explication-echelle`) ; au mode téléphones, les réponses attendues que les mots
+  non rayés rappellent sont cochées (« 3 sur 6 trouvées ») ; à la voix, la liste seule.
+  Pictogrammes au trait dans `Pictogrammes.tsx` (encre du texte, accent sauge 200, trait barré
+  framboise ; jamais le corail). Son : déclinaison `reponse-expliquee` (base `indice`). Contrôle :
+  `/kit-ui/explication?jeu=quiz|surenchere|sans-visuel&visuel=…&tous=1`.
+- Reconnaissance (`packages/game/src/reconnaissance.ts`) : accents, ponctuation, petits mots,
+  pluriel, fautes de frappe (0 jusqu'à 3 lettres, 1 jusqu'à 7, 2 au-delà), la variante la plus
+  précise l'emporte. À la régie, un mot reconnu en vert, un second mot de l'équipe sur la même
+  réponse en orange pointillé (doublon probable), le reste sans couleur. **Rien n'est rayé tout
+  seul.**
+- Univers (`themes_soiree.theme = 'univers'`, `src/lib/univers.ts`, `useUniversSoiree`) : un décor
+  (`reglages.decor`, seul « plan » : papier quadrillé d'architecte et plan coté d'un deux-pièces,
+  dans l'habillage du plateau, donc retiré avec lui) et des sons rangés comme ceux du faire-part
+  (`fond-<instant>`, `son-<son>`, `jingle-<jeu>`, `ambiance`, lecture commune `rolesSonores`).
+  L'ouverture, l'accueil et les scènes restent ceux de Team Up!. Fichiers dans le bucket `themes`,
+  posés par la clé de service ; ceux d'une soirée de client restent hors du dépôt.
+- Chapitres : `manches.options.titre` (60 caractères, une langue), au-dessus du nom du jeu à sa
+  présentation et au programme (`chapitreDe`). Posé par script, pas encore à la préparation.
