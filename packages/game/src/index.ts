@@ -9,6 +9,7 @@ export * from './scores';
 export * from './quiz';
 export * from './jetons';
 export * from './surenchere';
+export * from './reconnaissance';
 export * from './mime';
 export * from './photo';
 export * from './duels';
