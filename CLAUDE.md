@@ -2419,3 +2419,27 @@ et sonore pour la soirée, sans toucher à l'ouverture ni à la charte.
   posés par la clé de service ; ceux d'une soirée de client restent hors du dépôt.
 - Chapitres : `manches.options.titre` (60 caractères, une langue), au-dessus du nom du jeu à sa
   présentation et au programme (`chapitreDe`). Posé par script, pas encore à la préparation.
+
+## Conventions posées le 2026-12-05 (jetons, 10 par question)
+
+Tranché le 2026-12-05 pour la soirée Prop28 du 06/12 : une variante du Quiz aux jetons **sans
+élimination**. À chaque question, le capitaine reçoit **10 jetons neufs** et les répartit sur les
+quatre réponses ; ceux posés sur la bonne réponse sont gagnés, les autres perdus. À la fin, la
+**moyenne** de jetons bien placés par question, et **10 points par jeton bien placé** (500 au plus
+sur 5 questions). Choisie **au lancement**, par une seconde touche de la régie.
+
+- Commande : `{ type: 'commencer', mode: 'jetons-question' }` écrit `options` `{ mode: 'jetons',
+jetons: 10, par_question: true }` ; « Mode jetons » écrit `par_question: false` (une relance
+  garde les options). Mêmes capitaines exigés. `jetons-question` est un `ModeExplication` : script
+  `qcm2-jetons-question` (mêmes décors), touche « Expliquer (jetons, 10 par question) ».
+- Base (migration `20261205090000`, trois fonctions reprises, `etat_ecran` intact) :
+  `jetons_quiz` garde sa forme ; dans la variante, `depart` = les jetons de chaque question et
+  `restants` = les jetons **gagnés** depuis le début. `miser_quiz` y contrôle la mise sur `depart`.
+  `quiz_jetons_du_joueur` y donne `jetons` (ceux de la question, puis ceux bien placés une fois
+  révélée), `par_question`, `gagnes` et `questions` (révélées, pas annulées).
+- Côté app : `jetonsParQuestion`, `jetonsAPoser`, `questionsJouees`, `moyenneDe`
+  (`src/lib/jetons.ts`) ; `moyenneParQuestion`, `JETONS_PAR_QUESTION`, `POINTS_PAR_JETON_PLACE`
+  (`packages/game`) ; `fin` du quiz prend `parUnite` (10 ici, 100 sinon). Une équipe à zéro gagné
+  n'est jamais « sans jetons ».
+- Tests : `packages/game`, `tests/jetons.test.ts`, `tests/pilotage-etapes.test.ts`,
+  `tests/quiz-jetons.test.ts` (base).
