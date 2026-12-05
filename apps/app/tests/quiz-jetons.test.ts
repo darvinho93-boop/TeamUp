@@ -332,3 +332,129 @@ avecBase('le quiz en mode jetons : la suite de la manche', () => {
     expect((await miser('Alice', [2, 0, 0, 0], true)).erreur).toMatch(/fermée/);
   });
 });
+
+// 2026-12-05 : variante « 10 par question », sans élimination (soirée Prop28). Un second quiz de
+// la même soirée, sur les mêmes questions (bonnes réponses 1, 2, 0).
+avecBase('le quiz en mode jetons : 10 par question', () => {
+  let m2: string;
+  let v1: string;
+  let v2: string;
+  let v3: string;
+
+  beforeAll(async () => {
+    const service = clientService();
+    const { data: m } = await service
+      .from('manches')
+      .insert({ evenement_id: evenement.id, jeu: 'qcm2', ordre: 2, options: { questions: 3 } })
+      .select('id')
+      .single();
+    m2 = m!['id'] as string;
+    const { data: passages, error } = await service
+      .from('passages')
+      .insert(
+        [QUESTION_1, QUESTION_2, QUESTION_3].map((contenu, i) => ({
+          manche_id: m2,
+          evenement_id: evenement.id,
+          ordre: i + 1,
+          contenu_id: contenu,
+        })),
+      )
+      .select('id, contenu_id');
+    if (error) throw new Error(error.message);
+    const par = (contenu: string) =>
+      passages.find((p) => p['contenu_id'] === contenu)!['id'] as string;
+    v1 = par(QUESTION_1);
+    v2 = par(QUESTION_2);
+    v3 = par(QUESTION_3);
+  });
+
+  const questionV = (passage: string) =>
+    piloter(
+      {
+        scene: 'jeu',
+        manche_id: m2,
+        passage_id: passage,
+        etape: 'question',
+        chrono: 'demarrer',
+        chrono_duree_s: 30,
+      },
+      { p_passage: { id: passage, statut: 'en_cours' } },
+    );
+  const revelerV = (passage: string, resultat: object = {}) =>
+    piloter(
+      { scene: 'jeu', manche_id: m2, passage_id: passage, etape: 'reponse', chrono: 'arreter' },
+      { p_passage: { id: passage, statut: 'termine', resultat } },
+    );
+  const jetonsV = async () => (await etat()).programme.find((x) => x.id === m2)!.jetons;
+
+  it('part de 10 jetons par question et d’aucun jeton gagné', async () => {
+    await piloter(
+      { scene: 'intro', manche_id: m2 },
+      {
+        p_manche: {
+          id: m2,
+          statut: 'en_cours',
+          options: { mode: 'jetons', jetons: 10, par_question: true },
+        },
+      },
+    );
+    expect(await jetonsV()).toEqual({
+      1: { depart: 10, restants: 0 },
+      2: { depart: 10, restants: 0 },
+    });
+  });
+
+  it('demande les 10 jetons, puis donne ceux posés sur la bonne réponse', async () => {
+    await questionV(v1);
+    expect(await quizDe('Alice')).toMatchObject({
+      jetons: 10,
+      par_question: true,
+      gagnes: 0,
+      questions: 0,
+    });
+    expect((await miser('Alice', [4, 5, 0, 0], true)).erreur).toMatch(/invalide/);
+    expect((await miser('Alice', [4, 6, 0, 0], true)).erreur).toBeNull();
+    expect((await miser('Chloe', [0, 0, 10, 0], true)).erreur).toBeNull();
+    await revelerV(v1);
+    // Sur la question révélée : ce que l'équipe a bien placé.
+    expect(await quizDe('Alice')).toMatchObject({ bonne: 1, jetons: 6, gagnes: 6, questions: 1 });
+    expect(await quizDe('Chloe')).toMatchObject({ bonne: 1, jetons: 0, gagnes: 0 });
+    expect(await jetonsV()).toEqual({
+      1: { depart: 10, restants: 6 },
+      2: { depart: 10, restants: 0 },
+    });
+  });
+
+  it('sans élimination : une équipe à zéro reçoit 10 jetons neufs, et les gains s’additionnent', async () => {
+    await questionV(v2);
+    expect(await quizDe('Chloe')).toMatchObject({ jetons: 10, fige: false });
+    expect((await miser('Chloe', [0, 0, 10, 0], true)).erreur).toBeNull();
+    expect((await miser('Alice', [0, 0, 5, 5], true)).erreur).toBeNull();
+    await revelerV(v2);
+    expect(await jetonsV()).toEqual({
+      1: { depart: 10, restants: 11 },
+      2: { depart: 10, restants: 10 },
+    });
+    expect(await quizDe('Alice')).toMatchObject({ jetons: 5, gagnes: 11, questions: 2 });
+  });
+
+  it('une équipe à zéro gagné se fige comme les autres, et une question annulée ne compte pas', async () => {
+    await questionV(v3);
+    expect((await miser('Alice', [10, 0, 0, 0], true)).erreur).toBeNull();
+    await ecouler();
+    expect(await quizDe('Chloe')).toMatchObject({ jetons: 10, fige: true });
+    await revelerV(v3, { annulee: true });
+    expect(await jetonsV()).toEqual({
+      1: { depart: 10, restants: 11 },
+      2: { depart: 10, restants: 10 },
+    });
+    expect(await quizDe('Alice')).toMatchObject({ gagnes: 11, questions: 2 });
+  });
+
+  it('ne change rien au premier quiz, en mode habituel', async () => {
+    expect(mancheDe(await etat()).jetons).toEqual({
+      1: { depart: 5, restants: 2 },
+      2: { depart: 5, restants: 0 },
+    });
+  });
+});

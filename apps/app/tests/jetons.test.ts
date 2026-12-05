@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   capitainesManquants,
+  jetonsAPoser,
   jetonsDeDepartDe,
+  jetonsParQuestion,
   misesDesEquipes,
+  moyenneDe,
+  questionsJouees,
   resteAPoser,
   revelationPrete,
 } from '../src/lib/jetons';
@@ -114,5 +118,47 @@ describe('pendant une question', () => {
       },
     };
     expect(revelationPrete(misesDesEquipes(etat(), manche, toutes, 10_000))).toBe(true);
+  });
+});
+
+// 2026-12-05 : variante « 10 par question », sans élimination (soirée Prop28).
+describe('la variante « 10 par question »', () => {
+  const termine = (id: string, ordre: number, resultat = {}): PassageSalle => ({
+    ...passage,
+    id,
+    ordre,
+    statut: 'termine',
+    resultat,
+  });
+  const variante: MancheSalle = {
+    ...manche,
+    options: { mode: 'jetons', jetons: 10, par_question: true },
+    // `restants` compte les jetons gagnés : zéro gagné ne prive pas de jouer.
+    jetons: {
+      1: { depart: 10, restants: 13 },
+      2: { depart: 10, restants: 0 },
+      3: { depart: 10, restants: 4 },
+      4: { depart: 10, restants: 0 },
+    },
+    passages: [termine('a', 1), termine('b', 2, { annulee: true }), termine('c', 3), passage],
+  };
+
+  it('se reconnaît à son option', () => {
+    expect(jetonsParQuestion(variante)).toBe(true);
+    expect(jetonsParQuestion(manche)).toBe(false);
+  });
+
+  it('donne à chaque équipe les jetons de la question, même sans aucun gagné', () => {
+    expect(jetonsAPoser(variante, 2)).toBe(10);
+    expect(jetonsAPoser(manche, 4)).toBe(0);
+    const mises = misesDesEquipes(etat(), variante, passage, 10_000);
+    expect(mises.map((m) => m.statut)).toEqual(['validee', 'en_cours', 'en_cours', 'en_cours']);
+    expect(resteAPoser(mises[1]!)).toBe(8);
+  });
+
+  it('fait la moyenne sur les questions révélées, pas les annulées', () => {
+    expect(questionsJouees(variante)).toBe(2);
+    expect(moyenneDe(variante, 13)).toBe(6.5);
+    expect(moyenneDe(variante, 0)).toBe(0);
   });
 });

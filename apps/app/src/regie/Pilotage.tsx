@@ -53,7 +53,9 @@ import {
 import {
   capitainesManquants,
   jetonsDeDepartDe,
+  jetonsParQuestion,
   misesDesEquipes,
+  moyenneDe,
   resteAPoser,
   revelationPrete,
 } from '@/lib/jetons';
@@ -124,6 +126,7 @@ function libelleMode(
   manche: MancheSalle,
 ):
   | 'quiz.modeJetons'
+  | 'quiz.modeJetonsQuestion'
   | 'quiz.modeTelephone'
   | 'quiz.modeCroix'
   | 'surenchereMots.modeVoix'
@@ -142,7 +145,9 @@ function libelleMode(
     return null;
   }
   if (manche.jeu !== 'qcm2') return null;
-  if (mode === 'jetons') return 'quiz.modeJetons';
+  if (mode === 'jetons') {
+    return jetonsParQuestion(manche) ? 'quiz.modeJetonsQuestion' : 'quiz.modeJetons';
+  }
   if (mode === 'telephone') return 'quiz.modeTelephone';
   if (mode === 'croix') return 'quiz.modeCroix';
   return null;
@@ -190,6 +195,7 @@ export function Pilotage({
         podiumMots: (rang, mots) => t('motifPodiumMots', { rang, mots }),
         quiz: (survivants) => t('motifQuiz', { survivants }),
         quizJetons: (jetons) => t('motifQuizJetons', { jetons }),
+        quizJetonsPlaces: (jetons) => t('motifQuizJetonsPlaces', { jetons }),
         mime: (equipe) => t('motifMime', { equipe }),
         cinemime: (equipe) => t('motifCinemime', { equipe }),
         photo: (equipe) => t('motifPhoto', { equipe }),
@@ -541,6 +547,15 @@ export function Pilotage({
                 onClick={() => agir({ type: 'commencer', mode: 'jetons' })}
               >
                 {t('quiz.commencerJetons')}
+              </Button>
+              {/* Sans élimination : 10 jetons neufs à chaque question (2026-12-05). */}
+              <Button
+                variant="ghost"
+                className="tu-regie-keys__wide"
+                disabled={capitainesManquants(etat).length > 0}
+                onClick={() => agir({ type: 'commencer', mode: 'jetons-question' })}
+              >
+                {t('quiz.commencerJetonsQuestion')}
               </Button>
             </div>
           )}
@@ -906,6 +921,12 @@ function PanneauExplication({ etat, manche, decalageMs, agir }: PanneauProps) {
         </Button>
         <Button variant="ghost" onClick={() => agir({ type: 'expliquer', mode: 'jetons' })}>
           {t('expliquerJetons')}
+        </Button>
+        <Button
+          variant="ghost"
+          onClick={() => agir({ type: 'expliquer', mode: 'jetons-question' })}
+        >
+          {t('expliquerJetonsQuestion')}
         </Button>
       </div>
     ) : (
@@ -1816,6 +1837,8 @@ function PanneauQuiz({
   const passage = passageCourant(etat);
   const telephone = manche.options['mode'] === 'telephone';
   const jetons = manche.options['mode'] === 'jetons';
+  // Variante « 10 par question » (2026-12-05) : les jetons bien placés, pas ceux qui restent.
+  const parQuestion = jetons && jetonsParQuestion(manche);
   // Le statut « figée » suit le chrono : la liste se redessine chaque seconde de la question.
   const maintenant = useMaintenant(jetons && etape === 'question');
   const langue = etat.evenement.langues[0] ?? 'fr';
@@ -1883,7 +1906,15 @@ function PanneauQuiz({
     return (
       <section className="tu-regie__section" aria-label={tq('titre')}>
         <p className="tu-regie-item__title">
-          {tq(jetons ? 'survivantsJetons' : telephone ? 'survivantsTelephone' : 'survivantsCroix')}
+          {tq(
+            parQuestion
+              ? 'survivantsJetonsPlaces'
+              : jetons
+                ? 'survivantsJetons'
+                : telephone
+                  ? 'survivantsTelephone'
+                  : 'survivantsCroix',
+          )}
         </p>
         <ul className="tu-regie-list">
           {etat.equipes.map((e) => (
@@ -1891,7 +1922,12 @@ function PanneauQuiz({
               <span className={cx('tu-team tu-team--badge', teamModifier(e.numero))}>{e.nom}</span>
               {telephone || jetons || fini ? (
                 <span className="tu-regie-item__title" data-testid={`survivants-${e.numero}`}>
-                  {tq(jetons ? 'jetons' : 'survivants', { n: affiches(e.numero) })}
+                  {parQuestion
+                    ? tq('jetonsMoyenne', {
+                        n: affiches(e.numero),
+                        moyenne: moyenneDe(manche, affiches(e.numero)),
+                      })
+                    : tq(jetons ? 'jetons' : 'survivants', { n: affiches(e.numero) })}
                 </span>
               ) : (
                 <input
@@ -1933,7 +1969,15 @@ function PanneauQuiz({
       <p className="tu-regie__muted">
         {tq('numero', { n: passage.ordre, total: manche.passages.length })}
         {' · '}
-        {tq(jetons ? 'modeJetons' : telephone ? 'modeTelephone' : 'modeCroix')}
+        {tq(
+          parQuestion
+            ? 'modeJetonsQuestion'
+            : jetons
+              ? 'modeJetons'
+              : telephone
+                ? 'modeTelephone'
+                : 'modeCroix',
+        )}
       </p>
       <div className="tu-regie-secret">
         <p className="tu-regie-item__title">
@@ -2004,7 +2048,11 @@ function PanneauQuiz({
               </span>
               <span className={cx('tu-regie-mise__statut', `tu-regie-mise__statut--${m.statut}`)}>
                 {etape === 'reponse'
-                  ? tq('jetonsRestants', { n: m.dispo })
+                  ? parQuestion
+                    ? tq('bienPlaces', {
+                        n: typeof bonne === 'number' ? (m.repartition[bonne] ?? 0) : 0,
+                      })
+                    : tq('jetonsRestants', { n: m.dispo })
                   : tq(`statutMise.${m.statut}`, { n: resteAPoser(m) })}
               </span>
               {etape === 'question' && m.statut === 'figee' && (

@@ -17,6 +17,7 @@ const motifs = {
   rate: 'raté',
   quiz: (n: number) => `Quiz ${n}`,
   quizJetons: (n: number) => `Jetons ${n}`,
+  quizJetonsPlaces: (n: number) => `Placés ${n}`,
   podiumMots: (rang: number, mots: number) => `Podium ${rang} ${mots}`,
   mime: (equipe: string) => `Mime ${equipe}`,
   cinemime: (equipe: string) => `Ciné ${equipe}`,
@@ -411,7 +412,18 @@ describe('une touche de la régie', () => {
     intro.equipes[1]!.capitaine = 'Chloé';
     const jetons = etape(intro, { type: 'commencer', mode: 'jetons' });
     // Toutes partent avec l'effectif de la plus grande (3).
-    expect(jetons?.manche?.options).toEqual({ mode: 'jetons', jetons: 3 });
+    expect(jetons?.manche?.options).toEqual({ mode: 'jetons', jetons: 3, par_question: false });
+  });
+
+  // 2026-12-05 : variante « 10 par question », sans élimination (soirée Prop28).
+  it('Quiz en mode jetons, 10 par question : mêmes capitaines exigés, 10 jetons à chacune', () => {
+    const intro = etat({ scene: 'intro', manche_id: 'qz' });
+    intro.equipes[0]!.capitaine = 'Alice';
+    expect(etape(intro, { type: 'commencer', mode: 'jetons-question' })).toBeNull();
+    intro.equipes[1]!.capitaine = 'Chloé';
+    const variante = etape(intro, { type: 'commencer', mode: 'jetons-question' });
+    expect(variante?.pilotage).toMatchObject({ scene: 'jeu', passage_id: 'q1', etape: 'pret' });
+    expect(variante?.manche?.options).toEqual({ mode: 'jetons', jetons: 10, par_question: true });
   });
 
   it('Quiz en mode jetons : les jetons restants valent des survivants, avec leur motif', () => {
@@ -524,6 +536,19 @@ describe('une touche de la régie', () => {
         { equipe_id: 'e1', points: 200, motif: 'Jetons 2', manche_id: 'qz' },
       ]);
       expect(survivantsComptes(e, e.programme[2]!)).toEqual({ 1: 2, 2: 0, 3: 0 });
+    });
+
+    it('aux jetons, 10 par question : 10 points par jeton bien placé, avec leur motif', () => {
+      const e = finDuQuiz(
+        { mode: 'jetons', jetons: 10, par_question: true },
+        { jetons: { '1': { depart: 10, restants: 13 }, '2': { depart: 10, restants: 0 } } },
+      );
+      const fin = etape(e, { type: 'quiz', action: 'fin' });
+      expect(fin?.pilotage.etape).toBe('resultat');
+      expect(fin?.manche?.options).toEqual({ fin: true, survivants: { 1: 13, 2: 0, 3: 0 } });
+      expect(fin?.scores).toEqual([
+        { equipe_id: 'e1', points: 130, motif: 'Placés 13', manche_id: 'qz' },
+      ]);
     });
 
     it('au téléphone : les survivants comptés par la base, de même', () => {
@@ -975,6 +1000,11 @@ describe('l’explication animée', () => {
       mode: 'jetons',
     });
     expect(mime?.pilotage.etape).toBe('explication');
+    const variante = etape(intro, { type: 'expliquer', mode: 'jetons-question' });
+    expect(variante?.pilotage).toMatchObject({
+      etape: 'explication-jetons-question',
+      chrono_duree_s: 44,
+    });
   });
 
   it('arrêter ramène l’intro fixe', () => {
@@ -996,6 +1026,9 @@ describe('l’explication animée', () => {
     expect(scriptEnCours('qcm2', 'intro', 'explication')).toBe('qcm2');
     expect(scriptEnCours('qcm2', 'intro', 'explication-telephone')).toBe('qcm2-telephone');
     expect(scriptEnCours('qcm2', 'intro', 'explication-jetons')).toBe('qcm2-jetons');
+    expect(scriptEnCours('qcm2', 'intro', 'explication-jetons-question')).toBe(
+      'qcm2-jetons-question',
+    );
     expect(scriptEnCours('mime2', 'intro', 'explication-telephone')).toBeNull();
     expect(scriptEnCours('mime2', 'intro', null)).toBeNull();
     expect(scriptEnCours('mime2', 'jeu', 'explication')).toBeNull();

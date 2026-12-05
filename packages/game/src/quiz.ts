@@ -9,11 +9,18 @@ import { type ScoresParEquipe, verifierEntierPositif } from './scores';
 
 export const POINTS_PAR_SURVIVANT = 100;
 
-export function scoreQuiz(survivantsParEquipe: ScoresParEquipe): ScoresParEquipe {
+/**
+ * `parUnite` : 100 par survivant (ou jeton restant) ; 10 par jeton bien placé dans la variante
+ * « 10 par question » des jetons (2026-12-05).
+ */
+export function scoreQuiz(
+  survivantsParEquipe: ScoresParEquipe,
+  parUnite: number = POINTS_PAR_SURVIVANT,
+): ScoresParEquipe {
   const scores: ScoresParEquipe = {};
   for (const [equipe, survivants] of Object.entries(survivantsParEquipe)) {
     verifierEntierPositif(survivants, `Les survivants de l'équipe ${equipe}`);
-    scores[Number(equipe)] = survivants * POINTS_PAR_SURVIVANT;
+    scores[Number(equipe)] = survivants * parUnite;
   }
   return scores;
 }

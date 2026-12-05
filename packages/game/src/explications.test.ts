@@ -21,10 +21,16 @@ describe('scripts des explications', () => {
         ...BETA_DUELS,
         'qcm2-telephone',
         'qcm2-jetons',
+        'qcm2-jetons-question',
         'enchere2-telephones',
         'cup-tournoi',
       ]),
     );
+  });
+
+  it('les jetons « 10 par question » ont leur propre script, au Quiz seulement', () => {
+    expect(scriptExplication('qcm2', 'jetons-question')).toBe('qcm2-jetons-question');
+    expect(scriptExplication('enchere2', 'jetons-question')).toBe('enchere2');
   });
 
   it('le gobelet s’explique en tournoi seulement si on le demande', () => {

@@ -306,6 +306,17 @@ describe('pilotage du Quiz', () => {
     );
   });
 
+  // 2026-12-05 : variante « 10 par question » des jetons, 10 points par jeton bien placé.
+  it('la fin des questions compte au barème qu’on lui donne', () => {
+    const fin = appliquerQuiz(q('reponse', false), {
+      type: 'fin',
+      survivants: { 1: 32, 2: 0 },
+      parUnite: 10,
+    });
+    expect(fin.points).toEqual({ 1: 320, 2: 0 });
+    expect(fin.resultat).toEqual({ survivants: { 1: 32, 2: 0 } });
+  });
+
   it('une question annulée mène à la suivante, ou aux survivants si c’était la dernière', () => {
     expect(appliquerQuiz(q('question'), { type: 'annuler' })).toEqual({
       etape: 'pret',

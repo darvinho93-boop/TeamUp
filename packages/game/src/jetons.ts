@@ -41,3 +41,18 @@ export function miseValide(
 export function jetonsApres(repartition: readonly number[], bonne: number): number {
   return repartition[bonne] ?? 0;
 }
+
+/**
+ * Variante « 10 par question » (2026-12-05, soirée Prop28) : sans élimination. À chaque question,
+ * le capitaine reçoit 10 jetons neufs et les répartit ; ceux posés sur la bonne réponse sont
+ * gagnés, les autres perdus, et la question suivante repart à 10. À la fin, la moyenne de jetons
+ * bien placés par question, et 10 points par jeton bien placé (500 au plus sur 5 questions).
+ */
+export const JETONS_PAR_QUESTION = 10;
+export const POINTS_PAR_JETON_PLACE = 10;
+
+/** La moyenne de jetons bien placés par question jouée, à un chiffre après la virgule. */
+export function moyenneParQuestion(gagnes: number, questions: number): number {
+  if (questions <= 0) return 0;
+  return Math.round((gagnes / questions) * 10) / 10;
+}

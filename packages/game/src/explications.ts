@@ -13,10 +13,19 @@ import type { ModeSurenchere } from './surenchere';
  * scripts pour l'un, deux pour l'autre.
  */
 export type ScriptExplication =
-  GameCode | 'qcm2-telephone' | 'qcm2-jetons' | 'enchere2-telephones' | 'cup-tournoi';
+  | GameCode
+  | 'qcm2-telephone'
+  | 'qcm2-jetons'
+  | 'qcm2-jetons-question'
+  | 'enchere2-telephones'
+  | 'cup-tournoi';
 
-/** Le mode qu'une explication présente : Quiz, Surenchère, ou gobelet en tournoi (2026-11-21). */
-export type ModeExplication = ModeQuiz | ModeSurenchere | 'tournoi';
+/**
+ * Le mode qu'une explication présente : Quiz, Surenchère, ou gobelet en tournoi (2026-11-21).
+ * `jetons-question` : le Quiz aux jetons dans sa variante « 10 par question » (2026-12-05) ;
+ * c'est aussi le mode que la régie demande au lancement pour cette variante.
+ */
+export type ModeExplication = ModeQuiz | ModeSurenchere | 'tournoi' | 'jetons-question';
 
 /** Ce que l'écran dessine pour une carte. */
 export type VisuelExplication =
@@ -115,6 +124,14 @@ export const SCRIPTS_EXPLICATION: Record<ScriptExplication, readonly CarteExplic
     carte('jetons-perdus', 9),
     carte('jetons-restants', 8),
   ],
+  // Variante « 10 par question » (2026-12-05) : mêmes décors, sans élimination.
+  'qcm2-jetons-question': [
+    carte('quadrants', 9),
+    carte('jetons-capitaine', 9),
+    carte('repartition', 9),
+    carte('jetons-perdus', 9),
+    carte('jetons-restants', 8),
+  ],
   enchere2: [carte('champions', 9), carte('encheres', 9), carte('chrono', 9), carte('verdict', 9)],
   // Mode téléphones (2026-11-08) : les capitaines tapent leurs mots, tous en même temps.
   'enchere2-telephones': [
@@ -187,6 +204,7 @@ export function scriptExplication(
   if (jeu !== 'qcm2') return jeu;
   if (mode === 'telephone') return 'qcm2-telephone';
   if (mode === 'jetons') return 'qcm2-jetons';
+  if (mode === 'jetons-question') return 'qcm2-jetons-question';
   return jeu;
 }
 

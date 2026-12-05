@@ -14,6 +14,7 @@ import {
   etatPaliers,
   formatChrono,
   PALIERS,
+  POINTS_PAR_JETON_PLACE,
   POINTS_PAR_SURVIVANT,
   POINTS_RATE_PAR_AUTRE_EQUIPE,
   POINTS_TENU,
@@ -42,6 +43,7 @@ import {
   scriptEnCours,
 } from '@/lib/pilotage';
 import { enTeteDuTheme } from '@/lib/mots';
+import { jetonsAPoser, jetonsParQuestion, moyenneDe } from '@/lib/jetons';
 import {
   arretDe,
   bandeDuRouleau,
@@ -1460,8 +1462,11 @@ function Quiz({ etat, decalageMs, manche }: Props & { manche: MancheSalle }) {
   const passage = passageCourant(etat);
   const telephone = manche.options['mode'] === 'telephone';
   const jetons = manche.options['mode'] === 'jetons';
+  // Variante « 10 par question » (2026-12-05) : toutes les équipes misent à chaque question, et
+  // la fin du quiz montre la moyenne de jetons bien placés.
+  const parQuestion = jetons && jetonsParQuestion(manche);
   // Mode jetons : les équipes qui ont encore des jetons (pastilles possibles, mises attendues).
-  const enJeu = etat.equipes.filter((e) => (manche.jetons?.[String(e.numero)]?.restants ?? 0) > 0);
+  const enJeu = etat.equipes.filter((e) => jetonsAPoser(manche, e.numero) > 0);
   const zones = useRef<HTMLOListElement>(null);
   const fin = useRef<HTMLUListElement>(null);
   const seule = useRef<HTMLDivElement>(null);
@@ -1533,12 +1538,17 @@ function Quiz({ etat, decalageMs, manche }: Props & { manche: MancheSalle }) {
                 <li key={e.id} className={cx('tu-stage-team', teamModifier(e.numero))}>
                   <span className="tu-stage-team__nom">{e.nom}</span>
                   <span className="tu-stage-fin-quiz__nombre">
-                    {t(jetons ? 'jetons' : 'survivants', { n })}
+                    {parQuestion
+                      ? t('moyenneJetons', {
+                          moyenne: moyenneDe(manche, n),
+                          max: manche.jetons?.[String(e.numero)]?.depart ?? 0,
+                        })
+                      : t(jetons ? 'jetons' : 'survivants', { n })}
                   </span>
                   {valide && (
                     <PointsQuiDefilent
                       className="tu-stage-fin-quiz__points"
-                      points={n * POINTS_PAR_SURVIVANT}
+                      points={n * (parQuestion ? POINTS_PAR_JETON_PLACE : POINTS_PAR_SURVIVANT)}
                       actif={resultatVu}
                     />
                   )}

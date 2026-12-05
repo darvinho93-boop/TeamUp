@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button, cx } from '@teamup/ui/react';
-import { totalMise, type Repartition } from '@teamup/game';
+import { moyenneParQuestion, totalMise, type Repartition } from '@teamup/game';
 import type { EtatJoueur, QuizJetons as Quiz, RefusMise } from '@/lib/partie';
 import { ChronoQuestion, LETTRES, QuestionSeule } from './quizCommun';
 import {
@@ -141,7 +141,24 @@ export function QuizJetons({
     return <p className="tu-quiz__statut">{t('jetons.sansEquipe')}</p>;
   }
 
+  // Variante « 10 par question » (2026-12-05) : des jetons neufs à chaque question, la moyenne
+  // de l'équipe à la fin, jamais « plus de jetons ».
+  const parQuestion = quiz.par_question === true;
+
   if (quiz.etape === 'survivants' || quiz.etape === 'resultat') {
+    if (parQuestion) {
+      return (
+        <div className="tu-quiz__fin">
+          <p className="tu-quiz__titre">{t('fin')}</p>
+          <p className="tu-quiz__statut tu-quiz__statut--in">
+            {t('jetons.moyenne', {
+              moyenne: moyenneParQuestion(quiz.gagnes ?? 0, quiz.questions ?? 0),
+              max: quiz.jetons,
+            })}
+          </p>
+        </div>
+      );
+    }
     return (
       <div className="tu-quiz__fin">
         <p className="tu-quiz__titre">{t('fin')}</p>
@@ -161,7 +178,9 @@ export function QuizJetons({
     return (
       <div className="tu-quiz__fin">
         <p className="tu-quiz__statut tu-quiz__statut--in">
-          {t('jetons.equipe', { n: quiz.jetons })}
+          {parQuestion
+            ? t('jetons.parQuestion', { n: quiz.jetons })
+            : t('jetons.equipe', { n: quiz.jetons })}
         </p>
         <p className="tu-player__lead">
           {quiz.jetons === 0
@@ -179,8 +198,10 @@ export function QuizJetons({
   }
 
   const statut = revelee
-    ? t('jetons.restants', { n: quiz.jetons })
-    : quiz.jetons === 0
+    ? parQuestion
+      ? t('jetons.bienPlaces', { n: quiz.jetons })
+      : t('jetons.restants', { n: quiz.jetons })
+    : quiz.jetons === 0 && !parQuestion
       ? t('jetons.plusDeJetons')
       : quiz.fige
         ? t('jetons.fige')

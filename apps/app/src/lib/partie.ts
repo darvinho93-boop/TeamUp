@@ -95,6 +95,14 @@ export interface QuizJetons extends QuizCommun {
   valide: boolean;
   /** Chrono écoulé sans validation : seule la régie rouvre la mise. */
   fige: boolean;
+  /**
+   * Variante « 10 par question » (2026-12-05) : `jetons` vaut les jetons de la question, puis,
+   * une fois révélée, ceux posés sur la bonne réponse. `gagnes` et `questions` donnent la moyenne
+   * de l'équipe. Absents d'une base sans la migration `20261205090000` : le mode habituel.
+   */
+  par_question?: boolean;
+  gagnes?: number | null;
+  questions?: number | null;
 }
 
 export type QuizJoueur = QuizTelephone | QuizJetons;

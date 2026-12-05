@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { jetonsApres, jetonsDeDepart, miseValide, totalMise } from './jetons';
+import {
+  JETONS_PAR_QUESTION,
+  jetonsApres,
+  jetonsDeDepart,
+  miseValide,
+  moyenneParQuestion,
+  POINTS_PAR_JETON_PLACE,
+  totalMise,
+} from './jetons';
 import { scoreQuiz } from './quiz';
 
 describe('les jetons de départ', () => {
@@ -47,5 +55,28 @@ describe('après une question', () => {
 
   it('les jetons restants se comptent comme des survivants : × 100', () => {
     expect(scoreQuiz({ 1: jetonsApres([8, 0, 1, 4], 0), 2: 0 })).toEqual({ 1: 800, 2: 0 });
+  });
+});
+
+describe('la variante « 10 par question »', () => {
+  it('donne 10 jetons à chaque question, à poser tous pour valider', () => {
+    expect(JETONS_PAR_QUESTION).toBe(10);
+    expect(miseValide([6, 4, 0, 0], JETONS_PAR_QUESTION, true)).toBe(true);
+    expect(miseValide([6, 3, 0, 0], JETONS_PAR_QUESTION, true)).toBe(false);
+  });
+
+  it('fait la moyenne des jetons bien placés sur les questions jouées', () => {
+    expect(moyenneParQuestion(32, 5)).toBe(6.4);
+    expect(moyenneParQuestion(10, 3)).toBe(3.3);
+    expect(moyenneParQuestion(50, 5)).toBe(10);
+    expect(moyenneParQuestion(0, 0)).toBe(0);
+  });
+
+  it('vaut 10 points par jeton bien placé : 500 au plus sur 5 questions', () => {
+    expect(scoreQuiz({ 1: 32, 2: 0, 3: 50 }, POINTS_PAR_JETON_PLACE)).toEqual({
+      1: 320,
+      2: 0,
+      3: 500,
+    });
   });
 });

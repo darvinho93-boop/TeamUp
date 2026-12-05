@@ -56,8 +56,12 @@ export type ActionQuiz =
   | { type: 'expliquer' }
   | { type: 'annuler' }
   | { type: 'suivante' }
-  /** `survivants` : le compte de l'app (téléphone, jetons), qui valide du même geste. */
-  | { type: 'fin'; survivants?: ScoresParEquipe }
+  /**
+   * `survivants` : le compte de l'app (téléphone, jetons), qui valide du même geste ;
+   * `parUnite` : les points de chacun (100 par défaut, 10 par jeton bien placé dans la variante
+   * « 10 par question », 2026-12-05).
+   */
+  | { type: 'fin'; survivants?: ScoresParEquipe; parUnite?: number }
   | { type: 'valider'; survivants: ScoresParEquipe };
 
 export interface EtatQuiz {
@@ -104,11 +108,11 @@ export function actionsQuiz(etat: EtatQuiz): ActionQuiz['type'][] {
   }
 }
 
-function valide(survivants: ScoresParEquipe): TransitionQuiz {
+function valide(survivants: ScoresParEquipe, parUnite?: number): TransitionQuiz {
   return {
     etape: 'resultat',
     chrono: 'garder',
-    points: scoreQuiz(survivants),
+    points: scoreQuiz(survivants, parUnite),
     resultat: { survivants: { ...survivants } },
   };
 }
@@ -144,7 +148,7 @@ export function appliquerQuiz(etat: EtatQuiz, action: ActionQuiz): TransitionQui
       return { etape: 'pret', chrono: 'garder', propositions: 0 };
     case 'fin':
       return action.survivants
-        ? valide(action.survivants)
+        ? valide(action.survivants, action.parUnite)
         : { etape: 'survivants', chrono: 'garder' };
     case 'valider':
       return valide(action.survivants);

@@ -62,8 +62,10 @@ import {
   type EtapeSurenchere,
   type EtapeTournoi,
   type GameCode,
+  JETONS_PAR_QUESTION,
   type ModeExplication,
   type ModeQuiz,
+  POINTS_PAR_JETON_PLACE,
   type ModeSurenchere,
   type ScoresParEquipe,
   type ScriptExplication,
@@ -71,7 +73,7 @@ import {
 import { CONNAISSANCE_DUREE_S } from './cartes';
 import { DUREE_DEVOILEMENT_MS } from './devoilement';
 import { extraitDe } from './extraits';
-import { capitainesManquants, jetonsDeDepartDe } from './jetons';
+import { capitainesManquants, jetonsDeDepartDe, jetonsParQuestion } from './jetons';
 import {
   chronoTourPortrait,
   elimineesDeLaManche,
@@ -199,6 +201,8 @@ export interface Motifs {
   quiz: (survivants: number) => string;
   /** Quiz en mode jetons : les jetons restants, comptés comme des survivants. */
   quizJetons: (jetons: number) => string;
+  /** Variante « 10 par question » (2026-12-05) : les jetons bien placés sur tout le quiz. */
+  quizJetonsPlaces?: (jetons: number) => string;
   mime: (equipe: string) => string;
   cinemime: (equipe: string) => string;
   photo: (equipe: string) => string;
@@ -222,6 +226,7 @@ type ModeExpliqueAPart = Exclude<ModeExplication, 'croix' | 'voix'>;
 const ETAPES_EXPLICATION_MODE: Record<ModeExpliqueAPart, string> = {
   telephone: 'explication-telephone',
   jetons: 'explication-jetons',
+  'jetons-question': 'explication-jetons-question',
   telephones: 'explication-telephones',
   tournoi: 'explication-tournoi',
 };
@@ -675,7 +680,9 @@ export function calculerEtape(
           ecriture.ouvrirLaSoiree = etat.evenement.statut === 'preparation';
           return ecriture;
         }
-        const demande = commande.mode;
+        // « Mode jetons (10 par question) » (2026-12-05) : le mode jetons, dans sa variante.
+        const parQuestion = commande.mode === 'jetons-question';
+        const demande = parQuestion ? 'jetons' : commande.mode;
         const mode: ModeQuiz =
           modeFixe ??
           ((MODES_QUIZ as readonly unknown[]).includes(demande) ? (demande as ModeQuiz) : 'croix');
@@ -694,9 +701,17 @@ export function calculerEtape(
           statut: 'en_cours',
           // Le mode du quiz se choisit au lancement de la manche (spec v3), la croix d'abord ;
           // une reprise le garde, jetons de départ compris.
+          // La variante est toujours écrite : une relance (`recommencer_manche`) garde les options.
           ...(manche.jeu === 'qcm2' && !modeFixe
             ? {
-                options: mode === 'jetons' ? { mode, jetons: jetonsDeDepartDe(etat) } : { mode },
+                options:
+                  mode === 'jetons'
+                    ? {
+                        mode,
+                        jetons: parQuestion ? JETONS_PAR_QUESTION : jetonsDeDepartDe(etat),
+                        par_question: parQuestion,
+                      }
+                    : { mode },
               }
             : {}),
         };
@@ -816,7 +831,12 @@ export function calculerEtape(
           commande.type === 'survivants'
             ? { type: 'valider', survivants: commande.survivants }
             : comptes
-              ? { type: 'fin', survivants: comptes }
+              ? {
+                  type: 'fin',
+                  survivants: comptes,
+                  // Variante « 10 par question » : 10 points par jeton bien placé (2026-12-05).
+                  ...(jetonsParQuestion(manche) ? { parUnite: POINTS_PAR_JETON_PLACE } : {}),
+                }
               : { type: commande.action };
         // Les propositions affichées une à une vivent dans `indices` (inutilisé par le quiz
         // jusque-là) ; le chrono lancé, c'est un départ posé par la base (2026-10-18).
@@ -867,9 +887,11 @@ export function calculerEtape(
               ecriture.scores.push({
                 equipe_id: equipe.id,
                 points,
-                motif: (manche.options['mode'] === 'jetons' ? motifs.quizJetons : motifs.quiz)(
-                  valides?.[Number(numero)] ?? 0,
-                ),
+                motif: (manche.options['mode'] !== 'jetons'
+                  ? motifs.quiz
+                  : jetonsParQuestion(manche)
+                    ? (motifs.quizJetonsPlaces ?? motifs.quizJetons)
+                    : motifs.quizJetons)(valides?.[Number(numero)] ?? 0),
                 manche_id: manche.id,
               });
             }

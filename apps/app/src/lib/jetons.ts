@@ -4,7 +4,13 @@
  * chrono, déblocage) ; ces règles ne font que l'annoncer à l'animateur.
  */
 
-import { jetonsDeDepart, MISE_VIDE, totalMise, type Repartition } from '@teamup/game';
+import {
+  jetonsDeDepart,
+  MISE_VIDE,
+  moyenneParQuestion,
+  totalMise,
+  type Repartition,
+} from '@teamup/game';
 import type { EquipeSalle, EtatSalle, MancheSalle, PassageSalle } from './salle';
 
 /** Les équipes qui ont des joueurs mais pas de capitaine : le mode jetons ne peut pas partir. */
@@ -15,6 +21,32 @@ export function capitainesManquants(etat: EtatSalle): EquipeSalle[] {
 /** Toutes les équipes partent avec l'effectif de la plus grande. */
 export function jetonsDeDepartDe(etat: EtatSalle): number {
   return jetonsDeDepart(etat.equipes.map((e) => e.joueurs));
+}
+
+/**
+ * Variante « 10 par question » (2026-12-05) : posée au lancement dans `options.par_question`.
+ * Chaque question donne ses jetons (`jetons[n].depart`) ; `jetons[n].restants` compte alors ceux
+ * que l'équipe a gagnés depuis le début du quiz.
+ */
+export function jetonsParQuestion(manche: MancheSalle): boolean {
+  return manche.options['par_question'] === true;
+}
+
+/** Les jetons qu'une équipe peut poser sur la question en cours. */
+export function jetonsAPoser(manche: MancheSalle, numero: number): number {
+  const jetons = manche.jetons?.[String(numero)];
+  return (jetonsParQuestion(manche) ? jetons?.depart : jetons?.restants) ?? 0;
+}
+
+/** Les questions qui comptent : révélées, pas annulées. */
+export function questionsJouees(manche: MancheSalle): number {
+  return manche.passages.filter((p) => p.statut === 'termine' && p.resultat['annulee'] !== true)
+    .length;
+}
+
+/** La moyenne de jetons bien placés par question d'une équipe, dans la variante. */
+export function moyenneDe(manche: MancheSalle, gagnes: number): number {
+  return moyenneParQuestion(gagnes, questionsJouees(manche));
 }
 
 export type StatutMise = 'validee' | 'en_cours' | 'figee' | 'sans_jetons';
@@ -46,7 +78,7 @@ export function misesDesEquipes(
     ecouleMs > (duree + 1) * 1000;
   return etat.equipes.map((equipe) => {
     const mise = passage.mises?.[String(equipe.numero)];
-    const dispo = manche.jetons?.[String(equipe.numero)]?.restants ?? 0;
+    const dispo = jetonsAPoser(manche, equipe.numero);
     const repartition = mise?.repartition ?? MISE_VIDE;
     const debloquee = mise?.debloquee ?? false;
     const statut: StatutMise =
