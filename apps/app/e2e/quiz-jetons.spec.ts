@@ -156,7 +156,8 @@ test('le capitaine mise pour son équipe ; figée au chrono, la régie la déblo
   // --- Sans capitaine, le mode jetons ne part pas.
   await regie.getByRole('button', { name: 'Présenter' }).first().click();
   await expect(scene('intro')).toBeVisible({ timeout: 30_000 });
-  const jetons = regie.getByRole('button', { name: /^Mode jetons/ });
+  // Depuis le 2026-12-05, « Mode jetons (10 par question…) » la suit : le libellé entier.
+  const jetons = regie.getByRole('button', { name: /^Mode jetons \(le capitaine/ });
   await expect(jetons).toBeDisabled();
   await expect(regie.getByTestId('capitaines-jetons')).toContainText('Aucun capitaine');
 
@@ -298,6 +299,164 @@ test('le capitaine mise pour son équipe ; figée au chrono, la régie la déblo
     .select('equipe_id, points, motif')
     .eq('evenement_id', evenement.id);
   expect(scores).toEqual([{ equipe_id: equipe(1), points: 200, motif: 'Quiz – 2 jetons' }]);
+});
+
+/**
+ * Variante « 10 par question » (2026-12-05, soirée Prop28) : sans élimination, 10 jetons neufs à
+ * chaque question, la moyenne de jetons bien placés à la fin, 10 points par jeton bien placé.
+ */
+test('jetons, 10 par question : personne n’est éliminé, la moyenne à la fin', async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(240_000);
+  const evenement = await creerEvenementJetable({ equipes: 2, langues: ['fr'] });
+  evenements.push(evenement.id);
+  const { code } = evenement;
+  await preparerQuiz(evenement.id);
+  const service = clientService();
+  const { data: equipes } = await service
+    .from('equipes')
+    .select('id, numero')
+    .eq('evenement_id', evenement.id)
+    .order('numero');
+  const equipe = (n: number) => equipes!.find((e) => e['numero'] === n)!['id'] as string;
+  const placer = async (prenom: string, numero: number, capitaine = false) => {
+    const { error } = await service
+      .from('joueurs')
+      .update({ equipe_id: equipe(numero), capitaine })
+      .eq('evenement_id', evenement.id)
+      .eq('prenom', prenom);
+    if (error) throw new Error(error.message);
+  };
+
+  // Alice, capitaine de l'équipe 1, au téléphone ; Chloé, capitaine de l'équipe 2, par l'API.
+  const alice = await (await browser.newContext()).newPage();
+  expect(
+    (
+      await alice.request.post(`/api/partie/${code}/rejoindre`, {
+        data: { prenom: 'Alice', langue: 'fr' },
+      })
+    ).status(),
+  ).toBe(200);
+  await placer('Alice', 1, true);
+  const chloe = await request.newContext({
+    baseURL: baseURL!,
+    extraHTTPHeaders: { connection: 'close' },
+  });
+  expect(
+    (
+      await chloe.post(`/api/partie/${code}/rejoindre`, { data: { prenom: 'Chloé', langue: 'fr' } })
+    ).status(),
+  ).toBe(200);
+  await placer('Chloé', 2, true);
+  await alice.goto(`/${code}`);
+  const miser = (repartition: number[], valider = false) =>
+    chloe.post(`/api/partie/${code}/mise`, { data: { repartition, valider } });
+
+  const regie = await connecterRegie(browser);
+  const ecran = await ouvrirEcran(browser, regie, code);
+  const scene = (nom: string, etape = '') =>
+    ecran.locator(`[data-scene="${nom}"]${etape ? `[data-etape="${etape}"]` : ''}`);
+  await regie.goto(`/regie/${code}/pilotage`);
+  await regie.getByRole('button', { name: 'Présenter' }).first().click();
+  await expect(scene('intro')).toBeVisible({ timeout: 30_000 });
+
+  // Son explication animée : 10 jetons neufs à chaque question.
+  await regie.getByRole('button', { name: 'Expliquer (jetons, 10 par question)' }).click();
+  const explication = ecran.locator('[data-scene="explication"]');
+  await expect(explication).toHaveAttribute('data-carte', '2', { timeout: 12_000 });
+  await expect(ecran.getByTestId('phrase-explication')).toContainText(
+    'votre capitaine reçoit 10 jetons neufs',
+  );
+  await regie.getByRole('button', { name: "Arrêter l'explication" }).click();
+  await expect(scene('intro')).toBeVisible();
+
+  await regie.getByRole('button', { name: /^Mode jetons \(10 par question/ }).click();
+  await expect(scene('qcm2', 'pret')).toBeVisible();
+  await expect(alice.locator('.tu-quiz__statut')).toHaveText('10 jetons à chaque question', {
+    timeout: 8000,
+  });
+
+  const plus = (lettre: string) =>
+    alice.getByRole('button', { name: `Ajouter un jeton sur la réponse ${lettre}` });
+  const poser = async (parLettre: Record<string, number>) => {
+    for (const [lettre, n] of Object.entries(parLettre)) {
+      for (let i = 0; i < n; i++) await plus(lettre).click();
+    }
+    await expect(alice.getByTestId('statut-quiz')).toHaveText(/Tous les jetons sont posés/);
+    await alice.getByRole('button', { name: 'Valider la mise' }).click();
+    await expect(regie.getByTestId('regie-mise-1')).toHaveAttribute('data-statut', 'validee', {
+      timeout: 5000,
+    });
+  };
+  const question = async () => {
+    await regie.getByRole('button', { name: 'Afficher la question' }).click();
+    await expect(scene('qcm2', 'question')).toBeVisible();
+    await ouvrirLaQuestion(regie);
+    await expect(plus('A')).toBeVisible({ timeout: 5000 });
+  };
+  const reveler = async () => {
+    await expect(regie.getByRole('button', { name: 'Révéler la réponse' })).toBeEnabled({
+      timeout: 5000,
+    });
+    await regie.getByRole('button', { name: 'Révéler la réponse' }).click();
+    await expect(ecran.getByTestId('bonne-reponse')).toBeVisible();
+  };
+
+  // --- Question 1 (bonne : B). Alice : 6 sur B, 4 sur C. Chloé : tout sur C.
+  await question();
+  await expect(alice.getByTestId('statut-quiz')).toHaveText('Reste 10 jetons à poser');
+  await poser({ B: 6, C: 4 });
+  expect((await miser([0, 0, 9, 0], true)).status()).toBe(422);
+  expect((await miser([0, 0, 10, 0], true)).status()).toBe(200);
+  await reveler();
+  await expect(alice.getByTestId('statut-quiz')).toHaveText('6 jetons bien placés !', {
+    timeout: 5000,
+  });
+  await expect(regie.getByTestId('regie-mise-1')).toContainText('6 bien placés');
+  await expect(regie.getByTestId('regie-mise-2')).toContainText('aucun bien placé');
+
+  // --- Question 2 (bonne : C). L'équipe 2 n'a rien gagné : elle rejoue avec 10 jetons neufs.
+  await regie.getByRole('button', { name: 'Question suivante' }).click();
+  await question();
+  await expect(regie.getByTestId('regie-mise-2')).toHaveAttribute('data-statut', 'en_cours');
+  await expect(alice.getByTestId('statut-quiz')).toHaveText('Reste 10 jetons à poser');
+  await poser({ C: 10 });
+  expect((await miser([0, 0, 10, 0], true)).status()).toBe(200);
+  await reveler();
+  await expect(alice.getByTestId('statut-quiz')).toHaveText('10 jetons bien placés !', {
+    timeout: 5000,
+  });
+
+  // --- Question 3 (bonne : A). Alice : 5 sur A, 5 sur B ; Chloé : tout sur A. La quatrième
+  // n'est pas jouée : la moyenne se fait sur trois questions.
+  await regie.getByRole('button', { name: 'Question suivante' }).click();
+  await question();
+  await poser({ A: 5, B: 5 });
+  expect((await miser([10, 0, 0, 0], true)).status()).toBe(200);
+  await reveler();
+  await regie.getByRole('button', { name: 'Terminer le quiz ici', exact: true }).click();
+  await regie.getByRole('button', { name: 'Confirmer : Terminer le quiz ici' }).click();
+
+  // Équipe 1 : 6 + 10 + 5 = 21 (7 de moyenne) ; équipe 2 : 0 + 10 + 10 = 20 (6,7).
+  await expect(scene('qcm2', 'resultat')).toBeVisible();
+  await expect(regie.getByTestId('survivants-1')).toHaveText('21 jetons · 7 sur 10 en moyenne');
+  await expect(regie.getByTestId('survivants-2')).toHaveText('20 jetons · 6,7 sur 10 en moyenne');
+  await expect(ecran.getByTestId('survivants')).toContainText('7 sur 10 en moyenne');
+  await expect(ecran.getByTestId('survivants')).toContainText('6,7 sur 10 en moyenne');
+  await expect(alice.locator('.tu-quiz__fin')).toContainText('7 sur 10 en moyenne', {
+    timeout: 8000,
+  });
+  const { data: scores } = await service
+    .from('scores')
+    .select('equipe_id, points, motif')
+    .eq('evenement_id', evenement.id)
+    .order('points', { ascending: false });
+  expect(scores).toEqual([
+    { equipe_id: equipe(1), points: 210, motif: 'Quiz – 21 jetons bien placés' },
+    { equipe_id: equipe(2), points: 200, motif: 'Quiz – 20 jetons bien placés' },
+  ]);
 });
 
 /**
