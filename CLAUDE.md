@@ -2376,8 +2376,8 @@ vrai téléphone dans un navigateur ; chaque version jouée une fois, la version
     coupe faite 2,5 s après le début du karaoké y a encore pris jusqu'à 4,2 s.
 - **Reste à gagner** : à 100 joueurs, une lecture `etat_ecran` appelle `anime()` 571 fois. Sans charge,
   elle prend environ 60 ms, contre 17 ms sans la RLS, et 0,46 s au moment d'un buzz. Ne lire les
-  joueurs qu'une fois, à résultat identique, ne fait gagner que 16 % (essayé, annulé). Changer les
-  politiques reste **à trancher**, après le mariage.
+  joueurs qu'une fois, à résultat identique, ne fait gagner que 16 % (essayé, annulé). Tranché le
+  2026-12-13 : `etat_ecran` vérifie les droits une fois (voir « retours du mariage »).
 - e2e : `blind.spec.ts` (doigt posé, lecture complète lente, lecture en retard ignorée, fête absente
   de l'aperçu). Essais hors dépôt : `blindBuzz` de `Majorie & Harri/Répétition/repetition.mjs`.
 
@@ -2488,6 +2488,24 @@ part) ; **5 s d'écoute** avant le buzz ; le classement **à l'écran et au tél
   `tests/blind.test.ts` et `tests/classement-public.test.ts` (base), `e2e/blind.spec.ts` (compte à
   rebours, refus, bouton à `pret`), `e2e/parcours-joueur.spec.ts`, `e2e/programme-classement.spec.ts`
   (8 équipes et 7 jeux en 1 920 × 1 080).
+- **`etat_ecran` vérifie les droits une fois par lecture** (migration `20261214090000`) :
+  `security definer`, avec la garde `public.anime(e.id)` dans son `where` (sinon `null`, comme
+  quand la RLS cachait l'événement). La RLS appelait `anime()` à chaque ligne lue : 150 à 177 ms par lecture sur
+  PS4EPT (73 joueurs), 35 ms après, réponse identique sur les 7 soirées locales, écran et régie.
+  **Toute reprise future d'`etat_ecran` garde `security definer` et cette garde**, et ses lectures
+  restent bornées à la soirée (événement, manche ou passage), fonctions appelées comprises.
+  `tests/pilotage.test.ts` : autre animateur, animateur désactivé, code inconnu → `null` ; admin
+  lit ; anon refusé.
+- **Lecture rapide des mots** de la Surenchère au téléphone (`lib/mots.ts`, `attendDesMots`,
+  `avecLesMots`, `garderLesMots`) : pendant le chrono, un signal `mises` fait lire les seules lignes
+  de `mots_surenchere` du thème (les comptes à l'écran, les listes à la régie), et la relecture
+  complète suit 400 ms après, une pour la rafale. Même principe que le buzz du Blind test.
+- Préparation sur téléphone : l'aperçu des marques (logo du partenaire) passe le nom sous le
+  pictogramme. Côte à côte, ils élargissaient la page, et le navigateur décalait les appuis
+  (`duels-export` rouge du 04/12 au 13/12). Une page de la régie ne doit jamais dépasser la largeur.
+- Sur la base du PC, il y a un second admin : `back-office.test.ts` (« dernier admin actif ») y
+  désactive alors `admin@teamup.test`, et les tests qui ont besoin de lui échouent ensuite. Le
+  réactiver en SQL après une suite complète ; en CI, il est le seul admin.
 - Sur le PC des soirées : le worktree n'a pas `supabase/.temp` (ignoré). Sans ses fichiers de version,
   `supabase start` prend un stockage plus ancien que celui qui a migré la base, et tout dépôt échoue
   (`42P10`). Recopier `*-version` et `storage-migration` depuis le dossier principal avant de démarrer.
