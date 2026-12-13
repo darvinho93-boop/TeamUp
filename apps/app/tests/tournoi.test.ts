@@ -332,15 +332,18 @@ describe('budget de minutes', () => {
       }),
     );
 
+  // Transitions comprises (+ 15 %) : la séquence n'a pas encore été mesurée en soirée.
+  const sequences = (n: number) => Math.round(n * SEQUENCE_TOURNOI_S * 1.15);
+
   it('compte les joueurs tirés, sinon ceux attendus, sinon seize', () => {
     const f = { format: 'tournoi', gobelets: 16 };
-    expect(chiffrer({ ...f, joueurs: 100 }, 20)).toBe(11 * SEQUENCE_TOURNOI_S);
-    expect(chiffrer(f, 100)).toBe(11 * SEQUENCE_TOURNOI_S);
-    expect(chiffrer(f, 0)).toBe(5 * SEQUENCE_TOURNOI_S);
-    expect(chiffrer(f)).toBe(5 * SEQUENCE_TOURNOI_S);
+    expect(chiffrer({ ...f, joueurs: 100 }, 20)).toBe(sequences(11));
+    expect(chiffrer(f, 100)).toBe(sequences(11));
+    expect(chiffrer(f, 0)).toBe(sequences(5));
+    expect(chiffrer(f)).toBe(sequences(5));
   });
 
-  it('laisse les duels simples comme avant', () => {
-    expect(chiffrer({ duels: 3 })).toBe(135);
+  it('chiffre les duels simples un par un', () => {
+    expect(chiffrer({ duels: 3 })).toBe(3 * 90);
   });
 });

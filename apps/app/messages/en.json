@@ -336,7 +336,8 @@
       "equipes": "Teams",
       "retirer": "Remove",
       "programme": "Programme",
-      "duree": "Estimated length: {total} min ({chronos} of play + {transitions} of transitions), for a {creneau} min slot.",
+      "duree": "Estimated length of the games: {total} min ({jeux} of play + {ouvertures} of introductions), for a {creneau} min slot.",
+      "accueil": "Before the first game, allow about {minutes} min for welcoming guests and forming the teams{invites, plural, =0 {} one { (# guest)} other { (# guests)}}, outside the slot.",
       "depassement": "The programme runs {minutes} min over the slot: remove a turn, a theme or a game.",
       "sansContenu": "{n, plural, one {# question, theme or song has no content: pick it before the event, or the screen will stay empty.} other {# questions, themes or songs have no content: pick them before the event, or the screen will stay empty.}}",
       "programmeVide": "No games in the programme yet.",
@@ -547,6 +548,11 @@
       "qrALEcran": "Sign-up QR code on screen · {n, plural, =0 {nobody signed up yet} one {# signed up} other {# signed up}}",
       "formerALaSalle": "Form the teams in the Room",
       "aLEcran": "On screen: {scene}",
+      "finPrevue": {
+        "reste": "About {minutes} min of play left · expected to end around {heure}",
+        "creneau": "slot until {heure}",
+        "depasse": "The programme runs about {minutes} min over the slot: remove a game or some turns."
+      },
       "pointsCommuns": "Common ground",
       "surenchere": "Bidding war",
       "reponse": "Answer (only you can see it)",

@@ -4,6 +4,7 @@ import {
   dureeReelleS,
   dureeSoireeS,
   mesureParJeu,
+  resteDuProgramme,
   tauxConnexion,
   type MancheMesuree,
 } from '../src/lib/mesure';
@@ -23,11 +24,84 @@ const manche = (
 });
 
 describe('durée prévue d’une manche', () => {
-  it('reprend les chronos de la spec, plus 15 % de transitions', () => {
-    // Points communs : 130 s par équipe ; 4 équipes = 520 s, + 15 % = 598 s.
-    expect(dureePrevueS(manche('list2', 4, null, null))).toBe(598);
-    // Tête, épaule, gobelet : 45 s par duel ; 3 duels = 135 s, + 15 % = 155 s.
-    expect(dureePrevueS(manche('cup', 3, null, null, { duels: 3 }))).toBe(155);
+  it('compte ses unités au temps mesuré en soirée (2026-12-13)', () => {
+    // Points communs : 250 s par passage (130 s de paliers, 120 s autour).
+    expect(dureePrevueS(manche('list2', 4, null, null))).toBe(1000);
+    // Tête, épaule, gobelet : 45 s de duel et 45 s de tirage et de verdict.
+    expect(dureePrevueS(manche('cup', 3, null, null, { duels: 3 }))).toBe(270);
+  });
+
+  it('suit le chrono réglé à la préparation', () => {
+    // Ciné-mime à 300 s de chaîne : 412 s par passage, comme au mariage du 5/12.
+    expect(dureePrevueS(manche('cinemime', 6, null, null, { chrono_s: 300 }))).toBe(6 * 412);
+    // Blind test, écoute de 30 s : 125 s par titre.
+    expect(dureePrevueS(manche('blind', 10, null, null, { extrait_s: 30 }))).toBe(1250);
+    // Surenchère aux téléphones : le chrono de son mode.
+    expect(
+      dureePrevueS(
+        manche('enchere2', 3, null, null, {
+          mode: 'telephones',
+          chrono_s: 60,
+          chrono_telephones_s: 90,
+        }),
+      ),
+    ).toBe(3 * 390);
+    // Portrait mystère : trois tours de vote.
+    expect(dureePrevueS(manche('portrait', 2, null, null, { chrono_s: 30 }))).toBe(2 * (90 + 60));
+  });
+});
+
+describe('ce qui reste du programme', () => {
+  const p = (statut: 'a_venir' | 'en_cours' | 'termine') => ({ statut });
+
+  it('compte les jeux à venir entiers, ouverture comprise', () => {
+    expect(
+      resteDuProgramme(
+        [
+          {
+            jeu: 'blind',
+            statut: 'a_venir',
+            options: { extrait_s: 30 },
+            passages: [p('a_venir'), p('a_venir')],
+          },
+        ],
+        4,
+      ),
+    ).toBe(2 * 125 + 150);
+  });
+
+  it('ne compte du jeu en cours que ses passages pas terminés', () => {
+    expect(
+      resteDuProgramme(
+        [
+          {
+            jeu: 'blind',
+            statut: 'en_cours',
+            options: { extrait_s: 30 },
+            passages: [p('termine'), p('en_cours'), p('a_venir')],
+          },
+        ],
+        4,
+      ),
+    ).toBe(2 * 125);
+  });
+
+  it('oublie les jeux terminés et annulés', () => {
+    expect(
+      resteDuProgramme(
+        [
+          { jeu: 'qcm2', statut: 'terminee', options: {}, passages: [p('termine')] },
+          { jeu: 'qcm2', statut: 'annulee', options: {}, passages: [p('a_venir')] },
+        ],
+        4,
+      ),
+    ).toBe(0);
+  });
+
+  it('compte, avant la formation, un passage par équipe prévue', () => {
+    expect(
+      resteDuProgramme([{ jeu: 'list2', statut: 'a_venir', options: {}, passages: [] }], 6),
+    ).toBe(6 * 250 + 150);
   });
 });
 

@@ -6,8 +6,16 @@
  * `enregistrer_etape` au lancement et à la fin de chaque manche.
  */
 
-import { dureeElement, PART_TRANSITIONS, type GameCode } from '@teamup/game';
+import {
+  dureeElement,
+  dureeUniteS,
+  OUVERTURE_JEU_S,
+  type GameCode,
+  type StatutManche,
+  type StatutPassage,
+} from '@teamup/game';
 import { elementDuProgramme } from './programme';
+import { jeuParEquipe } from './pilotage';
 
 export interface MancheMesuree {
   jeu: GameCode;
@@ -20,9 +28,12 @@ export interface MancheMesuree {
 const secondes = (debut: string, fin: string) =>
   Math.max(0, Math.round((Date.parse(fin) - Date.parse(debut)) / 1000));
 
-/** Durée prévue d'une manche : ses chronos, plus la part de transitions de la spec (≈ 15 %). */
+/**
+ * Durée prévue d'une manche, de son lancement à sa fin : ses unités au chrono réglé, plus le temps
+ * mesuré hors chrono (2026-12-13). Sans l'ouverture du jeu, qui précède `commence_le`.
+ */
 export function dureePrevueS(m: Omit<MancheMesuree, 'commence_le' | 'termine_le'>): number {
-  return Math.round(dureeElement(elementDuProgramme(m)) * (1 + PART_TRANSITIONS));
+  return dureeElement(elementDuProgramme(m));
 }
 
 /** Durée réelle d'une manche jouée jusqu'au bout ; `null` sinon. */
@@ -75,4 +86,46 @@ export function mesureParJeu(manches: readonly MancheMesuree[]): MesureJeu[] {
 /** Joueurs inscrits ÷ invités attendus ; `null` quand l'animateur n'a rien saisi. */
 export function tauxConnexion(joueurs: number, attendus: number | null): number | null {
   return attendus && attendus > 0 ? joueurs / attendus : null;
+}
+
+/** Une manche du programme telle que la régie la lit (`etat_ecran`). */
+export interface MancheARestante {
+  jeu: GameCode;
+  statut: StatutManche;
+  options: Record<string, unknown>;
+  passages: readonly { statut: StatutPassage }[];
+}
+
+/**
+ * Le temps de jeu qui reste (2026-12-13), en secondes : les manches à venir entières, ouverture
+ * comprise, et, pour celle en cours, ses passages pas encore terminés. Une manche annulée ou
+ * terminée ne compte plus. Avant la formation des équipes, un jeu joué une équipe à la fois compte
+ * `equipesPrevues` passages par équipe.
+ */
+export function resteDuProgramme(
+  manches: readonly MancheARestante[],
+  equipesPrevues: number,
+): number {
+  let reste = 0;
+  for (const m of manches) {
+    if (m.statut === 'terminee' || m.statut === 'annulee') continue;
+    const passages =
+      m.passages.length > 0 || !jeuParEquipe(m.jeu)
+        ? m.passages.length
+        : equipesPrevues * Number(m.options['passages_par_equipe'] ?? 1);
+    const element = elementDuProgramme({ jeu: m.jeu, options: m.options, passages });
+    if (m.statut === 'a_venir') {
+      reste += dureeElement(element) + OUVERTURE_JEU_S;
+      continue;
+    }
+    const restants = m.passages.filter((p) => p.statut !== 'termine').length;
+    // Le tournoi du gobelet tient en un passage : tant qu'il court, on le compte entier.
+    reste +=
+      'gobelets' in element
+        ? restants > 0
+          ? dureeElement(element)
+          : 0
+        : restants * dureeUniteS(element);
+  }
+  return reste;
 }

@@ -19,6 +19,7 @@ import {
   TITRES_BLIND_DEFAUT,
   TITRES_BLIND_MAX,
   TITRES_BLIND_MIN,
+  dureeAccueilS,
   dureeProgramme,
   formatDuree,
   QUESTIONS_QUIZ,
@@ -353,9 +354,15 @@ export default async function Preparation({
         <p className="tu-regie__muted" data-testid="duree">
           {t('duree', {
             total: duree.totalMin,
-            chronos: formatDuree(duree.chronosS),
-            transitions: formatDuree(duree.transitionsS),
+            jeux: formatDuree(duree.jeuxS),
+            ouvertures: formatDuree(duree.ouverturesS),
             creneau: evenement.creneau_minutes,
+          })}
+        </p>
+        <p className="tu-regie__muted" data-testid="duree-accueil">
+          {t('accueil', {
+            minutes: Math.round(dureeAccueilS(joueursPrevus) / 60),
+            invites: joueursPrevus,
           })}
         </p>
         {duree.depassement && (

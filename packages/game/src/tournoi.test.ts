@@ -219,8 +219,11 @@ describe('séquences', () => {
 
   it('chiffre le tournoi au budget de minutes', () => {
     expect(dureeTournoiS(100, 16)).toBe(11 * SEQUENCE_TOURNOI_S);
-    expect(dureeElement({ jeu: 'cup', joueurs: 100, gobelets: 16 })).toBe(11 * SEQUENCE_TOURNOI_S);
-    expect(dureeElement({ jeu: 'cup', duels: 3 })).toBe(135);
+    // Transitions comprises (+ 15 %) : la séquence n'a pas encore été mesurée en soirée.
+    expect(dureeElement({ jeu: 'cup', joueurs: 100, gobelets: 16 })).toBe(
+      Math.round(11 * SEQUENCE_TOURNOI_S * 1.15),
+    );
+    expect(dureeElement({ jeu: 'cup', duels: 3 })).toBe(3 * 90);
   });
 });
 

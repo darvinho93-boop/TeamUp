@@ -336,7 +336,8 @@
       "equipes": "Équipes",
       "retirer": "Retirer",
       "programme": "Programme",
-      "duree": "Durée estimée : {total} min ({chronos} de jeu + {transitions} de transitions), pour un créneau de {creneau} min.",
+      "duree": "Durée estimée des jeux : {total} min ({jeux} de jeu + {ouvertures} de présentations), pour un créneau de {creneau} min.",
+      "accueil": "Avant le premier jeu, compte environ {minutes} min d’accueil et de formation des équipes{invites, plural, =0 {} one { (# invité)} other { (# invités)}}, hors créneau.",
       "depassement": "Le programme dépasse le créneau de {minutes} min : retire un passage, un thème ou un jeu.",
       "sansContenu": "{n, plural, one {# question, thème ou titre sans contenu : choisis-le avant la soirée, sinon l’écran restera vide.} other {# questions, thèmes ou titres sans contenu : choisis-les avant la soirée, sinon l’écran restera vide.}}",
       "programmeVide": "Aucun jeu au programme pour l'instant.",
@@ -547,6 +548,11 @@
       "qrALEcran": "QR d’inscription à l’écran · {n, plural, =0 {aucun inscrit} one {# inscrit} other {# inscrits}}",
       "formerALaSalle": "Former les équipes à la Salle",
       "aLEcran": "À l’écran : {scene}",
+      "finPrevue": {
+        "reste": "Reste environ {minutes} min de jeu · fin prévue vers {heure}",
+        "creneau": "créneau jusqu’à {heure}",
+        "depasse": "Le programme dépasse le créneau d’environ {minutes} min : retire un jeu ou des passages."
+      },
       "pointsCommuns": "Points communs",
       "surenchere": "Surenchère",
       "reponse": "Réponse (toi seul la vois)",
