@@ -322,6 +322,7 @@ function VueDuJeu({
         code={code}
         blind={etat.blind}
         capitaine={etat.joueur.capitaine}
+        decalageMs={decalageMs}
         remplacer={remplacer}
         relire={relire}
       />

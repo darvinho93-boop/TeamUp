@@ -30,6 +30,14 @@ export const REPONSE_BLIND_S = 7;
 export const EXTRAIT_BLIND_DEFAUT_S = 30;
 export const EXTRAIT_BLIND_MIN_S = 10;
 export const EXTRAIT_BLIND_MAX_S = 90;
+/**
+ * Le temps d'écoute avant que les buzzers s'ouvrent (2026-12-13) : au mariage du 5/12, les
+ * capitaines buzzaient avant que la salle ait entendu la musique. Réglable à la préparation ;
+ * la base le fait respecter (`buzzer_blind`). Le buzz de secours de la régie n'y est pas soumis.
+ */
+export const ECOUTE_MIN_DEFAUT_S = 5;
+export const ECOUTE_MIN_MIN_S = 0;
+export const ECOUTE_MIN_MAX_S = 15;
 /** Nombre de titres d'une manche, choisi à la préparation. */
 export const TITRES_BLIND_MIN = 3;
 export const TITRES_BLIND_MAX = 20;
@@ -210,6 +218,23 @@ export function positionExtraitMs(
       ? Math.min(Math.max(0, ecouleMs), resteExtraitMs(extraitS, resultat.ecouteMs))
       : 0;
   return Math.max(0, debutS) * 1000 + resultat.ecouteMs + enCours;
+}
+
+/** Le temps d'écoute minimal d'une manche (`options.ecoute_min_s`), lu sans confiance. */
+export function ecouteMinDe(options: Record<string, unknown>): number {
+  const brut = options['ecoute_min_s'];
+  return typeof brut === 'number' && Number.isInteger(brut)
+    ? Math.min(ECOUTE_MIN_MAX_S, Math.max(ECOUTE_MIN_MIN_S, brut))
+    : ECOUTE_MIN_DEFAUT_S;
+}
+
+/**
+ * L'instant où les buzzers s'ouvrent, pendant l'écoute : le départ du chrono, plus ce qui manque
+ * encore d'écoute au minimum. Après une relance, l'écoute déjà faite l'a atteint : tout de suite.
+ * La même règle que `buzzer_blind` en base.
+ */
+export function ouvertureBuzzMs(departMs: number, ecouteMs: number, ecouteMinS: number): number {
+  return departMs + Math.max(0, ecouteMinS * 1000 - Math.max(0, ecouteMs));
 }
 
 /**

@@ -36,8 +36,11 @@ async function ajouterJoueur(nom: string, equipe: number, capitaine: boolean) {
   if (error) throw new Error(error.message);
 }
 
-/** L'écoute d'un titre en cours, posée directement : la régie l'écrirait par `enregistrer_etape`. */
-async function ecoute(resultat: Record<string, unknown> = {}, departIlYAS = 1) {
+/**
+ * L'écoute d'un titre en cours, posée directement : la régie l'écrirait par `enregistrer_etape`.
+ * Par défaut, depuis 6 s : les buzzers sont ouverts (5 s d'écoute minimale, 2026-12-13).
+ */
+async function ecoute(resultat: Record<string, unknown> = {}, departIlYAS = 6) {
   const service = clientService();
   await service.from('passages').update({ statut: 'en_cours', resultat }).eq('id', titre);
   const { error } = await service
@@ -107,7 +110,7 @@ avecBase('le buzzer du blind test', () => {
   });
 
   it('de trois capitaines qui buzzent ensemble, un seul gagne ; les autres ont « trop tard »', async () => {
-    await ecoute({}, 4);
+    await ecoute({}, 7);
     const resultats = await Promise.all(CAPITAINES.map((nom) => buzzer(nom)));
     const gagnants = resultats.filter((r) => r.erreur === null);
     expect(gagnants).toHaveLength(1);
@@ -128,8 +131,8 @@ avecBase('le buzzer du blind test', () => {
       .single();
     const resultat = passage!['resultat'] as { buzz: number; ecoute_ms: number };
     expect(resultat.buzz).toBe(numero);
-    // L'écoute faite jusqu'au buzz (environ 4 s) est gardée : la musique reprendra de là.
-    expect(resultat.ecoute_ms).toBeGreaterThanOrEqual(3500);
+    // L'écoute faite jusqu'au buzz (environ 7 s) est gardée : la musique reprendra de là.
+    expect(resultat.ecoute_ms).toBeGreaterThanOrEqual(6500);
     expect(resultat.ecoute_ms).toBeLessThan(10_000);
   });
 
@@ -140,6 +143,41 @@ avecBase('le buzzer du blind test', () => {
 
     await ecoute({}, 31);
     expect((await buzzer('Chloé')).erreur).toMatch(/extrait fini/);
+  });
+
+  it('refuse « trop tôt » avant le temps d’écoute, et l’annonce au téléphone (2026-12-13)', async () => {
+    const service = clientService();
+    const blind = async (nom: string) =>
+      (
+        await appeler<{ blind: { peut_buzzer: boolean; buzz_ouvre_ms: number } }>(
+          service,
+          'etat_joueur',
+          { p_jeton_hash: hacher(jeton(nom)) },
+        )
+      ).data!.blind;
+
+    await ecoute({}, 2);
+    expect((await buzzer('Alice')).erreur).toMatch(/trop tôt/);
+    const avant = await blind('Alice');
+    expect(avant.peut_buzzer).toBe(false);
+    // Le départ était il y a 2 s : ouverture dans environ 3 s.
+    expect(avant.buzz_ouvre_ms - Date.now()).toBeGreaterThan(1500);
+    expect(avant.buzz_ouvre_ms - Date.now()).toBeLessThan(4500);
+
+    // Après une relance, l'écoute déjà faite compte : ouvert tout de suite.
+    await ecoute({ ecoute_ms: 6000, bloquees: [2] }, 0);
+    expect((await blind('Alice')).peut_buzzer).toBe(true);
+    expect((await buzzer('Alice')).erreur).toBeNull();
+
+    // Réglé à 0 à la préparation : ouvert dès le départ.
+    const options = { extrait_s: 30, titres: [{ musique: null, debut_s: 0 }] };
+    await service
+      .from('manches')
+      .update({ options: { ...options, ecoute_min_s: 0 } })
+      .eq('id', manche);
+    await ecoute({}, 0);
+    expect((await buzzer('Bruno')).erreur).toBeNull();
+    await service.from('manches').update({ options }).eq('id', manche);
   });
 
   it('annonce le titre bonus au téléphone, et compte les autres sans lui (2026-11-29)', async () => {

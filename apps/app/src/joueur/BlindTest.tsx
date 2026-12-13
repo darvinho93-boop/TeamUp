@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { cx, teamModifier } from '@teamup/ui/react';
 import type { BlindJoueur, EtatJoueur, RefusBuzz } from '@/lib/partie';
@@ -8,6 +8,15 @@ import { useVibration, VIBRATION_JUSTE } from './useApresSuspense';
 
 /** Le clic qui suit un doigt posé appartient au même geste : il ne buzze pas une seconde fois. */
 const MEME_GESTE_MS = 1000;
+/** Le buzzer s'ouvre un peu après l'heure de la base : un écart d'horloge ne fait pas « trop tôt ». */
+const MARGE_OUVERTURE_MS = 150;
+/** Le compte à rebours avance à ce pas. */
+const PAS_MS = 200;
+/**
+ * Les étapes d'un titre où le capitaine garde son bouton à la même place (2026-12-13) : il ne voit
+ * plus la page changer sous son doigt au départ de la musique.
+ */
+const ETAPES_DU_BOUTON: readonly (string | null)[] = ['pret', 'ecoute', 'buzz', 'pause'];
 
 /**
  * Blind test au téléphone (2026-11-15) : pendant l'écoute, le capitaine d'une équipe qui a encore
@@ -18,12 +27,15 @@ export function BlindTest({
   code,
   blind: b,
   capitaine,
+  decalageMs = 0,
   remplacer,
   relire,
 }: {
   code: string;
   blind: BlindJoueur;
   capitaine: boolean;
+  /** L'écart entre l'horloge du téléphone et celle de la base. */
+  decalageMs?: number;
   remplacer: (etat: EtatJoueur) => void;
   relire: () => void;
 }) {
@@ -35,8 +47,36 @@ export function BlindTest({
     cle: Exclude<RefusBuzz, 'session'>;
   } | null>(null);
 
+  // Le temps d'écoute avant l'ouverture des buzzers (2026-12-13), compté à l'heure de la base.
+  // Rien au premier rendu : l'heure n'existe qu'au navigateur.
+  const ouvreMs =
+    b.etape === 'ecoute' && typeof b.buzz_ouvre_ms === 'number'
+      ? b.buzz_ouvre_ms + MARGE_OUVERTURE_MS
+      : null;
+  const [maintenant, setMaintenant] = useState<number | null>(null);
+  useEffect(() => {
+    if (ouvreMs === null) return;
+    const tic = () => {
+      const heure = Date.now() + decalageMs;
+      setMaintenant(heure);
+      return heure;
+    };
+    if (tic() >= ouvreMs) return;
+    const id = setInterval(() => {
+      if (tic() >= ouvreMs) clearInterval(id);
+    }, PAS_MS);
+    return () => clearInterval(id);
+  }, [ouvreMs, decalageMs]);
+  // Sans la migration du 2026-12-13, la base dit seule si le buzzer est ouvert.
+  const attenteS =
+    ouvreMs === null ? 0 : maintenant === null ? null : Math.ceil((ouvreMs - maintenant) / 1000);
+  const ouvert =
+    ouvreMs === null
+      ? b.peut_buzzer
+      : capitaine && !b.bloquee && b.equipe !== null && attenteS !== null && attenteS <= 0;
+
   async function buzzer() {
-    if (envoi) return;
+    if (envoi || !ouvert) return;
     setEnvoi(true);
     setRefus(null);
     const reponse = await fetch(`/api/partie/${code}/buzz`, { method: 'POST' }).catch(() => null);
@@ -74,11 +114,15 @@ export function BlindTest({
           ? t('bloquee')
           : refus?.titre === b.titre && refus.cle === 'tard'
             ? t('tropTard')
-            : b.etape === 'pret'
-              ? t('pret')
-              : capitaine
-                ? t('aide')
-                : t('coequipier');
+            : refus?.titre === b.titre && refus.cle === 'tot' && !ouvert
+              ? t('tropTot')
+              : b.etape === 'pret'
+                ? t('pret')
+                : b.etape === 'ecoute' && !ouvert && ouvreMs !== null
+                  ? t('ecoutez')
+                  : capitaine
+                    ? t('aide')
+                    : t('coequipier');
 
   return (
     <div className="tu-quiz" data-testid="blind-joueur" data-etape={b.etape ?? ''}>
@@ -89,11 +133,12 @@ export function BlindTest({
           </span>
         </div>
       )}
-      {capitaine && (b.etape === 'ecoute' || b.etape === 'pause') && !b.bloquee && (
+      {capitaine && ETAPES_DU_BOUTON.includes(b.etape) && (
         <button
           type="button"
-          className={cx('tu-buzzer', b.peut_buzzer && 'tu-buzzer--pret')}
-          disabled={!b.peut_buzzer || envoi}
+          className={cx('tu-buzzer', ouvert && 'tu-buzzer--pret')}
+          disabled={!ouvert || envoi}
+          data-attente={attenteS !== null && attenteS > 0 ? attenteS : undefined}
           // Dès que le doigt se pose (2026-12-01) : attendre qu'il se lève désavantageait celui qui
           // appuie longtemps. Le clavier et les lecteurs d'écran envoient un clic seul.
           onPointerDown={(e) => {
@@ -106,7 +151,11 @@ export function BlindTest({
           }}
           data-testid="buzzer"
         >
-          {t('buzz')}
+          {attenteS !== null && attenteS > 0 ? (
+            <span aria-label={t('ouvreDans', { s: attenteS })}>{attenteS}</span>
+          ) : (
+            t('buzz')
+          )}
         </button>
       )}
       <p

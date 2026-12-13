@@ -13,6 +13,10 @@ import {
   CHRONO_SURENCHERE_DEFAUT_S,
   CHRONO_SURENCHERE_TELEPHONES_DEFAUT_S,
   DUELS_DEFAUT,
+  ECOUTE_MIN_DEFAUT_S,
+  ECOUTE_MIN_MAX_S,
+  ECOUTE_MIN_MIN_S,
+  ecouteMinDe,
   EXTRAIT_BLIND_DEFAUT_S,
   EXTRAIT_BLIND_MAX_S,
   EXTRAIT_BLIND_MIN_S,
@@ -418,7 +422,7 @@ export default async function Preparation({
                       {estTournoi(m) &&
                         ` · ${t('beta.metaTournoi', { gobelets: bornerGobelets(m.options['gobelets']) })}`}
                       {m.jeu === 'blind' &&
-                        ` · ${t('blind.extrait', { secondes: extraitBlind(m) })}`}
+                        ` · ${t('blind.extrait', { secondes: extraitBlind(m) })} · ${t('blind.ecouteMin', { secondes: ecouteMinDe(m.options) })}`}
                       {m.jeu === 'portrait' &&
                         ` · ${t('portrait.meta', { cibles: m.passages.length, secondes: chronoTourPortrait(m) })}`}
                       {m.jeu === 'cinemime' &&
@@ -860,6 +864,17 @@ export default async function Preparation({
                 min={EXTRAIT_BLIND_MIN_S}
                 max={EXTRAIT_BLIND_MAX_S}
                 defaultValue={EXTRAIT_BLIND_DEFAUT_S}
+              />
+            </label>
+            <label className="tu-field">
+              <span className="tu-field__label">{t('blind.ecouteMinChamp')}</span>
+              <input
+                className="tu-field__control"
+                name="ecoute_min"
+                type="number"
+                min={ECOUTE_MIN_MIN_S}
+                max={ECOUTE_MIN_MAX_S}
+                defaultValue={ECOUTE_MIN_DEFAUT_S}
               />
             </label>
             <Button type="submit">{t('ajouter', { jeu: tJeux('blind') })}</Button>

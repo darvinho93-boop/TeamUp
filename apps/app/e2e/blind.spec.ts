@@ -250,9 +250,26 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
     await expect(page).toContainText('Titre 1 sur 2');
   await expect(ana.getByTestId('blind-joueur')).toContainText('Titre 1 sur 2', { timeout: 10_000 });
   await capturer(ecran, 'ecran-pret');
+  // Le capitaine a déjà son buzzer, grisé, à sa place, sans la barre du bas (2026-12-13) : rien ne
+  // change sous son doigt quand la musique part. Un coéquipier garde sa page.
+  await expect(ana.getByTestId('buzzer')).toBeDisabled({ timeout: 10_000 });
+  await expect(ana.getByTestId('navigation-joueur')).toHaveCount(0);
+  await capturer(ana, 'telephone-pret');
   await regie.getByRole('button', { name: 'Lancer la musique' }).click();
   await expect(scene('ecoute')).toBeVisible({ timeout: 10_000 });
   await expect.poll(() => journal(ecran), { timeout: 10_000 }).toContain(`extrait:${id}`);
+  // Les 5 premières secondes : on écoute, les buzzers attendent (2026-12-13), et la base refuse.
+  await expect(ecran.getByTestId('buzzers-dans')).toBeVisible();
+  await expect(ana.getByTestId('buzzer')).toBeDisabled();
+  await expect(ana.getByTestId('buzzer')).toHaveAttribute('data-attente', /^[1-5]$/);
+  const tot = await ana.evaluate(
+    (code) => fetch(`/api/partie/${code}/buzz`, { method: 'POST' }).then((r) => r.status),
+    ev.code,
+  );
+  expect(tot).toBe(409);
+  await capturer(ecran, 'ecran-ecoute-attente');
+  await capturer(ana, 'telephone-attente');
+  await expect(ecran.getByTestId('buzzers-ouverts')).toBeVisible({ timeout: 10_000 });
   await capturer(ecran, 'ecran-ecoute');
   // La réponse n'est pas à l'écran tant que le titre n'est pas révélé.
   await expect(ecran.getByText(titre)).toHaveCount(0);
@@ -311,7 +328,7 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
   await regie.getByRole('button', { name: 'Relancer la musique pour les autres équipes' }).click();
   await expect(scene('ecoute')).toBeVisible({ timeout: 10_000 });
   await expect(ana.getByTestId('statut-blind')).toHaveText(/Plus de buzz/, { timeout: 10_000 });
-  await expect(ana.getByTestId('buzzer')).toHaveCount(0);
+  await expect(ana.getByTestId('buzzer')).toBeDisabled();
   await capturer(ana, 'telephone-bloque');
   await capturer(ecran, 'ecran-ecoute-bloquee');
 
@@ -510,7 +527,7 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
   await regie.getByRole('button', { name: 'Lancer la musique' }).click();
   await expect(scene('ecoute')).toBeVisible({ timeout: 10_000 });
   await expect(regie.getByTestId('blind-sans-bonus')).toHaveCount(0);
-  await expect(bao.getByTestId('buzzer')).toBeEnabled({ timeout: 10_000 });
+  await expect(bao.getByTestId('buzzer')).toBeEnabled({ timeout: 15_000 });
   await bao.getByTestId('buzzer').click();
   await expect(scene('buzz')).toBeVisible({ timeout: 5000 });
   await regie

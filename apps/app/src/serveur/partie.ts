@@ -296,13 +296,15 @@ export async function buzzerBlind(
   if (error) {
     const refus: RefusBuzz | null = /trop tard|extrait fini/.test(error.message)
       ? 'tard'
-      : /bloquée/.test(error.message)
-        ? 'bloquee'
-        : /pas capitaine/.test(error.message)
-          ? 'capitaine'
-          : /session/.test(error.message)
-            ? 'session'
-            : null;
+      : /trop tôt/.test(error.message)
+        ? 'tot'
+        : /bloquée/.test(error.message)
+          ? 'bloquee'
+          : /pas capitaine/.test(error.message)
+            ? 'capitaine'
+            : /session/.test(error.message)
+              ? 'session'
+              : null;
     if (!refus) throw new Error(error.message);
     return { ok: false, refus };
   }

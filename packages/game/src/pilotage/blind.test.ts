@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ECOUTE_MIN_DEFAUT_S,
+  ecouteMinDe,
+  ouvertureBuzzMs,
   actionsBlind,
   appliquerBlind,
   KARAOKE_MAX_S,
@@ -205,5 +208,26 @@ describe('le résultat gardé en base', () => {
     });
     const r = { ecouteMs: 1200, bloquees: [2], buzz: null, trouvePar: 3 };
     expect(resultatBlindDe(resultatBlindVers(r))).toEqual(r);
+  });
+});
+
+describe('le temps d’écoute avant le buzz (2026-12-13)', () => {
+  it('ouvre les buzzers après le minimum d’écoute', () => {
+    expect(ouvertureBuzzMs(10_000, 0, 5)).toBe(15_000);
+    expect(ouvertureBuzzMs(10_000, 2_000, 5)).toBe(13_000);
+  });
+
+  it('les ouvre tout de suite après une relance qui a déjà assez écouté', () => {
+    expect(ouvertureBuzzMs(10_000, 8_000, 5)).toBe(10_000);
+    expect(ouvertureBuzzMs(10_000, 0, 0)).toBe(10_000);
+  });
+
+  it('lit le réglage de la manche, borné, 5 s par défaut', () => {
+    expect(ecouteMinDe({})).toBe(ECOUTE_MIN_DEFAUT_S);
+    expect(ecouteMinDe({ ecoute_min_s: 0 })).toBe(0);
+    expect(ecouteMinDe({ ecoute_min_s: 8 })).toBe(8);
+    expect(ecouteMinDe({ ecoute_min_s: 40 })).toBe(15);
+    expect(ecouteMinDe({ ecoute_min_s: -2 })).toBe(0);
+    expect(ecouteMinDe({ ecoute_min_s: '8' })).toBe(ECOUTE_MIN_DEFAUT_S);
   });
 });

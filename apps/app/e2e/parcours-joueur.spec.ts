@@ -381,7 +381,8 @@ test('une question prend la main depuis Équipe, la carte ou le message ; seul l
       jeu: 'blind',
       ordre: 2,
       statut: 'en_cours',
-      options: { extrait_s: 30, titres: [{ musique: null, debut_s: 0 }] },
+      // Les buzzers ouverts d'emblée : ce test porte sur les rôles, pas sur l'écoute minimale.
+      options: { extrait_s: 30, titres: [{ musique: null, debut_s: 0 }], ecoute_min_s: 0 },
     })
     .select('id')
     .single();
@@ -411,6 +412,8 @@ test('une question prend la main depuis Équipe, la carte ou le message ; seul l
   await expect(ana.getByTestId('buzzer')).toBeEnabled({ timeout: 5000 });
   await expect(bao.getByTestId('statut-blind')).toBeVisible({ timeout: 5000 });
   await expect(bao.getByTestId('buzzer')).toHaveCount(0);
+  // Le capitaine n'a plus la barre du bas pendant le titre : rien ne change sous son doigt.
+  await expect(ana.getByTestId('navigation-joueur')).toHaveCount(0);
   const refus = await bao.request.post(`/api/partie/${evenement.code}/buzz`);
   expect(refus.ok()).toBe(false);
   await ana.getByTestId('buzzer').click();

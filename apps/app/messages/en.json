@@ -220,6 +220,9 @@
     "autre": "Another team buzzed…",
     "bloquee": "Your team can’t buzz again on this song: listen to the others!",
     "tropTard": "Too late: another team buzzed!",
+    "tropTot": "Just a moment: listen first!",
+    "ecoutez": "Listen closely: the buzzers open in a moment!",
+    "ouvreDans": "Buzzers open in {s} s",
     "fini": "The excerpt is over!",
     "trouve": "Well done, song found: +100!",
     "revele": "Eyes on the big screen!",
@@ -470,6 +473,8 @@
       "blind": {
         "titres": "Songs",
         "extraitChamp": "Listening per song (seconds)",
+        "ecouteMinChamp": "Listening before buzzing (seconds)",
+        "ecouteMin": "buzzers open after {secondes} s",
         "titre": "Song {numero}",
         "debut": "Start (s)",
         "debutDe": "Start of the excerpt for song {numero}, in seconds",
@@ -1236,8 +1241,8 @@
         "podium": "At the end: +100 for the winner, +60 for the finalist, +30 for the semi-finalists."
       },
       "blind": {
-        "ecoute": "A song starts on the big screen: listen closely!",
-        "buzzer": "Someone recognises it? The captain buzzes on their phone, as fast as possible.",
+        "ecoute": "A song starts on the big screen: listen closely, the buzzers open after a few seconds!",
+        "buzzer": "Someone recognises it? As soon as they open, the captain buzzes on their phone, as fast as possible.",
         "reponse": "The music stops: their team has 7 seconds to name the song.",
         "bloquee": "Wrong? That team can’t buzz again on this song, and the music resumes for the others.",
         "points": "Song found: +100 points!"
@@ -1272,6 +1277,7 @@
       "titreBonus": "Bonus song",
       "pret": "Captains, hands on the buzzer!",
       "ecoute": "Who knows this song?",
+      "ouvreDans": "Listen… the buzzers open in {s}",
       "aVous": "Your turn to answer!",
       "reponse": "7 seconds to name the song!",
       "rate": "Wrong for {equipe}!",

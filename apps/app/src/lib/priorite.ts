@@ -20,7 +20,16 @@ export interface Priorite {
 /** La base accepte encore une réponse une seconde après le chrono : le téléphone aussi. */
 export const GRACE_CHRONO_MS = 1000;
 
-type EtatDuDirect = Pick<EtatJoueur, 'quiz' | 'surenchere' | 'blind' | 'portrait' | 'tournoi'>;
+type EtatDuDirect = Pick<EtatJoueur, 'quiz' | 'surenchere' | 'blind' | 'portrait' | 'tournoi'> & {
+  joueur?: Pick<EtatJoueur['joueur'], 'capitaine'>;
+};
+
+/**
+ * Les étapes d'un titre du Blind test où le capitaine garde son buzzer à l'écran (2026-12-13) : au
+ * mariage du 5/12, entre deux titres, « Ma partie » s'affichait, puis la page basculait sur le
+ * buzzer au départ de la musique, et un capitaine a touché « Créer ma carte » au lieu de buzzer.
+ */
+const ETAPES_DU_BUZZER: readonly (string | null)[] = ['pret', 'ecoute', 'buzz', 'pause'];
 
 const CALME = { urgent: false, finMs: null } as const;
 
@@ -62,8 +71,9 @@ function surenchereUrgente(
   return pendantLeChrono(s.chrono_depart_ms, s.chrono_duree_s, maintenantMs);
 }
 
-function blindUrgent(b: NonNullable<EtatJoueur['blind']>): boolean {
+function blindUrgent(b: NonNullable<EtatJoueur['blind']>, capitaine: boolean): boolean {
   if (b.equipe === null) return false;
+  if (capitaine && ETAPES_DU_BUZZER.includes(b.etape)) return true;
   if (b.etape === 'buzz') return b.buzz === b.equipe;
   return b.etape === 'ecoute' && !b.bloquee;
 }
@@ -83,7 +93,10 @@ export function prioriteDuDirect(etat: EtatDuDirect, maintenantMs: number): Prio
   if (etat.surenchere) {
     return { jeu: 'surenchere', ...surenchereUrgente(etat.surenchere, maintenantMs) };
   }
-  if (etat.blind) return { jeu: 'blind', urgent: blindUrgent(etat.blind), finMs: null };
+  if (etat.blind) {
+    const capitaine = etat.joueur?.capitaine ?? false;
+    return { jeu: 'blind', urgent: blindUrgent(etat.blind, capitaine), finMs: null };
+  }
   if (etat.portrait) return { jeu: 'portrait', ...portraitUrgent(etat.portrait, maintenantMs) };
   if (etat.tournoi) {
     return { jeu: 'tournoi', urgent: vueDuTournoi(etat.tournoi).cas === 'appele', finMs: null };

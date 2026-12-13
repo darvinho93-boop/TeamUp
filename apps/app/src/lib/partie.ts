@@ -149,8 +149,13 @@ export interface BlindJoueur {
   buzz: number | null;
   trouve_par: number | null;
   bloquee: boolean;
-  /** Le capitaine, pendant l'écoute, d'une équipe qui a encore la main. */
+  /** Le capitaine, pendant l'écoute, d'une équipe qui a encore la main, buzzers ouverts. */
   peut_buzzer: boolean;
+  /**
+   * Pendant l'écoute, l'instant (heure de la base) où les buzzers s'ouvrent, après le temps
+   * d'écoute minimal (2026-12-13) ; `null` hors écoute, absent sans la migration.
+   */
+  buzz_ouvre_ms?: number | null;
 }
 
 /** Portrait mystère (2026-11-18), ce que voit un téléphone : jamais la cible ni la carte noire. */
@@ -276,7 +281,7 @@ export type RefusQuiz = 'session' | 'fermee' | 'spectateur' | 'elimine' | 'deja'
 export type RefusMise = 'session' | 'fermee' | 'capitaine' | 'deja' | 'temps' | 'invalide';
 
 /** Refus d'un buzz du blind test : une autre équipe a buzzé avant, ou l'extrait est fini. */
-export type RefusBuzz = 'session' | 'capitaine' | 'tard' | 'bloquee';
+export type RefusBuzz = 'session' | 'capitaine' | 'tard' | 'tot' | 'bloquee';
 
 /** Refus d'un vote du Portrait mystère (2026-11-18), dans l'ordre où la base les vérifie. */
 export type RefusPortrait = 'session' | 'capitaine' | 'ferme' | 'eliminee' | 'trouve' | 'carte';

@@ -7,6 +7,9 @@ import {
   CHRONO_SURENCHERE_DEFAUT_S,
   CHRONO_SURENCHERE_TELEPHONES_DEFAUT_S,
   DUELS_DEFAUT,
+  ECOUTE_MIN_DEFAUT_S,
+  ECOUTE_MIN_MAX_S,
+  ECOUTE_MIN_MIN_S,
   EXTRAIT_BLIND_DEFAUT_S,
   EXTRAIT_BLIND_MAX_S,
   EXTRAIT_BLIND_MIN_S,
@@ -371,6 +374,12 @@ const Blind = z.object({
     .min(EXTRAIT_BLIND_MIN_S)
     .max(EXTRAIT_BLIND_MAX_S)
     .catch(EXTRAIT_BLIND_DEFAUT_S),
+  ecouteMin: z.coerce
+    .number()
+    .int()
+    .min(ECOUTE_MIN_MIN_S)
+    .max(ECOUTE_MIN_MAX_S)
+    .catch(ECOUTE_MIN_DEFAUT_S),
 });
 
 /**
@@ -380,12 +389,15 @@ const Blind = z.object({
  */
 export async function ajouterBlind(code: string, donnees: FormData) {
   const { supabase, evenement, rafraichir } = await contexte(code);
-  const { titres, extrait } = Blind.parse({
+  const { titres, extrait, ecouteMin } = Blind.parse({
     titres: donnees.get('titres'),
     extrait: donnees.get('extrait'),
+    ecouteMin: donnees.get('ecoute_min'),
   });
   const mancheId = await nouvelleManche(supabase, evenement, 'blind', {
     extrait_s: extrait,
+    // Le temps d'écoute avant l'ouverture des buzzers (2026-12-13), contrôlé par `buzzer_blind`.
+    ecoute_min_s: ecouteMin,
     titres: Array.from({ length: titres }, () => ({ musique: null, debut_s: 0 })),
   });
   await supabase.from('passages').insert(

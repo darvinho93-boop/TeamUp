@@ -1,9 +1,15 @@
 'use client';
 
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { cx, teamModifier } from '@teamup/ui/react';
-import { POINTS_BLIND, resultatBlindDe, type EtapeBlind } from '@teamup/game';
+import {
+  ecouteMinDe,
+  ouvertureBuzzMs,
+  POINTS_BLIND,
+  resultatBlindDe,
+  type EtapeBlind,
+} from '@teamup/game';
 import type { LigneParoles } from '@/lib/paroles';
 import { extraitBlind, placeDuTitre, titresBlind } from '@/lib/pilotage';
 import { passageCourant, type EtatSalle, type MancheSalle } from '@/lib/salle';
@@ -197,7 +203,18 @@ export function BlindTest({
             decalageMs={decalageMs}
             className="tu-stage__giant"
           />
-          <p className="tu-stage__xl">{t('ecoute')}</p>
+          <OuvertureBuzzers
+            ouvreMs={
+              etat.pilotage.chrono_depart_ms === null
+                ? null
+                : ouvertureBuzzMs(
+                    etat.pilotage.chrono_depart_ms,
+                    resultat.ecouteMs,
+                    ecouteMinDe(manche.options),
+                  )
+            }
+            decalageMs={decalageMs}
+          />
         </>
       ) : (
         <p className="tu-stage__xl">{t('pret')}</p>
@@ -219,5 +236,37 @@ export function BlindTest({
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Pendant l'écoute, le temps avant l'ouverture des buzzers (2026-12-13), à l'heure de la base, puis
+ * la question. Le même calcul que le téléphone du capitaine : `ouvertureBuzzMs`.
+ */
+function OuvertureBuzzers({ ouvreMs, decalageMs }: { ouvreMs: number | null; decalageMs: number }) {
+  const t = useTranslations('ecran.blind');
+  // Rien de calculé au premier rendu : l'heure n'existe qu'au navigateur (hydratation).
+  const [attenteS, setAttenteS] = useState<number | null>(null);
+  useEffect(() => {
+    if (ouvreMs === null) return;
+    const tic = () => {
+      const reste = Math.ceil((ouvreMs - (Date.now() + decalageMs)) / 1000);
+      setAttenteS(Math.max(0, reste));
+      return reste;
+    };
+    if (tic() <= 0) return;
+    const id = setInterval(() => {
+      if (tic() <= 0) clearInterval(id);
+    }, 200);
+    return () => clearInterval(id);
+  }, [ouvreMs, decalageMs]);
+  return attenteS !== null && attenteS > 0 ? (
+    <p className="tu-stage__xl" data-testid="buzzers-dans" data-attente={attenteS}>
+      {t('ouvreDans', { s: attenteS })}
+    </p>
+  ) : (
+    <p className="tu-stage__xl" data-testid="buzzers-ouverts">
+      {t('ecoute')}
+    </p>
   );
 }
