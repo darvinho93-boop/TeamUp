@@ -20,6 +20,8 @@ export default async function PagePilotage({ params }: PageProps<'/regie/[code]/
       initial={data as unknown as EtatSalle}
       qrSvg={svg}
       adresse={adresse}
+      commenceLe={evenement.commence_le}
+      equipesPrevues={evenement.equipes_prevues}
     />
   );
 }

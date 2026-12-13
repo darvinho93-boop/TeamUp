@@ -101,6 +101,7 @@ import { PanneauMessages } from './PanneauMessages';
 import { BoiteASons } from './BoiteASons';
 import { BonusSoiree } from './BonusSoiree';
 import { PanneauPortrait } from './PanneauPortrait';
+import { FinPrevue } from './FinPrevue';
 import { grillePrete, modeDuPortrait } from '@/lib/portrait';
 
 /** Jeux que la régie sait piloter (lots 6 à 8, duels en bêta au lot 10, blind test le 2026-11-15). */
@@ -172,11 +173,16 @@ export function Pilotage({
   initial,
   qrSvg,
   adresse,
+  commenceLe = null,
+  equipesPrevues = 0,
 }: {
   code: string;
   initial: EtatSalle;
   qrSvg: string;
   adresse: string;
+  /** Le premier jeu lancé : le créneau compte à partir de là (2026-12-13). */
+  commenceLe?: string | null;
+  equipesPrevues?: number;
 }) {
   const t = useTranslations('regie.pilotage');
   const tJeux = useTranslations('jeux');
@@ -805,6 +811,12 @@ export function Pilotage({
             </Button>
           </div>
         )}
+        <FinPrevue
+          etat={etat}
+          decalageMs={decalageMs}
+          commenceLe={commenceLe}
+          equipesPrevues={equipesPrevues}
+        />
         <ol className="tu-regie-list" aria-label={t('programme')}>
           {etat.programme.map((m) => (
             <li

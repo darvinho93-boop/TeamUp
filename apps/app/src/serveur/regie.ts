@@ -16,7 +16,7 @@ export interface EvenementRegie {
 }
 
 const COLONNES =
-  'id, code, client_nom, type_client, creneau_minutes, langues, statut, termine_le, equipes_prevues';
+  'id, code, client_nom, type_client, creneau_minutes, langues, statut, termine_le, equipes_prevues, commence_le';
 
 /**
  * L'événement d'une page de la régie, lu sous la session de l'animateur : un code qui n'est pas
