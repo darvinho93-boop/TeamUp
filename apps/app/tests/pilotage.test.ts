@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   appeler,
@@ -127,6 +128,40 @@ avecBase('le pilotage', () => {
     expect((await etat(false, 'brahim@teamup.test')).data).toBeNull();
     const { erreur } = await appeler(clientAnon(), 'etat_ecran', { p_code: evenement.code });
     expect(erreur).toBeTruthy();
+  });
+
+  // etat_ecran vérifie les droits une fois, par `anime(e.id)`, au lieu de la RLS ligne par ligne
+  // (2026-12-13) : l'admin lit, un animateur désactivé ou un code inconnu ne rendent rien.
+  it("se lit par l'admin, pas par un animateur désactivé, pas pour un code inconnu", async () => {
+    expect((await etat(true, 'admin@teamup.test')).data?.pilotage).toBeTruthy();
+    const anna = await clientAnimateur('anna@teamup.test');
+    expect((await appeler(anna, 'etat_ecran', { p_code: 'ZZZZZZ' })).data).toBeNull();
+
+    const service = clientService();
+    const email = `inactif-${randomUUID()}@teamup.test`;
+    const { data: compte, error } = await service.auth.admin.createUser({
+      email,
+      password: 'motdepasse',
+      email_confirm: true,
+    });
+    if (error) throw new Error(error.message);
+    const id = compte.user.id;
+    try {
+      await service.from('animateurs').insert({ id, nom: 'Inactif' });
+      const soiree = await creerEvenementJetable({ langues: ['fr'] });
+      await service.from('evenements').update({ animateur_id: id }).eq('id', soiree.id);
+      const { code } = soiree;
+      const client = await clientAnimateur(email);
+      expect((await appeler(client, 'etat_ecran', { p_code: code })).data).toBeTruthy();
+      // Désactivé, sa session reste valide une heure : la fonction ne lui rend plus rien.
+      await service.from('animateurs').update({ actif: false }).eq('id', id);
+      expect(
+        (await appeler(client, 'etat_ecran', { p_code: code, p_regie: true })).data,
+      ).toBeNull();
+    } finally {
+      await service.from('evenements').delete().eq('animateur_id', id);
+      await service.auth.admin.deleteUser(id);
+    }
   });
 
   it('refuse une écriture partie d’un état périmé : un double appui ne compte pas deux fois', async () => {
