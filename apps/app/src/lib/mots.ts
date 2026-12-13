@@ -11,6 +11,7 @@ import {
   type EquipeSalle,
   type EtatSalle,
   type MancheSalle,
+  type MotsEquipeSalle,
   type PassageSalle,
 } from './salle';
 
@@ -40,6 +41,94 @@ export function relectureDesMots(etat: EtatSalle): number | null {
   const { etape, chrono_depart_ms: depart, chrono_duree_s: duree } = etat.pilotage;
   if (!enJeu?.passage || etape !== 'chrono' || depart === null || duree === null) return null;
   return depart + duree * 1000 + RELECTURE_APRES_CHRONO_MS;
+}
+
+/**
+ * La lecture rapide des mots (2026-12-13). Huit capitaines qui tapent ensemble envoient huit
+ * signaux en une fraction de seconde ; relire toute la soirée (`etat_ecran`) à chacun faisait
+ * attendre un mot deux lectures complètes, plus d'une seconde en CI. Pendant le chrono d'un thème
+ * au téléphone, l'écran et la régie lisent d'abord les seules lignes de `mots_surenchere` du thème
+ * (même RLS), et la relecture complète suit.
+ */
+export interface MotLu {
+  id: string;
+  equipe_id: string;
+  mot: string;
+  refuse: boolean;
+  masque: boolean;
+}
+
+/**
+ * Le thème dont les mots peuvent se lire seuls, `null` sinon : un thème au téléphone, chrono
+ * lancé. À l'écran, seulement tant que la base y cache les listes (elle les donne à la fin du
+ * chrono : c'est alors à la relecture complète de les apporter).
+ */
+export function attendDesMots(etat: EtatSalle, regie: boolean): string | null {
+  const enJeu = surenchereAuTelephone(etat);
+  if (
+    !enJeu?.passage ||
+    etat.pilotage.etape !== 'chrono' ||
+    etat.pilotage.chrono_depart_ms === null
+  )
+    return null;
+  if (!regie && motsAffiches(enJeu.passage)) return null;
+  return enJeu.passage.id;
+}
+
+/**
+ * L'état avec les mots lus, comme `mots_ecran` les donnerait : par numéro d'équipe, `valides` les
+ * mots non refusés, la liste à la régie seulement. **Le même objet** si le thème n'attend plus de
+ * mots ou si rien ne change.
+ */
+export function avecLesMots(
+  etat: EtatSalle,
+  passageId: string,
+  lignes: MotLu[],
+  regie: boolean,
+): EtatSalle {
+  if (attendDesMots(etat, regie) !== passageId) return etat;
+  const mots: Record<string, MotsEquipeSalle> = {};
+  for (const equipe of etat.equipes) {
+    const siennes = lignes.filter((l) => l.equipe_id === equipe.id);
+    mots[String(equipe.numero)] = {
+      valides: siennes.filter((l) => !l.refuse).length,
+      liste: regie
+        ? siennes.map(({ id, mot, refuse, masque }) => ({ id, mot, refuse, masque }))
+        : null,
+    };
+  }
+  const avant = passageCourant(etat)?.mots ?? {};
+  if (JSON.stringify(avant) === JSON.stringify(mots)) return etat;
+  return avecMotsDuPassage(etat, passageId, mots);
+}
+
+/**
+ * Une relecture complète partie **avant** une lecture rapide déjà montrée porte des mots plus
+ * anciens : on garde ceux qui sont affichés, tant que le thème attend encore des mots.
+ */
+export function garderLesMots(suivant: EtatSalle, affiche: EtatSalle, regie: boolean): EtatSalle {
+  const passageId = attendDesMots(suivant, regie);
+  if (passageId === null || attendDesMots(affiche, regie) !== passageId) return suivant;
+  const mots = passageCourant(affiche)?.mots;
+  return mots ? avecMotsDuPassage(suivant, passageId, mots) : suivant;
+}
+
+function avecMotsDuPassage(
+  etat: EtatSalle,
+  passageId: string,
+  mots: Record<string, MotsEquipeSalle>,
+): EtatSalle {
+  return {
+    ...etat,
+    programme: etat.programme.map((manche) =>
+      manche.passages.some((p) => p.id === passageId)
+        ? {
+            ...manche,
+            passages: manche.passages.map((p) => (p.id === passageId ? { ...p, mots } : p)),
+          }
+        : manche,
+    ),
+  };
 }
 
 /** Les équipes qui jouent : celles qui ont des joueurs. */

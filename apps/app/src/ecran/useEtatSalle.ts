@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { REALTIME_SUBSCRIBE_STATES, type RealtimeChannel } from '@supabase/supabase-js';
 import { attendUnBuzz, avecLeBuzz } from '@/lib/buzz';
-import { relectureDesMots } from '@/lib/mots';
+import { attendDesMots, avecLesMots, garderLesMots, relectureDesMots } from '@/lib/mots';
 import { supabaseNavigateur } from '@/lib/supabase-navigateur';
 import type { EtatSalle, Valeurs } from '@/lib/salle';
 
@@ -57,6 +57,14 @@ export const SIGNAL_MISES = 'mises';
 const ATTENTE_CANAL_MS = 3000;
 /** Au-delà, la lecture rapide d'un buzz ne sert plus : la relecture complète est passée. */
 const BUZZ_MAX_MS = 2000;
+/** Idem pour la lecture rapide des mots de la Surenchère. */
+const MOTS_MAX_MS = 2000;
+/**
+ * Pendant le chrono d'un thème au téléphone, la relecture complète attend un peu après un mot : la
+ * lecture rapide passe d'abord, sans qu'une lecture lourde lui dispute la base, et toute la rafale
+ * des capitaines tient dans une seule relecture.
+ */
+const APRES_LES_MOTS_MS = 400;
 
 /**
  * L'état de la salle, tenu à jour en temps réel pour l'écran commun et la régie.
@@ -91,6 +99,13 @@ export function useEtatSalle(code: string, initial: EtatSalle, regie: boolean) {
   // L'état affiché, lu par la lecture rapide d'un buzz ; et l'heure où elle en a montré un.
   const etatRef = useRef(initial);
   const buzzMontreA = useRef(0);
+  // Les débuts de la dernière lecture complète et de la dernière lecture rapide des mots montrées :
+  // la plus ancienne des deux ne remplace pas les mots de la plus récente.
+  const etatLuA = useRef(0);
+  const motsLusA = useRef(0);
+  const motsEnCours = useRef(false);
+  const motsARelire = useRef(false);
+  const apresLesMots = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const poser = useCallback((suivant: EtatSalle) => {
     etatRef.current = suivant;
@@ -116,9 +131,10 @@ export function useEtatSalle(code: string, initial: EtatSalle, regie: boolean) {
         // repartir la musique. Le signal du buzz en a demandé une autre, qui suit aussitôt.
         const perimee = avant < buzzMontreA.current && aRelire.current;
         if (data && !perimee) {
-          const suivant = data as unknown as EtatSalle;
-          setDecalageMs(suivant.serveur_ms - (avant + apres) / 2);
-          poser(suivant);
+          const lu = data as unknown as EtatSalle;
+          setDecalageMs(lu.serveur_ms - (avant + apres) / 2);
+          etatLuA.current = avant;
+          poser(avant < motsLusA.current ? garderLesMots(lu, etatRef.current, regie) : lu);
         }
         setEchecs((n) => (data ? 0 : n + 1));
       } while (aRelire.current);
@@ -157,6 +173,42 @@ export function useEtatSalle(code: string, initial: EtatSalle, regie: boolean) {
     poser(suivant);
   }, [poser]);
 
+  /**
+   * Les mots du thème en cours seuls, sous la même RLS (`lib/mots.ts`) ; les lectures se suivent,
+   * une de plus si un mot arrive pendant l'une d'elles.
+   */
+  const lireLesMots = useCallback(async () => {
+    if (motsEnCours.current) {
+      motsARelire.current = true;
+      return;
+    }
+    motsEnCours.current = true;
+    try {
+      do {
+        motsARelire.current = false;
+        const passageId = attendDesMots(etatRef.current, regie);
+        if (passageId === null) return;
+        const avant = Date.now();
+        const { data } = await supabaseNavigateur()
+          .from('mots_surenchere')
+          .select('id, equipe_id, mot, refuse, masque')
+          .eq('passage_id', passageId)
+          .order('ajoute_le')
+          .order('id')
+          .abortSignal(AbortSignal.timeout(MOTS_MAX_MS));
+        // Une relecture complète partie après celle-ci a déjà montré plus récent.
+        if (!data || avant < etatLuA.current) continue;
+        const suivant = avecLesMots(etatRef.current, passageId, data, regie);
+        motsLusA.current = avant;
+        if (suivant !== etatRef.current) poser(suivant);
+      } while (motsARelire.current);
+    } catch {
+      // Lecture abandonnée : la relecture complète qui suit apporte les mots.
+    } finally {
+      motsEnCours.current = false;
+    }
+  }, [regie, poser]);
+
   useEffect(() => {
     const supabase = supabaseNavigateur();
     const id = initial.evenement.id;
@@ -184,8 +236,19 @@ export function useEtatSalle(code: string, initial: EtatSalle, regie: boolean) {
         void relire();
         if (!regie && attendUnBuzz(etatRef.current)) void lireLeBuzz();
       });
-      // Des mises en rafale ne font qu'une lecture de plus : `relire` regroupe.
-      canal.on('broadcast', { event: SIGNAL_MISES }, () => void relire());
+      // Des mises en rafale ne font qu'une lecture de plus : `relire` regroupe. Un mot de la
+      // Surenchère se lit d'abord seul, la relecture complète suit la rafale.
+      canal.on('broadcast', { event: SIGNAL_MISES }, () => {
+        if (attendDesMots(etatRef.current, regie) === null) {
+          void relire();
+          return;
+        }
+        void lireLesMots();
+        apresLesMots.current ??= setTimeout(() => {
+          apresLesMots.current = null;
+          void relire();
+        }, APRES_LES_MOTS_MS);
+      });
       for (const { table, event } of regie ? TABLES_REGIE : TABLES) {
         canal.on(
           'postgres_changes',
@@ -213,9 +276,11 @@ export function useEtatSalle(code: string, initial: EtatSalle, regie: boolean) {
       resoudre(null);
       pretRef.current = null;
       if (regroupement.current) clearTimeout(regroupement.current);
+      if (apresLesMots.current) clearTimeout(apresLesMots.current);
+      apresLesMots.current = null;
       if (canal) void supabase.removeChannel(canal);
     };
-  }, [initial.evenement.id, regie, relire, lireLeBuzz]);
+  }, [initial.evenement.id, regie, relire, lireLeBuzz, lireLesMots]);
 
   useEffect(() => {
     if (echecs === 0) return;
