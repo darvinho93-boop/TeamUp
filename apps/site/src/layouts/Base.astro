@@ -150,7 +150,7 @@ const donneesStructurees = {
     </script>
   </head>
   <body>
-    <a class="tu-visually-hidden" href="#contenu">
+    <a class="tu-visually-hidden skip-link" href="#contenu">
       Aller au contenu
     </a>
     <SiteHeader currentPath={currentPath} />
@@ -203,3 +203,20 @@ const donneesStructurees = {
     </script>
   </body>
 </html>
+
+<style>
+  .skip-link:focus {
+    position: fixed;
+    top: var(--tu-space-3);
+    left: var(--tu-space-3);
+    z-index: 9999;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: var(--tu-space-4);
+    clip-path: none;
+    background: var(--tu-bg);
+    color: var(--tu-text);
+    outline: 2px solid currentColor;
+  }
+</style>

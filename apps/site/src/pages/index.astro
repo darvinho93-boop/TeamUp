@@ -3,12 +3,12 @@ import Base from '../layouts/Base.astro';
 import Button from '@teamup/ui/astro/Button.astro';
 import PageIntro from '../components/layout/PageIntro.astro';
 import Section from '../components/layout/Section.astro';
-import Recit from '../components/layout/Recit.astro';
+import temoignages from '../data/temoignages.json';
 import CtaBanner from '../components/layout/CtaBanner.astro';
 import Icon from '../components/Icon.astro';
 import VideoEcran from '../components/visuels/VideoEcran.astro';
 import { MARQUE } from '../data/marque';
-import { PREUVES_FOURNIES } from '../data/preuves';
+import { games } from '../data/jeux';
 
 /* Refonte éditoriale du 2026-11-18 (« Des mots pour créer des liens »). */
 
@@ -18,57 +18,17 @@ const evenements = [
     icon: 'users',
     tone: 'sage',
     title: 'Événements privés',
-    sousTitre: "Pour que vos invités partagent bien plus qu'une invitation.",
-    body: "Mariages, anniversaires ou fêtes de famille : Team Up! fait se rencontrer les générations, les familles et les cercles d'amis à travers une expérience conviviale et originale.",
+    sousTitre: 'Mariages, anniversaires et fêtes de famille.',
     lien: { href: '/particuliers', label: 'Découvrir les événements privés' },
   },
   {
     icon: 'checkCircle',
     tone: 'navy',
     title: 'Événements professionnels',
-    sousTitre: 'Pour que vos collaborateurs se découvrent autrement.',
-    body: "Team buildings, séminaires, journées d'intégration : offrez à vos équipes une occasion de se rencontrer au-delà des fonctions, des services et des habitudes professionnelles.",
+    sousTitre: 'Cohésion, formation et prévention.',
     lien: { href: '/entreprises', label: "Découvrir les événements d'entreprise" },
   },
 ] as const;
-
-const apports = [
-  {
-    title: 'Des équipes qui créent la rencontre',
-    body: 'Les participants sont répartis pour favoriser les échanges entre personnes qui ne se côtoient pas habituellement.',
-  },
-  {
-    title: 'Des jeux qui font participer',
-    body: 'Observation, réflexion, créativité, musique ou défis collectifs : chacun peut trouver sa place dans une expérience accessible et adaptable.',
-  },
-  {
-    title: 'Un animateur qui donne le rythme',
-    body: 'Questions, chronomètres, révélations et classement final : tout est réuni pour retrouver le suspense et la convivialité des jeux télévisés.',
-  },
-  {
-    title: 'Une prestation préparée avec vous',
-    body: "Du choix des jeux à l'animation le jour J, nous construisons une expérience adaptée à votre événement pour que vous puissiez en profiter pleinement.",
-  },
-];
-
-const etapes = [
-  {
-    title: 'On prépare ensemble.',
-    body: "Nous échangeons sur votre événement, vos invités et l'ambiance que vous souhaitez créer.",
-  },
-  {
-    title: 'Les équipes se forment.',
-    body: 'Les participants rejoignent la partie depuis leur téléphone, sans application à installer.',
-  },
-  {
-    title: 'Le jeu prend vie.',
-    body: "L'animateur mène les défis, le grand écran rassemble les regards et les équipes entrent dans le jeu.",
-  },
-  {
-    title: 'Les souvenirs restent.',
-    body: 'Entre révélations, photos et podium final, chacun repart avec une expérience partagée.',
-  },
-];
 ---
 
 <Base
@@ -80,8 +40,7 @@ const etapes = [
     size="display"
     eyebrow="Animation événementielle · Particuliers & entreprises"
     title="Le jeu télévisé s'invite à votre événement."
-    chapo="Et si vos invités devenaient les candidats d'une expérience à vivre ensemble ?"
-    lead="Avec Team Up!, mariages, anniversaires, séminaires et événements d'entreprise prennent une nouvelle dimension. Des équipes qui se découvrent, des défis qui rassemblent, un grand écran et un animateur pour donner vie à l'expérience."
+    lead="Des équipes, un grand écran et un animateur pour rapprocher vos invités."
     fort="Vous les réunissez. Le jeu les rapproche."
   >
     <Fragment slot="actions">
@@ -101,18 +60,30 @@ const etapes = [
     />
   </PageIntro>
 
-  <Section title="Réunir des personnes est une chose. Les rapprocher en est une autre.">
-    <Recit
-      paragraphes={[
-        "Lors d'un événement, chacun retrouve naturellement ses proches, ses amis ou ses collègues habituels.",
-        "On partage un même lieu, une même occasion, sans toujours avoir l'opportunité de véritablement se rencontrer.",
-        "Team Up! est né de cette observation et d'une idée simple : et si l'on empruntait aux jeux télévisés leur formidable capacité à réunir des personnes autour d'une aventure commune ?",
-        "Le temps d'une partie, les habitudes s'effacent. Les invités deviennent coéquipiers, les échanges se multiplient et les souvenirs commencent à se construire.",
-      ]}
-    />
+  <Section title="On réfléchit. On mime. On chante.">
+    <div class="game-grid">
+      {games
+        .filter((jeu) => ['quiz', 'mime', 'blind-test'].includes(jeu.id))
+        .map((jeu) => (
+          <a class="tu-panel game-card" href={`/les-jeux#${jeu.id}`}>
+            <img
+              src={`/videos/jeux/${jeu.id}.jpg`}
+              alt={`Illustration du jeu ${jeu.title}`}
+              width="1280"
+              height="720"
+              loading="lazy"
+            />
+            <h3>{jeu.title}</h3>
+            <p>{jeu.body}</p>
+          </a>
+        ))}
+    </div>
+    <a class="tu-arrow-link" href="/les-jeux">
+      Découvrir les 7 jeux
+    </a>
   </Section>
 
-  <Section title="Une expérience qui rassemble, quel que soit l'événement.">
+  <Section title="Votre événement, votre terrain de jeu.">
     <div class="portes portes--deux tu-rail">
       {evenements.map((evenement) => (
         <article class="tu-panel porte porte--lien" data-tu-apparait>
@@ -121,7 +92,7 @@ const etapes = [
           </span>
           <h3 class="porte__title">{evenement.title}</h3>
           <p class="porte__sous-titre">{evenement.sousTitre}</p>
-          <p class="porte__body">{evenement.body}</p>
+
           <div class="porte__liens">
             <a class="tu-arrow-link" href={evenement.lien.href}>
               {evenement.lien.label}
@@ -133,128 +104,92 @@ const etapes = [
     </div>
   </Section>
 
-  <Section
-    class="apports-section"
-    title="L'énergie d'un plateau télé. Le plaisir d'être ensemble."
-    tone="dark"
-  >
-    <div class="apports">
-      {apports.map((apport) => (
-        <article class="apport" data-tu-apparait>
-          <h3 class="apport__title">{apport.title}</h3>
-          <p class="apport__body">{apport.body}</p>
-        </article>
-      ))}
-    </div>
-  </Section>
-
-  <section class="portes-section" aria-label="Les jeux et le déroulement">
-    <div class="tu-container">
-      <div class="portes portes--deux tu-rail">
-        <article class="tu-panel porte porte--lien" data-tu-apparait>
-          <span class="porte__icon porte__icon--sage">
-            <Icon name="mime" size="md" />
-          </span>
-          <h2 class="porte__title">Sept jeux. Des personnalités différentes. Une même aventure.</h2>
-          <p class="porte__body porte__body--court">
-            Un point commun inattendu, une réponse qui surprend, une musique que tout le monde
-            reconnaît, un défi photo qui fait sourire…
-          </p>
-          <p class="porte__body">
-            Chaque jeu devient un prétexte pour échanger, coopérer et partager un moment dont on se
-            souvient.
-          </p>
-          <div class="porte__liens">
-            <a class="tu-arrow-link" href="/les-jeux">
-              Explorer les jeux
-              <Icon name="arrow" size="sm" />
-            </a>
-          </div>
-        </article>
-
-        <article class="tu-panel porte porte--lien" data-tu-apparait>
-          <span class="porte__icon porte__icon--amber">
-            <Icon name="screen" size="md" />
-          </span>
-          <h2 class="porte__title">Une expérience simple à rejoindre, agréable à vivre.</h2>
-          <ol class="porte__etapes">
-            {etapes.map((etape, index) => (
-              <li class="porte__etape">
-                <span class="porte__etape-numero" aria-hidden="true">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <span>
-                  <strong class="porte__etape-titre">{etape.title}</strong> {etape.body}
-                </span>
-              </li>
-            ))}
-          </ol>
-          <div class="porte__liens">
-            <a class="tu-arrow-link" href="/comment-ca-marche">
-              Comprendre le déroulement
-              <Icon name="arrow" size="sm" />
-            </a>
-          </div>
-        </article>
+  <Section title="Vous profitez. On anime." tone="dark">
+    <div class="game-grid">
+      <div>
+        <h3>On prépare ensemble</h3>
+        <p>Un programme adapté à vos invités.</p>
+      </div>
+      <div>
+        <h3>Ils rejoignent la partie</h3>
+        <p>Un téléphone. Aucune application à installer.</p>
+      </div>
+      <div>
+        <h3>Le jeu prend vie</h3>
+        <p>L’animateur donne le rythme, les équipes se prennent au jeu.</p>
       </div>
     </div>
-  </section>
+    <a class="tu-arrow-link" href="/comment-ca-marche">
+      Voir le déroulement
+    </a>
+  </Section>
 
-  {PREUVES_FOURNIES && (
-    <Section title="Ils ont joué.">
+  {temoignages.some((avis) => avis.publie) && (
+    <Section
+      title="Ils ont joué. Ils racontent."
+      lead="Des témoignages anonymes recueillis après nos événements."
+    >
       <div class="quotes">
-        <figure class="tu-panel quote">
-          <blockquote class="quote__text">« [CITATION CLIENT PARTICULIER] »</blockquote>
-          <figcaption class="quote__author">[Prénom], [occasion], [ville]</figcaption>
-        </figure>
-        <figure class="tu-panel quote">
-          <blockquote class="quote__text">« [CITATION CLIENT ENTREPRISE] »</blockquote>
-          <figcaption class="quote__author">[Prénom], [fonction], [entreprise]</figcaption>
-        </figure>
+        {temoignages
+          .filter((avis) => avis.publie)
+          .map((avis) => (
+            <figure class="tu-panel quote">
+              <blockquote class="quote__text">« {avis.citation} »</blockquote>
+              <figcaption class="quote__author">
+                {avis.auteur} · {avis.evenement}
+              </figcaption>
+            </figure>
+          ))}
       </div>
     </Section>
   )}
 
   <CtaBanner
-    title="Et si votre prochain événement créait de nouvelles rencontres ?"
-    note="Une fête privée ou un événement professionnel en préparation ? Imaginons ensemble une expérience à la hauteur de ce moment."
+    title="Et si on faisait jouer vos invités ?"
+    note="Imaginons votre prochain événement ensemble."
     signature={MARQUE.slogan}
     label="Demander un devis gratuit"
   />
 </Base>
 
 <style>
-  /* Les quatre apports du plateau télé, deux par deux. Titre en deux lignes égales. */
-  .apports-section :global(.tu-title) {
-    text-wrap: balance;
-  }
-
-  .apports {
+  .game-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--tu-space-10);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--tu-space-5);
+    margin-bottom: var(--tu-space-7);
   }
-
-  .apport {
-    display: flex;
-    flex-direction: column;
-    gap: var(--tu-space-3);
+  .game-card {
+    overflow: hidden;
+    color: inherit;
+    text-decoration: none;
   }
-
-  .apport__title {
+  .game-card:focus-visible {
+    outline: 3px solid var(--tu-primary);
+    outline-offset: 4px;
+  }
+  .game-card img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    display: block;
+  }
+  .game-card h3 {
+    padding: var(--tu-space-5) var(--tu-space-5) 0;
     font-size: var(--tu-type-card);
   }
-
-  .apport__body {
-    line-height: var(--tu-leading-normal);
+  .game-card p {
+    padding: var(--tu-space-5);
     color: var(--tu-text-muted);
+  }
+  @media (max-width: 60rem) {
+    .game-grid {
+      grid-template-columns: 1fr;
+    }
   }
 
   /* Les cartes de l'accueil : il résume, les pages intérieures détaillent. Deux par rangée. */
-  .portes-section {
-    padding-bottom: var(--tu-section-space);
-  }
-
   .portes {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -294,11 +229,6 @@ const etapes = [
     color: var(--tu-success-text);
   }
 
-  .porte__icon--amber {
-    background: var(--tu-amber-50);
-    color: var(--tu-warning-text);
-  }
-
   .porte__icon--stone {
     background: var(--tu-stone-200);
   }
@@ -312,35 +242,13 @@ const etapes = [
     line-height: var(--tu-leading-normal);
   }
 
-  .porte__body {
-    flex: 1;
-    line-height: var(--tu-leading-normal);
-    color: var(--tu-text-muted);
-  }
-
   .porte__body--court {
     flex: none;
-  }
-
-  .porte__etapes {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: var(--tu-space-3);
-    line-height: var(--tu-leading-normal);
-    color: var(--tu-text-muted);
   }
 
   .porte__etape {
     display: flex;
     gap: var(--tu-space-3);
-  }
-
-  .porte__etape-numero {
-    flex: none;
-    font-family: var(--tu-font-display);
-    font-weight: 700;
-    color: var(--tu-success-text);
   }
 
   .porte__etape-titre {
@@ -382,8 +290,15 @@ const etapes = [
 
   .quotes {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--tu-space-8);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--tu-space-5);
+  }
+
+  .quote:only-child {
+    grid-column: 1 / -1;
+    width: 100%;
+    max-width: 52rem;
+    justify-self: center;
   }
 
   .quote {
@@ -406,13 +321,8 @@ const etapes = [
   }
 
   @media (max-width: 60rem) {
-    .apports,
     .quotes {
       grid-template-columns: minmax(0, 1fr);
-    }
-
-    .apports {
-      gap: var(--tu-space-7);
     }
 
     .quotes {

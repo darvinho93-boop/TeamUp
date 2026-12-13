@@ -36,6 +36,7 @@ export const server = {
         lecture.demande,
         {
           apiKey: RESEND_API_KEY,
+          production: import.meta.env.PROD,
           destinataire: DEVIS_DESTINATAIRE,
           expediteur: DEVIS_EXPEDITEUR,
         },

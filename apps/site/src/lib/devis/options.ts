@@ -13,7 +13,7 @@ export const TYPE_LABELS: Record<TypeClient, string> = {
 
 export const OCCASIONS: Record<TypeClient, readonly string[]> = {
   particulier: ['Anniversaire', 'Mariage', 'Anniversaire de mariage', 'Fête de famille', 'Autre'],
-  entreprise: ['Team building', 'Séminaire', 'Intégration', 'Autre'],
+  entreprise: ['Team building', 'Séminaire', 'Intégration', 'Formation', 'Prévention', 'Autre'],
 };
 
 export const CRENEAUX = [

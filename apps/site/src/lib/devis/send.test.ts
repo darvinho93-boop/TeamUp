@@ -45,6 +45,11 @@ afterEach(() => {
 });
 
 describe('envoyerDevis', () => {
+  it('refuse de confirmer un envoi sans clé en production', async () => {
+    expect(await envoyerDevis(demande, { production: true })).toBe(false);
+    expect(send).not.toHaveBeenCalled();
+    expect(console.info).not.toHaveBeenCalled();
+  });
   it("envoie la demande à l'équipe, puis l'accusé au prospect", async () => {
     send.mockResolvedValue({ data: { id: '1' }, error: null });
 

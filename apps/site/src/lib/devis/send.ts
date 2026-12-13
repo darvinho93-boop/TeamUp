@@ -10,6 +10,8 @@ export interface ConfigEnvoi {
   destinataire?: string | undefined;
   /** Expéditeur vérifié chez Resend, ex. « Team Up! <devis@teamup-game.fr> ». */
   expediteur?: string | undefined;
+  /** Le mode à sec reste réservé au développement. */
+  production?: boolean;
 }
 
 interface Message extends Email {
@@ -50,8 +52,16 @@ export async function envoyerDevis(
   return true;
 }
 
-function choisirExpedition({ apiKey, destinataire, expediteur }: ConfigEnvoi): Expedier {
+function choisirExpedition({
+  apiKey,
+  destinataire,
+  expediteur,
+  production,
+}: ConfigEnvoi): Expedier {
   if (!apiKey) {
+    if (production) {
+      return () => Promise.reject(new Error('RESEND_API_KEY est requise en production.'));
+    }
     return (message) => {
       console.info(
         `[devis] mode à sec (RESEND_API_KEY absente)\nÀ : ${message.to}\nObjet : ${message.subject}\n\n${message.text}`,

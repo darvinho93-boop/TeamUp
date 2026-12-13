@@ -4,7 +4,6 @@ import Button from '@teamup/ui/astro/Button.astro';
 import PageIntro from '../components/layout/PageIntro.astro';
 import Section from '../components/layout/Section.astro';
 import StepList from '../components/layout/StepList.astro';
-import Recit from '../components/layout/Recit.astro';
 import CtaBanner from '../components/layout/CtaBanner.astro';
 import Faq from '../components/layout/Faq.astro';
 import type { FaqItem } from '../components/layout/Faq.astro';
@@ -17,19 +16,19 @@ import { PREUVES_FOURNIES } from '../data/preuves';
 
 const formats = [
   {
-    title: 'Team building',
-    sousTitre: 'Partager un défi. Découvrir ses collègues autrement.',
-    body: "Une expérience collective qui fait appel à l'écoute, à la créativité et à l'esprit d'équipe, dans une atmosphère conviviale et stimulante.",
+    title: 'Cohésion d’équipe',
+    sousTitre: 'Jouer pour se rencontrer.',
+    body: 'Team buildings, séminaires, intégration : un défi collectif pour créer du lien entre collègues.',
   },
   {
-    title: 'Séminaires',
-    sousTitre: 'Un temps fort qui change le rythme.',
-    body: "Entre deux sessions de travail ou lors d'une soirée d'entreprise, Team Up! réunit les participants autour d'une expérience commune, loin des présentations et des réunions.",
+    title: 'Formation',
+    sousTitre: 'Jouer pour apprendre.',
+    body: 'Des quiz et défis construits autour de vos contenus pour mobiliser les connaissances et faire échanger les participants.',
   },
   {
-    title: "Journées d'intégration",
-    sousTitre: 'Faire connaissance autrement que par les présentations.',
-    body: 'Offrez aux nouveaux arrivants une occasion de rencontrer leurs collègues de différents services et de trouver naturellement leur place dans le collectif.',
+    title: 'Prévention',
+    sousTitre: 'Jouer pour sensibiliser.',
+    body: 'Des questions et situations issues de votre quotidien professionnel pour ouvrir la discussion sur les risques et les bons réflexes.',
   },
 ];
 
@@ -104,25 +103,21 @@ const faq: FaqItem[] = [
 ---
 
 <Base
-  title="Team building, séminaire, intégration — Team Up!"
-  description="Team building, séminaires, intégration : une expérience collective inspirée des jeux télévisés, jusqu'à 150 participants, partout en France."
+  title="Team building, formation et prévention — Team Up!"
+  description="Cohésion, formation et prévention : des jeux participatifs adaptés à vos objectifs professionnels, partout en France."
   accent="entreprises"
 >
   <PageIntro
-    eyebrow="Team building · Séminaires · Intégration"
-    title="L'esprit d'équipe se cultive aussi en dehors du bureau."
-    lead={[
-      "Vos collaborateurs partagent une entreprise, des projets, parfois les mêmes locaux. Mais ont-ils vraiment l'occasion de se découvrir ?",
-      'Avec Team Up!, donnez une autre dimension à vos événements professionnels grâce à une expérience collective inspirée des jeux télévisés.',
-      'Des équipes transversales, des défis accessibles et le plaisir de partager un moment différent du quotidien.',
-    ]}
+    eyebrow="Cohésion · Formation · Prévention"
+    title="Rassembler. Apprendre. Sensibiliser."
+    lead="Transformez vos temps collectifs en expériences participatives. Des jeux pour créer du lien, ancrer vos messages et échanger sur les pratiques professionnelles."
   >
     <p slot="footnote" class="intro-note">
       Sur devis, gratuit et sans engagement
     </p>
     <Fragment slot="actions">
       <Button href="/devis?type=entreprise" variant="accent" size="cta">
-        Organiser mon événement
+        Parler de mon projet
       </Button>
       <Button href="#formats" variant="outline" size="cta">
         Découvrir les formats
@@ -134,21 +129,11 @@ const faq: FaqItem[] = [
     </Stage>
   </PageIntro>
 
-  <Section title="Au-delà des fonctions, le plaisir de jouer ensemble.">
-    <Recit
-      paragraphes={[
-        'Dans une entreprise, les échanges suivent naturellement les habitudes de travail. On retrouve son service, son équipe, ses interlocuteurs réguliers.',
-        'Team Up! propose de changer de perspective.',
-        "Pendant une partie, les collaborateurs de différents métiers ou services deviennent coéquipiers. Ils réfléchissent ensemble, confrontent leurs idées, s'encouragent et découvrent d'autres facettes de leurs collègues.",
-        {
-          texte: 'Un cadre ludique pour favoriser des échanges plus spontanés, sans les imposer.',
-          fort: true,
-        },
-      ]}
-    />
-  </Section>
-
-  <Section id="formats" eyebrow="Les formats" title="Une expérience adaptée à vos temps forts.">
+  <Section
+    id="formats"
+    eyebrow="Les formats"
+    title="Trois objectifs. Le même plaisir de participer."
+  >
     <div class="formats tu-rail">
       {formats.map((format) => (
         <article class="tu-panel format" data-tu-apparait>
@@ -157,6 +142,30 @@ const faq: FaqItem[] = [
           <p class="format__body">{format.body}</p>
         </article>
       ))}
+    </div>
+  </Section>
+
+  <Section
+    title="Vos messages prennent vie."
+    lead="Nous construisons les questions et défis avec vos équipes RH, formation ou prévention, à partir de vos objectifs et de vos contenus."
+  >
+    <div class="formats tu-rail">
+      <article class="tu-panel format">
+        <h3 class="format__title">Un objectif clair</h3>
+        <p class="format__body">Un thème, un public et les messages à retenir.</p>
+      </article>
+      <article class="tu-panel format">
+        <h3 class="format__title">Des contenus validés ensemble</h3>
+        <p class="format__body">
+          Vos référents métier valident les questions et les réponses avant la session.
+        </p>
+      </article>
+      <article class="tu-panel format">
+        <h3 class="format__title">Un temps pour échanger</h3>
+        <p class="format__body">
+          Les réponses deviennent le point de départ d’une discussion sur vos pratiques.
+        </p>
+      </article>
     </div>
   </Section>
 
@@ -190,15 +199,6 @@ const faq: FaqItem[] = [
     </p>
   </Section>
 
-  <Section title="Un moment partagé qui ouvre de nouvelles conversations.">
-    <Recit
-      paragraphes={[
-        'Au-delà des points et du podium, ce sont souvent les échanges, les initiatives inattendues et les souvenirs collectifs qui restent.',
-        "Parce qu'il est parfois plus facile de faire connaissance en cherchant une réponse ensemble qu'en se retrouvant autour d'une table de réunion.",
-      ]}
-    />
-  </Section>
-
   <section class="equipment-section">
     <div class="tu-container">
       <Equipment />
@@ -225,8 +225,8 @@ const faq: FaqItem[] = [
   </Section>
 
   <CtaBanner
-    title="Imaginons votre prochain temps fort."
-    note="Parlons de votre événement, de vos équipes et de l'expérience que vous souhaitez leur proposer. Nous concevons avec vous un programme adapté à vos objectifs, à vos participants et à votre organisation."
+    title="Quel est votre objectif ?"
+    note="Cohésion, formation ou prévention : construisons une session adaptée à vos équipes."
     href="/devis?type=entreprise"
   />
 </Base>

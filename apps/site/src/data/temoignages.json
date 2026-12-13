@@ -1,0 +1,30 @@
+[
+  {
+    "citation": "Les invités de tout âge se sont investis dans les jeux. Une vraie réussite",
+    "auteur": "Une personne invitée",
+    "evenement": "Mariage de Majorie & Harri",
+    "source": "Sondage mariage, ligne 4, colonne X",
+    "publie": false
+  },
+  {
+    "citation": "Que tout le monde jouait le jeu, moi aussi ! Ça a permis de briser la glace.",
+    "auteur": "Une personne invitée",
+    "evenement": "Mariage de Majorie & Harri",
+    "source": "Sondage mariage, ligne 19, colonne X",
+    "publie": false
+  },
+  {
+    "citation": "Ce qui m’a le plus surpris, c’est la facilité avec laquelle les jeux ont permis de créer des échanges et des liens avec des personnes que je ne connaissais pas.",
+    "auteur": "Une personne invitée",
+    "evenement": "Mariage de Majorie & Harri",
+    "source": "Sondage mariage, ligne 25, colonne X",
+    "publie": false
+  },
+  {
+    "citation": "C'était super marrant et fédérateur! J'ai adoré les moments où les gens chantaient tous ensemble les chansons et les moments de mimes",
+    "auteur": "Une personne invitée",
+    "evenement": "Mariage de Majorie & Harri",
+    "source": "Sondage mariage, ligne 32, colonne X",
+    "publie": true
+  }
+]

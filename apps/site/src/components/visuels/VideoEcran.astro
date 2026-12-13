@@ -34,6 +34,15 @@ const { src, srcMobile, affiche, caption, class: className } = Astro.props;
     {srcMobile && <source src={srcMobile} type="video/mp4" media="(max-width: 60rem)" />}
     <source src={src} type="video/mp4" />
   </video>
+  <button
+    type="button"
+    class="video-ecran__pause"
+    data-tu-video-pause
+    hidden
+    aria-label="Mettre l’animation en pause"
+  >
+    Pause
+  </button>
   <figcaption class="tu-visually-hidden">{caption}</figcaption>
 </figure>
 
@@ -41,6 +50,28 @@ const { src, srcMobile, affiche, caption, class: className } = Astro.props;
   // La vidéo joue tant qu'elle est à l'écran, et s'arrête dès qu'elle en sort. Un visiteur qui
   // a demandé à économiser ses données garde l'affiche : rien n'est téléchargé.
   const videos = document.querySelectorAll<HTMLVideoElement>('video[data-tu-video]');
+  videos.forEach((video) => {
+    const bouton = video.parentElement?.querySelector<HTMLButtonElement>('[data-tu-video-pause]');
+    if (!bouton) return;
+    video.addEventListener('play', () => {
+      bouton.hidden = false;
+      bouton.textContent = 'Pause';
+      bouton.setAttribute('aria-label', 'Mettre l’animation en pause');
+    });
+    video.addEventListener('pause', () => {
+      bouton.textContent = 'Reprendre';
+      bouton.setAttribute('aria-label', 'Reprendre l’animation');
+    });
+    bouton.addEventListener('click', () => {
+      if (video.paused) {
+        delete video.dataset.pauseUtilisateur;
+        void video.play().catch(() => undefined);
+      } else {
+        video.dataset.pauseUtilisateur = 'true';
+        video.pause();
+      }
+    });
+  });
   const econome =
     (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData ===
     true;
@@ -53,7 +84,8 @@ const { src, srcMobile, affiche, caption, class: className } = Astro.props;
       (entrees) => {
         for (const entree of entrees) {
           const video = entree.target as HTMLVideoElement;
-          if (entree.isIntersecting) void video.play().catch(() => undefined);
+          if (entree.isIntersecting && !video.dataset.pauseUtilisateur)
+            void video.play().catch(() => undefined);
           else video.pause();
         }
       },
@@ -65,6 +97,7 @@ const { src, srcMobile, affiche, caption, class: className } = Astro.props;
 
 <style>
   .video-ecran {
+    position: relative;
     display: flex;
     margin: 0;
     min-width: 0;
@@ -72,6 +105,19 @@ const { src, srcMobile, affiche, caption, class: className } = Astro.props;
     border-radius: var(--tu-screen-radius);
     background: var(--tu-bg);
     box-shadow: var(--tu-shadow-lift);
+  }
+
+  .video-ecran__pause {
+    position: absolute;
+    bottom: var(--tu-space-3);
+    right: var(--tu-space-3);
+    padding: var(--tu-space-3) var(--tu-space-4);
+    border: 1px solid currentColor;
+    border-radius: var(--tu-radius-md);
+    background: var(--tu-bg);
+    color: var(--tu-text);
+    cursor: pointer;
+    font: inherit;
   }
 
   .video-ecran__video {
