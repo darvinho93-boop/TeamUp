@@ -865,6 +865,13 @@ button.tu-regie-chip:disabled {
   max-width: min(var(--tu-stage-marque), 100%);
 }
 
+/* Sur un téléphone, le nom passe sous le pictogramme : à la taille de l'écran commun, les deux
+   côte à côte élargissaient la page, et chaque appui tombait à côté de sa cible. */
+.tu-regie-marques .tu-marque {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
 /* Quiz : la question et ses propositions, la bonne réponse marquée (la régie voit tout). */
 .tu-regie-quiz {
   display: grid;
