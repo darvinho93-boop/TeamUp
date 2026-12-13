@@ -5,8 +5,9 @@ import { cx, teamModifier } from '@teamup/ui/react';
 import type { EtatJoueur } from '@/lib/partie';
 
 /**
- * L'onglet Classement : rien tant que le grand écran n'a pas fini de dévoiler le podium (la base
- * en décide), puis les mêmes rangs et les mêmes totaux que lui, l'équipe du joueur repérée.
+ * L'onglet Classement : rien tant que le grand écran n'a montré aucun classement (la base en
+ * décide), puis les mêmes rangs et les mêmes totaux que lui, l'équipe du joueur repérée. Entre deux
+ * jeux, il est provisoire (2026-12-13) ; au podium, final.
  */
 export function OngletClassement({ etat }: { etat: EtatJoueur }) {
   const t = useTranslations('parcours.classement');
@@ -25,12 +26,13 @@ export function OngletClassement({ etat }: { etat: EtatJoueur }) {
 
   const numero = etat.equipe?.numero;
   const mienne = lignes.find((l) => l.numero === numero);
+  const final = lignes[0]?.final ?? true;
   return (
-    <div className="tu-player__body" data-testid="classement">
+    <div className="tu-player__body" data-testid="classement" data-final={final}>
       <section className="tu-ticket">
-        <p className="tu-ticket__surtitre">{t('final')}</p>
+        <p className="tu-ticket__surtitre">{final ? t('final') : t('provisoire')}</p>
         <h1 className="tu-ticket__titre">
-          {mienne ? t('place', { rang: mienne.rang }) : t('titre')}
+          {mienne ? t(final ? 'place' : 'placeProvisoire', { rang: mienne.rang }) : t('titre')}
         </h1>
       </section>
       <ol className="tu-membres">

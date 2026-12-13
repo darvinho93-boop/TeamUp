@@ -206,6 +206,11 @@ export interface LigneClassement {
   nom: string;
   points: number;
   ex_aequo: boolean;
+  /**
+   * Vrai pour le podium, faux pour un classement entre deux jeux (2026-12-13). Absent d'une ligne
+   * publiée avant : c'était un podium.
+   */
+  final?: boolean;
 }
 
 export interface EtatJoueur {

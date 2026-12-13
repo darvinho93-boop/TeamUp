@@ -1771,8 +1771,10 @@
     },
     "classement": {
       "titre": "Ranking",
-      "attente": "Scores will be available after the podium is announced.",
+      "attente": "The ranking arrives after the first game.",
       "final": "Final ranking",
+      "provisoire": "Ranking so far",
+      "placeProvisoire": "Your team is {rang, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
       "place": "Your team finishes {rang, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
       "vous": "Your team",
       "exAequo": "tied",

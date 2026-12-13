@@ -29,7 +29,8 @@ export function MaPartie({
   const t = useTranslations();
   const { joueur, equipe, evenement, manche, prochaine, photos } = etat;
   const termine = evenement.statut === 'termine';
-  const podiumMontre = (etat.classement?.length ?? 0) > 0;
+  // Le podium final seulement : un classement provisoire (2026-12-13) reste dans son onglet.
+  const podiumMontre = (etat.classement ?? []).some((l) => l.final ?? true);
   const photosAEnvoyer = joueur.capitaine && !!equipe && !!photos && !photos.closes && !termine;
   const capitaine = equipe?.membres?.find((m) => m.capitaine);
   // Le numéro reste lisible sous un nom choisi : la couleur ne suffit pas à tout le monde.

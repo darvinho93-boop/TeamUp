@@ -1771,8 +1771,10 @@
     },
     "classement": {
       "titre": "Classement",
-      "attente": "Les scores seront disponibles après l'annonce du podium.",
+      "attente": "Le classement arrive après le premier jeu.",
       "final": "Classement final",
+      "provisoire": "Classement provisoire",
+      "placeProvisoire": "Votre équipe est {rang, selectordinal, one {#re} other {#e}}",
       "place": "Votre équipe termine {rang, selectordinal, one {#re} other {#e}}",
       "vous": "Votre équipe",
       "exAequo": "ex æquo",

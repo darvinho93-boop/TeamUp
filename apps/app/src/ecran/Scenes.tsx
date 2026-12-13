@@ -574,46 +574,77 @@ function Equipes({
 function Programme({ etat }: { etat: EtatSalle }) {
   const t = useTranslations();
   const jeux = etat.programme.filter((m) => m.statut !== 'annulee');
+  // Le classement à côté du programme, dès qu'une équipe a des points (2026-12-13) : au mariage du
+  // 5/12, la salle ne savait pas où elle en était entre deux jeux.
+  const rangs = classement(etat);
+  const avecClassement = rangs.some((e) => e.points !== 0);
+  const listeRangs = useRef<HTMLOListElement>(null);
+  useTenirEnLargeur(
+    listeRangs,
+    `${avecClassement}:${rangs.map((e) => e.nom).join()}`,
+    '.tu-stage-programme__nom',
+  );
   // Au-delà de quatre jeux, deux colonnes (2026-10-30) : une seule laissait la moitié droite vide.
-  const colonnes = jeux.length > 4 ? 2 : 1;
+  // Avec le classement, une seule : il prend la place de la seconde.
+  const colonnes = jeux.length > 4 && !avecClassement ? 2 : 1;
   // Une soirée racontée en chapitres (2026-12-04) : le chapitre, puis le nom du jeu dessous.
   const chapitres = jeux.some((m) => chapitreDe(m.options));
   return (
     <div className="tu-stage__body" data-scene="programme">
       <h1 className="tu-stage__xl">{t('ecran.programme')}</h1>
-      <ol
-        className={cx(
-          'tu-stage-list tu-stage-list--programme',
-          colonnes === 2 && 'tu-stage-list--2-colonnes',
-          chapitres && 'tu-stage-list--chapitres',
+      <div className="tu-stage-programme" data-classement={avecClassement || undefined}>
+        <ol
+          className={cx(
+            'tu-stage-list tu-stage-list--programme',
+            colonnes === 2 && 'tu-stage-list--2-colonnes',
+            chapitres && 'tu-stage-list--chapitres',
+          )}
+          style={
+            {
+              '--tu-programme-n': Math.max(1, Math.ceil(jeux.length / colonnes)),
+            } as CSSProperties
+          }
+        >
+          {jeux.map((m) => (
+            <li
+              key={m.id}
+              className={cx(
+                'tu-stage-list__item',
+                (m.statut === 'en_cours' || m.id === etat.pilotage.manche_id) &&
+                  'tu-stage-list__item--courant',
+                m.statut === 'terminee' && 'tu-stage-list__item--fait',
+              )}
+            >
+              {chapitreDe(m.options) ? (
+                <span className="tu-stage-list__libelle">
+                  <span>{chapitreDe(m.options)}</span>
+                  <span className="tu-stage-list__jeu">{t(`jeux.${m.jeu}`)}</span>
+                </span>
+              ) : (
+                t(`jeux.${m.jeu}`)
+              )}
+            </li>
+          ))}
+        </ol>
+        {avecClassement && (
+          <section className="tu-stage-programme__classement" data-testid="programme-classement">
+            <h2 className="tu-stage-programme__titre">{t('ecran.scores')}</h2>
+            <ol
+              ref={listeRangs}
+              className="tu-stage-programme__rangs"
+              style={{ '--tu-rangs-n': Math.max(1, rangs.length) } as CSSProperties}
+            >
+              {rangs.map((e, i) => (
+                <li key={e.id} className={cx('tu-stage-programme__rang', teamModifier(e.numero))}>
+                  <span className="tu-stage-programme__place">{i + 1}</span>
+                  <span className="tu-stage-programme__nom">{e.nom}</span>
+                  <span className="tu-stage-programme__points">{e.points}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
         )}
-        style={
-          {
-            '--tu-programme-n': Math.max(1, Math.ceil(jeux.length / colonnes)),
-          } as CSSProperties
-        }
-      >
-        {jeux.map((m) => (
-          <li
-            key={m.id}
-            className={cx(
-              'tu-stage-list__item',
-              (m.statut === 'en_cours' || m.id === etat.pilotage.manche_id) &&
-                'tu-stage-list__item--courant',
-              m.statut === 'terminee' && 'tu-stage-list__item--fait',
-            )}
-          >
-            {chapitreDe(m.options) ? (
-              <span className="tu-stage-list__libelle">
-                <span>{chapitreDe(m.options)}</span>
-                <span className="tu-stage-list__jeu">{t(`jeux.${m.jeu}`)}</span>
-              </span>
-            ) : (
-              t(`jeux.${m.jeu}`)
-            )}
-          </li>
-        ))}
-      </ol>
+      </div>
     </div>
   );
 }

@@ -745,6 +745,89 @@
   color: var(--tu-success);
 }
 
+/* Le programme et, dès qu'une équipe a des points, le classement à côté (2026-12-13). Le
+   programme passe alors sur une colonne ; les lignes du classement se partagent la hauteur. */
+.tu-stage-programme {
+  display: flex;
+  flex: 1;
+  gap: var(--tu-space-12);
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+}
+
+.tu-stage-programme > .tu-stage-list--programme {
+  align-self: stretch;
+}
+
+.tu-stage-programme[data-classement] > .tu-stage-list--programme {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.tu-stage-programme__classement {
+  display: flex;
+  flex: 0 1 var(--tu-stage-programme-rangs);
+  flex-direction: column;
+  gap: var(--tu-space-4);
+  min-width: 0;
+}
+
+.tu-stage-programme__titre {
+  margin: 0;
+  font-family: var(--tu-font-display);
+  font-size: var(--tu-size-3xl);
+  font-weight: 700;
+}
+
+.tu-stage-programme__rangs {
+  --tu-rangs-ligne: calc(
+    (100cqh - var(--tu-space-3) * (var(--tu-rangs-n, 4) - 1)) / var(--tu-rangs-n, 4)
+  );
+
+  display: grid;
+  flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--tu-space-3);
+  align-content: center;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  container-type: size;
+}
+
+.tu-stage-programme__rang {
+  display: grid;
+  grid-template-columns: 2ch minmax(0, 1fr) auto;
+  gap: var(--tu-space-4);
+  align-items: center;
+  max-height: calc(var(--tu-size-5xl) * 1.6);
+  padding-inline: var(--tu-space-6);
+  border-radius: var(--tu-radius-lg);
+  background: var(--tu-surface);
+  box-shadow: inset var(--tu-space-2) 0 0 var(--tu-team-color);
+  font-size: min(var(--tu-size-3xl), calc(var(--tu-rangs-ligne) * 0.5));
+  font-weight: 700;
+}
+
+.tu-stage-programme__place {
+  font-family: var(--tu-font-numeric);
+  color: var(--tu-text-muted);
+  text-align: end;
+}
+
+.tu-stage-programme__nom {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tu-stage-programme__points {
+  font-family: var(--tu-font-numeric);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Points communs : chrono, paliers, indices. */
 .tu-stage__head-line {
   display: flex;

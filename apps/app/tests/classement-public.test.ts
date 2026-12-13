@@ -24,6 +24,7 @@ interface Ligne {
   nom: string;
   points: number;
   ex_aequo: boolean;
+  final: boolean;
 }
 
 let evenement: { id: string; code: string };
@@ -90,6 +91,8 @@ avecBase('le classement public', () => {
     await scene('podium');
     expect(await classement()).toBeNull();
     await scene('scores');
+    expect(await classement()).toBeNull();
+    await scene('accueil');
     await attendre(REVELATION_MS);
     expect(await classement()).toBeNull();
   });
@@ -103,19 +106,62 @@ avecBase('le classement public', () => {
     expect(await classement()).toBeNull();
   });
 
+  it('publie un classement provisoire après 5 s de la scène Classement (2026-12-13)', async () => {
+    await scene('scores');
+    expect(await classement()).toBeNull();
+    await attendre(REVELATION_MS);
+    const lignes = await classement();
+    expect(lignes!.map((l) => [l.rang, l.numero, l.points, l.final])).toEqual([
+      [1, 2, 300, false],
+      [2, 1, 100, false],
+      [3, 3, 100, false],
+    ]);
+    // Quittée, il reste ; une scène qui ne montre pas le classement ne le remplace pas.
+    await marquer(3, 10);
+    await scene('accueil');
+    await marquer(3, -10);
+    expect((await classement())!.map((l) => [l.numero, l.points])).toEqual([
+      [2, 300],
+      [3, 110],
+      [1, 100],
+    ]);
+  });
+
+  it('publie le classement provisoire à l’arrivée du Programme', async () => {
+    await scene('programme');
+    const lignes = await classement();
+    expect(lignes!.map((l) => [l.numero, l.points, l.final])).toEqual([
+      [2, 300, false],
+      [1, 100, false],
+      [3, 100, false],
+    ]);
+    await scene('accueil');
+  });
+
   it('donne les rangs de l’écran une fois le podium montré, égalités signalées', async () => {
     await scene('podium');
     await attendre(REVELATION_MS);
     expect(await classement()).toEqual([
-      { rang: 1, numero: 2, nom: 'Équipe 2', points: 300, ex_aequo: false },
-      { rang: 2, numero: 1, nom: 'Équipe 1', points: 100, ex_aequo: true },
-      { rang: 3, numero: 3, nom: 'Équipe 3', points: 100, ex_aequo: true },
+      { rang: 1, numero: 2, nom: 'Équipe 2', points: 300, ex_aequo: false, final: true },
+      { rang: 2, numero: 1, nom: 'Équipe 1', points: 100, ex_aequo: true, final: true },
+      { rang: 3, numero: 3, nom: 'Équipe 3', points: 100, ex_aequo: true, final: true },
     ]);
   });
 
   it('suit une correction tant que le podium est à l’écran', async () => {
     await marquer(3, 50);
     const lignes = await classement();
+    expect(lignes!.map((l) => [l.numero, l.points])).toEqual([
+      [2, 300],
+      [3, 150],
+      [1, 100],
+    ]);
+  });
+
+  it('garde le podium final quand le Programme montre les mêmes points', async () => {
+    await scene('programme');
+    const lignes = await classement();
+    expect(lignes!.every((l) => l.final)).toBe(true);
     expect(lignes!.map((l) => [l.numero, l.points])).toEqual([
       [2, 300],
       [3, 150],
@@ -132,5 +178,45 @@ avecBase('le classement public', () => {
       [2, 3, 150],
       [3, 1, 100],
     ]);
+  });
+});
+
+avecBase('le classement public sans aucun point', () => {
+  it('ne publie rien au Programme ni au Classement', async () => {
+    const vide = await creerEvenementJetable({ equipes: 2, langues: ['fr'] });
+    try {
+      const service = clientService();
+      const { data: eq } = await service
+        .from('equipes')
+        .select('id')
+        .eq('evenement_id', vide.id)
+        .limit(1)
+        .single();
+      const jetonVide = `classement-vide-${vide.id}`;
+      await service.from('joueurs').insert({
+        evenement_id: vide.id,
+        equipe_id: eq!['id'] as string,
+        prenom: 'Lou',
+        langue: 'fr',
+        jeton_hash: hacher(jetonVide),
+      });
+      const lire = async () =>
+        (
+          await appeler<{ classement: Ligne[] | null }>(service, 'etat_joueur', {
+            p_jeton_hash: hacher(jetonVide),
+          })
+        ).data!.classement;
+      const aller = (valeur: string) =>
+        service.from('pilotage').update({ scene: valeur }).eq('evenement_id', vide.id);
+      await aller('programme');
+      expect(await lire()).toBeNull();
+      await aller('scores');
+      await attendre(REVELATION_MS);
+      expect(await lire()).toBeNull();
+      await aller('accueil');
+      expect(await lire()).toBeNull();
+    } finally {
+      await supprimerEvenements([vide.id]);
+    }
   });
 });

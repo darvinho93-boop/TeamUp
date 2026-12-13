@@ -538,7 +538,7 @@ test('messages fermés et avis ouverts : quatre destinations, accord de citation
   expect(data).toMatchObject({ positifs: ['Le blind test'], citable: false, prenom: null });
 });
 
-test('le classement : rien avant la révélation, puis les rangs du grand écran', async ({
+test('le classement : rien avant le premier, provisoire entre les jeux, puis le podium', async ({
   browser,
 }) => {
   const evenement = await soiree({ equipes: 3 });
@@ -557,7 +557,7 @@ test('le classement : rien avant la révélation, puis les rangs du grand écran
 
   await page.getByTestId('onglet-classement').click();
   await expect(page.getByTestId('classement-attente')).toContainText(
-    "Les scores seront disponibles après l'annonce du podium.",
+    'Le classement arrive après le premier jeu.',
   );
 
   // Une clôture seule ne publie rien.
@@ -566,6 +566,15 @@ test('le classement : rien avant la révélation, puis les rangs du grand écran
   await page.getByTestId('onglet-classement').click();
   await expect(page.getByTestId('classement-attente')).toBeVisible();
   await service.from('evenements').update({ statut: 'en_cours' }).eq('id', evenement.id);
+
+  // Le Programme montre le classement à l'écran : le téléphone le reçoit, provisoire (2026-12-13).
+  await service.from('pilotage').update({ scene: 'programme' }).eq('evenement_id', evenement.id);
+  await page.reload();
+  await page.getByTestId('onglet-classement').click();
+  await expect(page.getByTestId('classement')).toHaveAttribute('data-final', 'false');
+  await expect(page.getByTestId('classement')).toContainText('Classement provisoire');
+  await expect(page.getByTestId('classement')).toContainText('Votre équipe est 1re');
+  await expect(page.getByTestId('rang-1')).toContainText('Équipe 2');
 
   const regie = await (
     await browser.newContext({ viewport: { width: 1920, height: 1080 }, isMobile: false })
@@ -582,7 +591,9 @@ test('le classement : rien avant la révélation, puis les rangs du grand écran
   await expect(async () => {
     await page.reload();
     await page.getByTestId('onglet-classement').click();
-    await expect(page.getByTestId('classement')).toBeVisible({ timeout: 1000 });
+    await expect(page.getByTestId('classement')).toHaveAttribute('data-final', 'true', {
+      timeout: 1000,
+    });
   }).toPass({ timeout: 12_000 });
   await expect(page.getByTestId('rang-1')).toContainText('Équipe 2');
   await expect(page.getByTestId('rang-1')).toContainText('300');
