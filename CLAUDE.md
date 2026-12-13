@@ -293,7 +293,7 @@ Analytics** ; export en **CSV** et **ZIP**.
   en flux, sans recompression), sous la session de l'animateur. **À vérifier sur Vercel avec
   une vraie soirée** : la limite de taille de réponse d'une fonction (4,5 Mo) ne devrait pas
   s'appliquer à une réponse diffusée en flux, mais rien ne l'a encore prouvé.
-- Mesure : `src/lib/mesure.ts` (prévu = chronos + 15 % ; réel = `commence_le` → `termine_le`
+- Mesure : `src/lib/mesure.ts` (prévu = chronos + 15 %, revu le 2026-12-13 ; réel = `commence_le` → `termine_le`
   des manches), `/admin/mesure` et l'historique. Taux de connexion = joueurs ÷
   `evenements.invites_attendus` (facultatif, saisi à la création de la soirée).
 - `pnpm add` dans un paquet peut casser les liens des autres (vu sur `@astrojs/vercel`) :
@@ -2443,3 +2443,51 @@ jetons: 10, par_question: true }` ; « Mode jetons » écrit `par_question: fals
   n'est jamais « sans jetons ».
 - Tests : `packages/game`, `tests/jetons.test.ts`, `tests/pilotage-etapes.test.ts`,
   `tests/quiz-jetons.test.ts` (base).
+
+## Conventions posées le 2026-12-13 (retours du mariage)
+
+Bilan du mariage du 5/12 (sondage de 31 invités, sauvegardes du PC) : 3 jeux sur 5 joués, l'estimation
+prévoyait environ 45 min pour Blind test, Ciné-mime et Surenchère, qui en ont pris 94. On buzzait avant
+d'avoir écouté. Un capitaine a touché « Créer ma carte » au lieu du buzzer. Et « on ne savait pas où on
+en était ». Tranché le 2026-12-13 : le créneau compte **les jeux seulement** (l'accueil est estimé à
+part) ; **5 s d'écoute** avant le buzz ; le classement **à l'écran et au téléphone**.
+
+- **Durée** (`packages/game/src/programme.ts`) : une unité coûte son **chrono tel que réglé** (passé par
+  `elementDuProgramme`, `chronoDeLaManche` : `chrono_s`, `chrono_telephones_s` selon le mode,
+  `extrait_s`, trois tours du Portrait) plus un temps **hors chrono mesuré** (`TEMPS_DES_JEUX`, calé
+  sur le 5/12 et les soirées en ligne) ; chaque jeu ajoute son **ouverture** (`OUVERTURE_JEU_S`,
+  150 s : présentation, explication, tirage). Plus de + 15 % (sauf le tournoi, dont la séquence n'a
+  pas de temps mesuré). L'accueil : `dureeAccueilS` (15 min + 20 s par invité attendu), affiché à la
+  préparation, hors créneau. `dureePrevueS` (la mesure) n'inclut pas l'ouverture, qui précède
+  `commence_le`. Le test de `programme` exige le 5/12 à 5 % près.
+- **Fin prévue** (`src/regie/FinPrevue.tsx`, au pilotage au-dessus du programme) : `resteDuProgramme`
+  (`src/lib/mesure.ts`, pur, testé : passages non terminés, ouverture des jeux pas commencés, un jeu
+  par équipe compté sur `equipes_prevues` avant la formation) ; l'heure de fin, celle du créneau
+  depuis `commence_le`, et une alerte au dépassement. Rien au premier rendu (heure du navigateur).
+- **Blind test, écoute minimale** (migration `20261213090000`) : `manches.options.ecoute_min_s`
+  (0 à 15, 5 par défaut, absent = 5 : les soirées déjà préparées en profitent), lu par
+  `ecoute_min_blind` en base et `ecouteMinDe` dans `packages/game`. `buzzer_blind` refuse
+  « trop tôt » (`PT409`, `RefusBuzz` `tot`) tant que l'écoute cumulée du titre n'a pas atteint le
+  minimum : après une relance, ouvert tout de suite. `blind_du_joueur` donne `buzz_ouvre_ms` (heure
+  de la base) et ne met `peut_buzzer` à vrai qu'à l'ouverture. Le téléphone compte à rebours sur le
+  bouton (+ 150 ms de marge), l'écran dit « les buzzers s'ouvrent dans N » (`ouvertureBuzzMs`, le
+  même calcul). Le « Buzz » de secours de la régie n'y est pas soumis. Sans la migration, le client
+  tient (pas de compte à rebours).
+- **Buzzer stable** : le capitaine est en direct (`prioriteDuDirect`, `blindUrgent`) de `pret` à
+  `pause`, bloqué compris : ni barre du bas ni « Ma partie » pendant un titre. Son bouton est
+  **toujours rendu** à la même place, grisé quand il ne peut pas buzzer. Les coéquipiers : inchangé.
+- **Classement entre deux jeux** : la scène Programme met le classement à côté des jeux dès qu'une
+  équipe a des points (une seule colonne de jeux alors ; `.tu-stage-programme`,
+  `--tu-stage-programme-rangs`, nom long réduit par `useTenirEnLargeur`). Au téléphone (migration
+  `20261213100000`) : `pilotage_suivre_podium` publie aussi, **provisoire** (`final` faux), à
+  l'arrivée du Programme et quand la scène Classement est quittée après 5 s ; `classement_du_joueur`
+  le donne en direct pendant cette scène. Rien tant qu'aucune équipe n'a de point ; un Programme qui
+  montre les mêmes points que le podium final le garde final. Une ligne sans `final` (publiée avant)
+  se lit finale. « Voir le podium » (Ma partie) reste réservé au podium final.
+- Tests : `packages/game` (durée, écoute), `tests/mesure.test.ts`, `tests/priorite.test.ts`,
+  `tests/blind.test.ts` et `tests/classement-public.test.ts` (base), `e2e/blind.spec.ts` (compte à
+  rebours, refus, bouton à `pret`), `e2e/parcours-joueur.spec.ts`, `e2e/programme-classement.spec.ts`
+  (8 équipes et 7 jeux en 1 920 × 1 080).
+- Sur le PC des soirées : le worktree n'a pas `supabase/.temp` (ignoré). Sans ses fichiers de version,
+  `supabase start` prend un stockage plus ancien que celui qui a migré la base, et tout dépôt échoue
+  (`42P10`). Recopier `*-version` et `storage-migration` depuis le dossier principal avant de démarrer.
