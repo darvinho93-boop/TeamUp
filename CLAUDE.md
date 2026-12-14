@@ -1295,9 +1295,12 @@ scénarios de casse, l'heure du téléphone.
   l'instant de l'image d'animation suivante à chaque changement (comptes par équipe, scène, listes,
   mots confirmés). Le délai d'un mot se compte de son départ à cette image, sur l'écran, la régie,
   le téléphone du capitaine et celui d'un coéquipier ; plus les touches de régie et la fin du
-  chrono jusqu'aux mots. Rapport en console, en annotations et en `latences.json`. Exigé : 90e
+  chrono jusqu'aux mots. Rapport en console, en annotations et en `latences.json`. Visé : 90e
   centile sous 1 s (écran, régie, capitaine), coéquipier sous 5,5 s (relecture de 4 s, voulu),
   mots à l'écran moins de 2,3 s après la fin du chrono (1 s de grâce, relecture à 1,3 s).
+  **Tranché le 2026-12-14 : un dépassement n'échoue plus, il s'annonce en avertissement dans la
+  CI** ; seul un vrai plantage fait échouer ce test (mot jamais paru, envoi refusé, points faux,
+  scène absente). Les seuils de `partie.spec.ts` et `quiz.spec.ts` restent exigés.
   `RELECTEURS=0` retire les 40 relectures de fond (40 en CI).
 - **Sur ce poste, la mesure de charge ne fait pas foi** : i5-6300U (2 cœurs), Docker à 2 CPU et
   3 Go. Avec les navigateurs du test, un mot répond en 0,9 s (médiane) et paraît à l'écran en
