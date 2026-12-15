@@ -19,6 +19,7 @@ import {
   passageSuivant,
   peutBuzzer,
   resultatBlindDe,
+  roleDuGroupe,
   type ActionPointsCommuns,
   type EtapeBlind,
   type EtapeCinemime,
@@ -60,6 +61,7 @@ import {
   revelationPrete,
 } from '@/lib/jetons';
 import { extraitDe } from '@/lib/extraits';
+import { groupesDuCinemime } from '@/lib/cinemime';
 import { membresTries } from '@/lib/membres';
 import { classementDuTheme, equipesEnJeu } from '@/lib/mots';
 import {
@@ -101,6 +103,7 @@ import { PanneauMessages } from './PanneauMessages';
 import { BoiteASons } from './BoiteASons';
 import { BonusSoiree } from './BonusSoiree';
 import { PanneauPortrait } from './PanneauPortrait';
+import { tirerGroupesCinemime } from './tirageGroupes';
 import { FinPrevue } from './FinPrevue';
 import { grillePrete, modeDuPortrait } from '@/lib/portrait';
 
@@ -189,6 +192,19 @@ export function Pilotage({
   const { etat, decalageMs, enDirect, relire, signaler } = useEtatSalle(code, initial, true);
   const [occupe, demarrer] = useTransition();
   const [alerte, setAlerte] = useState<string>();
+  const [tirageGroupes, setTirageGroupes] = useState(false);
+
+  /** Ciné-mime : les groupes se tirent au lancement, sur les joueurs lus à l'instant (2026-12-15). */
+  const commencerCinemime = async (m: MancheSalle) => {
+    let groupes = null;
+    if (!groupesDuCinemime(m)) {
+      setTirageGroupes(true);
+      groupes = await tirerGroupesCinemime(etat.evenement.id, m, null, true);
+      setTirageGroupes(false);
+      if (!groupes) setAlerte(t('cinemime.groupesRates'));
+    }
+    agir({ type: 'commencer', ...(groupes ? { groupes } : {}) });
+  };
 
   const agir: Agir = (commande) => {
     // Le temps compté est celui de l'appui, pas celui où la base reçoit l'écriture.
@@ -437,11 +453,16 @@ export function Pilotage({
               className="tu-regie-keys__wide"
               // Blind test : le capitaine de chaque équipe tient le buzzer.
               disabled={
-                manche.jeu === 'blind' &&
-                manche.statut === 'a_venir' &&
-                capitainesManquants(etat).length > 0
+                (manche.jeu === 'blind' &&
+                  manche.statut === 'a_venir' &&
+                  capitainesManquants(etat).length > 0) ||
+                tirageGroupes
               }
-              onClick={() => agir({ type: 'commencer' })}
+              onClick={() =>
+                manche.jeu === 'cinemime'
+                  ? void commencerCinemime(manche)
+                  : agir({ type: 'commencer' })
+              }
             >
               {/* Une Surenchère reprise garde le mode choisi à son lancement : on le rappelle. */}
               {[
@@ -2273,6 +2294,7 @@ function PanneauMime({ etat, manche, decalageMs, agir }: PanneauProps) {
 function PanneauCinemime({ etat, manche, decalageMs, agir }: PanneauProps) {
   const t = useTranslations('regie.pilotage');
   const tc = useTranslations('regie.pilotage.cinemime');
+  const [regroupement, setRegroupement] = useState<'non' | 'enCours' | 'rate'>('non');
   const passage = passageCourant(etat);
   const equipe = equipeDe(etat, passage?.equipe_id ?? null);
   const etape = etat.pilotage.etape as EtapeCinemime;
@@ -2292,6 +2314,13 @@ function PanneauCinemime({ etat, manche, decalageMs, agir }: PanneauProps) {
     manche.passages.find((x) => x.id === suivant?.id)?.equipe_id ?? null,
   );
   const sansVideo = !extrait && !fini;
+  const groupes = groupesDuCinemime(manche)?.[equipe.id] ?? null;
+  const refaire = async () => {
+    setRegroupement('enCours');
+    const nouveaux = await tirerGroupesCinemime(etat.evenement.id, manche, passage.id, false);
+    setRegroupement(nouveaux ? 'non' : 'rate');
+    if (nouveaux) agir({ type: 'groupesCinemime', groupes: nouveaux });
+  };
 
   return (
     <section className="tu-regie__section" aria-label={tc('titre')}>
@@ -2308,6 +2337,39 @@ function PanneauCinemime({ etat, manche, decalageMs, agir }: PanneauProps) {
         ))}
       </div>
       {etape === 'pret' && <p className="tu-regie__muted">{tc('consigne')}</p>}
+      {/* Les groupes tirés au lancement (2026-12-15) : ceux que l'écran montre à la salle. */}
+      {groupes ? (
+        <ol className="tu-regie-list" data-testid="regie-groupes">
+          {groupes.map((groupe, i) => (
+            <li key={i} className="tu-regie-item">
+              <div className="tu-regie-item__main">
+                <p className="tu-regie-item__title">
+                  {tc('groupe', { numero: i + 1, total: groupes.length })} ·{' '}
+                  {tc(`role.${roleDuGroupe(i, groupes.length)}`)}
+                </p>
+                <p className="tu-regie-item__meta">{groupe.map((m) => m.prenom).join(', ')}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="tu-regie__muted">{tc('sansGroupes')}</p>
+      )}
+      {etape === 'pret' && (
+        <Button
+          variant="ghost"
+          className="tu-regie-keys__wide"
+          disabled={regroupement === 'enCours'}
+          onClick={() => void refaire()}
+        >
+          {groupes ? tc('refaireGroupes') : tc('formerGroupes')}
+        </Button>
+      )}
+      {regroupement === 'rate' && (
+        <p className="tu-regie__alert" role="alert">
+          {t('cinemime.groupesRates')}
+        </p>
+      )}
       {sansVideo && (
         <p className="tu-regie__alert" role="alert">
           {tc('sansVideo')}

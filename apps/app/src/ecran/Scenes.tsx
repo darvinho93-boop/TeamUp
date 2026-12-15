@@ -13,14 +13,18 @@ import {
   chronoDuelS,
   etatPaliers,
   formatChrono,
+  type MembreGroupe,
   PALIERS,
+  passageSuivant,
   POINTS_PAR_JETON_PLACE,
   POINTS_PAR_SURVIVANT,
   POINTS_RATE_PAR_AUTRE_EQUIPE,
   POINTS_TENU,
   reponsesTrouvees,
+  roleDuGroupe,
   tempsDeJeu,
 } from '@teamup/game';
+import { groupesDuCinemime } from '@/lib/cinemime';
 import {
   classement,
   equipeDe,
@@ -1861,6 +1865,18 @@ function CineMime({ etat, decalageMs }: Props) {
   if (!equipe) return <UnInstant />;
   const extrait = extraitDe(passage.extrait);
   const films = texteParLangue(passage.secret, 'film', etat.evenement.langues);
+  // Les groupes tirés au lancement (2026-12-15) ; une manche d'avant n'en a pas.
+  const groupes = groupesDuCinemime(manche)?.[equipe.id] ?? null;
+  const suivant = passageSuivant(manche);
+  const equipeSuivante = equipeDe(
+    etat,
+    manche.passages.find((x) => x.id === suivant?.id)?.equipe_id ?? null,
+  );
+  const ensuite = equipeSuivante ? (
+    <p className="tu-stage-cine-ensuite" data-testid="ensuite">
+      {tc('ensuite', { equipe: equipeSuivante.nom })}
+    </p>
+  ) : null;
 
   if (etape === 'trouve' || etape === 'rate') {
     const trouve = etape === 'trouve';
@@ -1875,6 +1891,7 @@ function CineMime({ etat, decalageMs }: Props) {
           <div className="tu-stage-centre">
             <p className="tu-stage__m">{tc('leFilm')}</p>
             <Multilingue testId="film" className="tu-stage-multi--geant" textes={films} />
+            {ensuite}
           </div>
         }
         points={trouve ? (passage.points ?? 0) : null}
@@ -1926,6 +1943,7 @@ function CineMime({ etat, decalageMs }: Props) {
         >
           {video(true)}
         </div>
+        {ensuite}
       </div>
     );
   }
@@ -1938,13 +1956,28 @@ function CineMime({ etat, decalageMs }: Props) {
       {etape === 'pret' && (
         <div className="tu-stage-centre">
           <p className="tu-stage__xl">{tc('groupes', { equipe: equipe.nom })}</p>
-          <p className="tu-stage__l">{tc('groupe1')}</p>
+          {groupes ? (
+            <>
+              <GroupesCine groupes={groupes} equipe={equipe} />
+              <p className="tu-stage-cine-regle" data-testid="regle-cine">
+                {tc('regle')}
+              </p>
+            </>
+          ) : (
+            <p className="tu-stage__l">{tc('groupe1')}</p>
+          )}
         </div>
       )}
       {etape === 'extrait' && (
         <div className="tu-stage-cine tu-stage-reveal">
           <p className="tu-stage__l">
-            {finie ? tc('aVous') : tc('regarde')}
+            {finie
+              ? tc('aVous')
+              : groupes
+                ? tc('regardeGroupe', {
+                    prenoms: (groupes[0] ?? []).map((m) => m.prenom).join(', '),
+                  })
+                : tc('regarde')}
             <span className="tu-stage-cine__muet">{tc('sansSon')}</span>
           </p>
           <div className="tu-stage-cine__cadre">{video(false)}</div>
@@ -1959,9 +1992,70 @@ function CineMime({ etat, decalageMs }: Props) {
             className="tu-stage__giant"
           />
           <p className="tu-stage__l">{tc('chaine')}</p>
+          {groupes && <ChaineCine groupes={groupes} equipe={equipe} />}
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Les groupes d'une équipe avant la scène (2026-12-15) : une carte par groupe, sa place (le groupe 1
+ * face à l'écran), son rôle et ses prénoms. Libellés dans la première langue de la soirée.
+ */
+function GroupesCine({ groupes, equipe }: { groupes: MembreGroupe[][]; equipe: EquipeSalle }) {
+  const tc = useTranslations('ecran.cinemime');
+  return (
+    <ol
+      className={cx('tu-stage-cine-groupes', teamModifier(equipe.numero))}
+      style={{ '--tu-cine-groupes': groupes.length } as CSSProperties}
+      data-testid="groupes-cine"
+    >
+      {groupes.map((groupe, i) => (
+        <li
+          key={i}
+          className="tu-stage-cine-groupe"
+          data-face={i === 0 ? '' : undefined}
+          data-testid={`groupe-cine-${i + 1}`}
+        >
+          <p className="tu-stage-cine-groupe__titre">{tc('groupe', { numero: i + 1 })}</p>
+          <p className="tu-stage-cine-groupe__place">{tc(i === 0 ? 'place.face' : 'place.dos')}</p>
+          <p className="tu-stage-cine-groupe__role">
+            {tc(`role.${roleDuGroupe(i, groupes.length)}`)}
+          </p>
+          <ul className="tu-stage-cine-groupe__prenoms">
+            {groupe.map((m) => (
+              <li key={m.id}>{m.prenom}</li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Pendant le mime : la chaîne des groupes, en petit, sous le chrono. */
+function ChaineCine({ groupes, equipe }: { groupes: MembreGroupe[][]; equipe: EquipeSalle }) {
+  const tc = useTranslations('ecran.cinemime');
+  return (
+    <ol
+      className={cx('tu-stage-cine-chaine', teamModifier(equipe.numero))}
+      data-testid="chaine-cine"
+    >
+      {groupes.flatMap((groupe, i) => [
+        ...(i > 0
+          ? [
+              <li key={`f${i}`} aria-hidden="true" className="tu-stage-cine-chaine__fleche">
+                →
+              </li>,
+            ]
+          : []),
+        <li key={i} className="tu-stage-cine-chaine__groupe">
+          <span className="tu-stage-cine-chaine__titre">{tc('groupe', { numero: i + 1 })}</span>
+          <span>{groupe.map((m) => m.prenom).join(', ')}</span>
+        </li>,
+      ])}
+    </ol>
   );
 }
 

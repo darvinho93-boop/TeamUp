@@ -62,6 +62,7 @@ import {
   type EtapeSurenchere,
   type EtapeTournoi,
   type GameCode,
+  type GroupesCinemime,
   JETONS_PAR_QUESTION,
   type ModeExplication,
   type ModeQuiz,
@@ -71,6 +72,7 @@ import {
   type ScriptExplication,
 } from '@teamup/game';
 import { CONNAISSANCE_DUREE_S } from './cartes';
+import { CLE_GROUPES } from './cinemime';
 import { DUREE_DEVOILEMENT_MS } from './devoilement';
 import { extraitDe } from './extraits';
 import { capitainesManquants, jetonsDeDepartDe, jetonsParQuestion } from './jetons';
@@ -115,13 +117,21 @@ export type Commande =
   | { type: 'tirerOrdre'; passages: string[] }
   /** Le mode du Quiz ou de la Surenchère, choisi au lancement de la manche. */
   /** `sansBuzzers` : le Blind test malgré une équipe sans capitaine (réseau en panne, 2026-11-30). */
-  | { type: 'commencer'; mode?: ModeExplication; sansBuzzers?: boolean }
+  /** `groupes` : ceux du Ciné-mime, tirés par la régie au lancement (2026-12-15). */
+  | {
+      type: 'commencer';
+      mode?: ModeExplication;
+      sansBuzzers?: boolean;
+      groupes?: GroupesCinemime;
+    }
   | { type: 'pointsCommuns'; action: ActionPointsCommuns }
   | { type: 'quiz'; action: Exclude<ActionQuiz['type'], 'valider'> }
   | { type: 'survivants'; survivants: ScoresParEquipe }
   | { type: 'mime'; action: ActionMime }
   /** Ciné-mime (2026-11-20) : la scène muette, la chaîne, le verdict, la scène avec le son. */
   | { type: 'cinemime'; action: ActionCinemime }
+  /** Ciné-mime : « Refaire les groupes », avant la scène ; toutes les équipes, déjà fusionnées. */
+  | { type: 'groupesCinemime'; groupes: GroupesCinemime }
   /** Blind test (2026-11-15) ; `buzz` est le secours de la régie, le capitaine buzze en base. */
   | { type: 'blind'; action: ActionBlind }
   /** Portrait mystère (2026-11-18) ; les votes, eux, s'écrivent par leurs fonctions. */
@@ -702,6 +712,10 @@ export function calculerEtape(
           // Le mode du quiz se choisit au lancement de la manche (spec v3), la croix d'abord ;
           // une reprise le garde, jetons de départ compris.
           // La variante est toujours écrite : une relance (`recommencer_manche`) garde les options.
+          // Ciné-mime : les groupes tirés par la régie, s'il n'en avait pas encore.
+          ...(manche.jeu === 'cinemime' && commande.groupes
+            ? { options: { [CLE_GROUPES]: commande.groupes } }
+            : {}),
           ...(manche.jeu === 'qcm2' && !modeFixe
             ? {
                 options:
@@ -957,6 +971,18 @@ export function calculerEtape(
             });
           }
         }
+        return ecriture;
+      }
+
+      case 'groupesCinemime': {
+        // Avant la scène seulement : les groupes de l'équipe qui joue ne bougent plus ensuite.
+        if (manche?.jeu !== 'cinemime' || manche.statut !== 'en_cours') return null;
+        if (p.scene !== 'jeu' || p.etape !== 'pret') return null;
+        ecriture.manche = {
+          id: manche.id,
+          statut: 'en_cours',
+          options: { [CLE_GROUPES]: commande.groupes },
+        };
         return ecriture;
       }
 

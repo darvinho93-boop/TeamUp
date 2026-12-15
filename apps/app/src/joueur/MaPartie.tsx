@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { Button, cx, teamModifier } from '@teamup/ui/react';
 import type { EtatJoueur } from '@/lib/partie';
 import { INSTAGRAM } from '@/marque/instagram';
+import { GroupeCine } from './GroupeCine';
 import type { Outil } from './EcranJoueur';
 import type { Onglet } from './NavigationJoueur';
 
@@ -94,6 +95,8 @@ export function MaPartie({
           )}
         </section>
       )}
+
+      <GroupeCine etat={etat} />
 
       {podiumMontre ? (
         <Button variant="accent" size="lg" block onClick={() => allerA('classement')}>

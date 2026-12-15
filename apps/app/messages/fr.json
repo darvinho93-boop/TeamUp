@@ -894,14 +894,25 @@
       "cinemime": {
         "titre": "Ciné-mime",
         "film": "Le film (pour vous seul)",
-        "consigne": "L'équipe forme ses groupes : le groupe 1 face à l'écran, les autres dos tourné.",
+        "consigne": "Chaque groupe à sa place : le groupe 1 face à l'écran, les autres dos tourné.",
         "montrer": "Montrer la scène (sans le son)",
         "revoir": "Rejouer la scène muette au groupe 1",
         "lancer": "Lancer le mime",
         "trouve": "Trouvé",
         "rate": "Raté",
         "rejouer": "Rejouer avec le son pour toute la salle",
-        "sansVideo": "Cette scène n'a plus de vidéo : donnez le verdict, ou passez à la suite."
+        "sansVideo": "Cette scène n'a plus de vidéo : donnez le verdict, ou passez à la suite.",
+        "groupe": "Groupe {numero} sur {total}",
+        "role": {
+          "regarde": "face à l'écran, regarde la scène puis la mime",
+          "refait": "dos à l'écran, refait le mime",
+          "devine": "dos à l'écran, donne le titre",
+          "seul": "regarde la scène et donne le titre"
+        },
+        "sansGroupes": "Pas encore de groupes : formez-les avant de montrer la scène.",
+        "formerGroupes": "Former les groupes",
+        "refaireGroupes": "Refaire les groupes",
+        "groupesRates": "Les joueurs n'ont pas pu être lus : les groupes ne sont pas tirés. Réessayez."
       },
       "note": "Note pour vous :"
     },
@@ -1106,7 +1117,7 @@
       "cup": "Tête, épaule… gobelet ! Attrapez-le en premier !",
       "blind": "Une musique, un buzzer : trouvez le titre avant les autres !",
       "portrait": "25 noms, trois indices : votez pour la bonne carte… sans tomber sur la noire !",
-      "cinemime": "Une scène culte, sans le son, passe de groupe en groupe en mime : le dernier groupe trouve le film !"
+      "cinemime": "Une scène de film, sans le son, passe de groupe en groupe en mime, sans un mot : le dernier groupe trouve le titre !"
     },
     "yeuxFermes": "{equipe} : dos à l'écran, yeux fermés !",
     "pointCommun": "Le point commun",
@@ -1255,9 +1266,9 @@
         "noire": "Attention : une carte noire se cache dans la grille. L’équipe qui la choisit est éliminée !"
       },
       "cinemime": {
-        "groupes": "L'équipe se partage en groupes : le groupe 1 face à l'écran, les autres dos tourné.",
-        "scene": "Le groupe 1 regarde une scène culte, sans le son. Qui fait quoi ? Ouvrez l'œil !",
-        "chaine": "Il la mime au groupe 2, qui la mime au groupe 3… jusqu'au dernier groupe !",
+        "groupes": "L'app partage chaque équipe en 2 à 4 groupes : votre téléphone vous dit le vôtre.",
+        "scene": "Le groupe 1 regarde une scène de film, sans le son. Les autres groupes, dos à l'écran !",
+        "chaine": "Il la mime au groupe 2, qui la refait au suivant… sans un mot, et jamais le titre !",
         "film": "Le dernier groupe donne le titre du film : trouvé, +100 !",
         "son": "Puis la scène repasse, avec le son, pour toute la salle !"
       }
@@ -1343,14 +1354,28 @@
     "etLaBonneReponse": "Et la bonne réponse est…",
     "bonneReponse": "Bonne réponse !",
     "cinemime": {
-      "groupes": "{equipe} : formez vos groupes !",
+      "groupes": "{equipe}, à vos places !",
       "groupe1": "Le groupe 1 face à l'écran, les autres dos tourné.",
       "regarde": "Seul le groupe 1 regarde !",
       "aVous": "Groupe 1, à vous de mimer !",
       "sansSon": "Sans le son",
       "chaine": "La scène passe de groupe en groupe… le dernier groupe trouve le film !",
       "leFilm": "Le film",
-      "toutLaSalle": "Toute la salle peut regarder !"
+      "toutLaSalle": "Toute la salle peut regarder !",
+      "groupe": "Groupe {numero}",
+      "place": {
+        "face": "Face à l'écran",
+        "dos": "Dos à l'écran"
+      },
+      "role": {
+        "regarde": "Regarde la scène, puis la mime",
+        "refait": "Regarde le mime, puis le refait",
+        "devine": "Regarde le mime et donne le titre du film",
+        "seul": "Regarde la scène et donne le titre du film"
+      },
+      "regle": "On mime la scène, pas le titre. Sans un mot !",
+      "regardeGroupe": "Seul le groupe 1 regarde : {prenoms}",
+      "ensuite": "Ensuite : {equipe}, groupe 1 face à l'écran !"
     },
     "lExplication": "L'explication",
     "attendues": "Les réponses attendues",
@@ -1780,5 +1805,20 @@
       "exAequo": "ex æquo",
       "points": "{points, plural, =0 {0 point} one {# point} other {# points}}"
     }
+  },
+  "cinemime": {
+    "titre": "Ciné-mime · Groupe {numero} sur {total}",
+    "place": {
+      "face": "Face à l'écran",
+      "dos": "Dos à l'écran"
+    },
+    "role": {
+      "regarde": "Quand votre équipe joue : regardez la scène sur le grand écran, puis mimez-la au groupe {suivant}.",
+      "refait": "Regardez le mime du groupe {precedent}, puis refaites-le au groupe {suivant}.",
+      "devine": "Regardez le mime du groupe {precedent}, puis donnez le titre du film.",
+      "seul": "Regardez la scène sur le grand écran, puis donnez le titre du film."
+    },
+    "avec": "Avec : {prenoms}",
+    "regle": "On mime la scène, pas le titre. Sans un mot !"
   }
 }

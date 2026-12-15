@@ -178,6 +178,22 @@
   inline-size: var(--tu-space-6);
 }
 
+/* Ciné-mime (2026-12-15) : un groupe et son numéro au-dessus, comme les cartes de l'écran. */
+.tu-expl-groupe-numero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--tu-space-2);
+  padding-inline: var(--tu-space-4);
+}
+
+.tu-expl-groupe-numero__chiffre {
+  font-family: var(--tu-font-display);
+  font-size: var(--tu-size-4xl);
+  font-weight: 700;
+  line-height: 1;
+}
+
 /* Grand nombre : points gagnés, multiplicateurs. */
 /* Portrait mystère (2026-11-18) : une grille de 5 × 5 cartes, sans texte ; la cible en sauge,
    la carte noire en marine profond. */

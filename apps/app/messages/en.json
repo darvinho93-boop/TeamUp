@@ -894,14 +894,25 @@
       "cinemime": {
         "titre": "Movie mime",
         "film": "The movie (for you only)",
-        "consigne": "The team forms its groups: group 1 faces the screen, the others turn their backs.",
+        "consigne": "Each group in place: group 1 faces the screen, the others turn their backs.",
         "montrer": "Show the scene (no sound)",
         "revoir": "Replay the silent scene for group 1",
         "lancer": "Start the mime",
         "trouve": "Found",
         "rate": "Missed",
         "rejouer": "Replay with sound for the whole room",
-        "sansVideo": "This scene has no video any more: give the verdict, or move on."
+        "sansVideo": "This scene has no video any more: give the verdict, or move on.",
+        "groupe": "Group {numero} of {total}",
+        "role": {
+          "regarde": "facing the screen, watches the scene then mimes it",
+          "refait": "back to the screen, copies the mime",
+          "devine": "back to the screen, names the movie",
+          "seul": "watches the scene and names the movie"
+        },
+        "sansGroupes": "No groups yet: form them before showing the scene.",
+        "formerGroupes": "Form the groups",
+        "refaireGroupes": "Redraw the groups",
+        "groupesRates": "The players could not be read: no groups drawn. Try again."
       },
       "note": "Note for you:"
     },
@@ -1106,7 +1117,7 @@
       "cup": "Head, shoulders… cup! Grab it first!",
       "blind": "One song, one buzzer: name it before anyone else!",
       "portrait": "25 names, three clues: vote for the right card… but avoid the black one!",
-      "cinemime": "A cult movie scene, with no sound, is mimed from group to group: the last group names the movie!"
+      "cinemime": "A movie scene, with no sound, is mimed from group to group without a word: the last group names the movie!"
     },
     "yeuxFermes": "{equipe}: back to the screen, eyes closed!",
     "pointCommun": "What they have in common",
@@ -1255,9 +1266,9 @@
         "noire": "Careful: a black card hides in the grid. The team that picks it is out!"
       },
       "cinemime": {
-        "groupes": "The team splits into groups: group 1 faces the screen, the others turn their backs.",
-        "scene": "Group 1 watches a cult scene, with no sound. Who does what? Keep your eyes open!",
-        "chaine": "They mime it to group 2, who mime it to group 3… all the way to the last group!",
+        "groupes": "The app splits each team into 2 to 4 groups: your phone tells you yours.",
+        "scene": "Group 1 watches a movie scene, with no sound. The other groups turn their backs to the screen!",
+        "chaine": "They mime it to group 2, who copy it for the next one… without a word, and never the title!",
         "film": "The last group names the movie: found, +100!",
         "son": "Then the scene plays again, with sound, for the whole room!"
       }
@@ -1343,14 +1354,28 @@
     "etLaBonneReponse": "And the right answer is…",
     "bonneReponse": "Right answer!",
     "cinemime": {
-      "groupes": "{equipe}: form your groups!",
+      "groupes": "{equipe}, take your places!",
       "groupe1": "Group 1 faces the screen, the others turn their backs.",
       "regarde": "Only group 1 watches!",
       "aVous": "Group 1, your turn to mime!",
       "sansSon": "No sound",
       "chaine": "The scene goes from group to group… the last group names the movie!",
       "leFilm": "The movie",
-      "toutLaSalle": "Everyone can watch now!"
+      "toutLaSalle": "Everyone can watch now!",
+      "groupe": "Group {numero}",
+      "place": {
+        "face": "Facing the screen",
+        "dos": "Back to the screen"
+      },
+      "role": {
+        "regarde": "Watches the scene, then mimes it",
+        "refait": "Watches the mime, then copies it",
+        "devine": "Watches the mime and names the movie",
+        "seul": "Watches the scene and names the movie"
+      },
+      "regle": "Mime the scene, not the title. Not a word!",
+      "regardeGroupe": "Only group 1 watches: {prenoms}",
+      "ensuite": "Next: {equipe}, group 1 facing the screen!"
     },
     "lExplication": "The explanation",
     "attendues": "The expected answers",
@@ -1780,5 +1805,20 @@
       "exAequo": "tied",
       "points": "{points, plural, one {# point} other {# points}}"
     }
+  },
+  "cinemime": {
+    "titre": "Movie mime · Group {numero} of {total}",
+    "place": {
+      "face": "Facing the screen",
+      "dos": "Back to the screen"
+    },
+    "role": {
+      "regarde": "When your team plays: watch the scene on the big screen, then mime it to group {suivant}.",
+      "refait": "Watch group {precedent}'s mime, then copy it for group {suivant}.",
+      "devine": "Watch group {precedent}'s mime, then name the movie.",
+      "seul": "Watch the scene on the big screen, then name the movie."
+    },
+    "avec": "With: {prenoms}",
+    "regle": "Mime the scene, not the title. Not a word!"
   }
 }

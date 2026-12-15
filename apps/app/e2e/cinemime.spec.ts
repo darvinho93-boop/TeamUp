@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import {
@@ -178,7 +179,7 @@ test('une scène muette, mimée de groupe en groupe, puis rejouée avec le son a
   await regie.goto(`/regie/${ev.code}/pilotage`);
   await regie.getByRole('button', { name: 'Présenter' }).first().click();
   await regie.getByRole('button', { name: 'Commencer : Ciné-mime' }).click();
-  await expect(scene('pret')).toContainText('formez vos groupes');
+  await expect(scene('pret')).toContainText('à vos places');
   // Le titre du film est à la régie, pour l'animateur seul.
   await expect(regie.getByTestId('regie-film')).toContainText(film);
   await capturer(ecran, 'pret');
@@ -253,4 +254,166 @@ test('une scène muette, mimée de groupe en groupe, puis rejouée avec le son a
   // L'aperçu de la régie montre la même scène, toujours muette.
   const apercu = regie.locator('.tu-stage--apercu [data-testid="scene-video"]');
   await expect(apercu).toHaveAttribute('data-son', 'non');
+});
+
+const PRENOMS = [
+  'Marie-Alexandrine',
+  'Balasubramaniam',
+  'Camille',
+  'Inès',
+  'Kumar',
+  'Priya',
+  'Malik',
+  'Léa',
+  'Hugo',
+  'Fatou',
+  'Oscar',
+  'Nora',
+  'Tharshika',
+];
+
+type Groupes = Record<string, { id: string; prenom: string }[][]>;
+
+test('les groupes : tirés au lancement, montrés à la salle et au téléphone, refaits avant la scène', async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(180_000);
+  const service = clientService();
+
+  // --- Six équipes de treize, un Ciné-mime d'un passage par équipe, sans groupes.
+  const ev = await creerEvenementJetable({ equipes: 6, langues: ['fr'] });
+  crees.push(ev.id);
+  const { data: lignesEquipes } = await service
+    .from('equipes')
+    .select('id, numero')
+    .eq('evenement_id', ev.id)
+    .order('numero');
+  const equipes = lignesEquipes as { id: string; numero: number }[];
+  const jetons = new Map<string, string>();
+  const { error } = await service.from('joueurs').insert(
+    equipes.flatMap((e) =>
+      PRENOMS.map((prenom) => {
+        const jeton = randomBytes(24).toString('base64url');
+        jetons.set(`${prenom} ${e.numero}`, jeton);
+        return {
+          evenement_id: ev.id,
+          equipe_id: e.id,
+          prenom: `${prenom} ${e.numero}`,
+          langue: 'fr',
+          jeton_hash: hacher(jeton),
+        };
+      }),
+    ),
+  );
+  expect(error).toBeNull();
+  const { data: m } = await service
+    .from('manches')
+    .insert({ evenement_id: ev.id, jeu: 'cinemime', ordre: 1, options: { chrono_s: 60 } })
+    .select('id')
+    .single();
+  const manche = (m as { id: string }).id;
+  await service.from('passages').insert(
+    equipes.map((e) => ({
+      manche_id: manche,
+      evenement_id: ev.id,
+      equipe_id: e.id,
+      ordre: e.numero,
+    })),
+  );
+  const groupesEnBase = async () => {
+    const { data } = await service.from('manches').select('options').eq('id', manche).single();
+    return ((data as { options: Record<string, unknown> }).options['groupes_mime'] ??
+      null) as Groupes | null;
+  };
+
+  const regie = await connecter(browser, 'anna@teamup.test');
+  const ecran = await (
+    await browser.newContext({
+      storageState: await regie.context().storageState(),
+      viewport: { width: 1920, height: 1080 },
+      isMobile: false,
+    })
+  ).newPage();
+  await ecran.goto(`/ecran/${ev.code}`);
+  await expect(ecran.locator('[data-en-direct="true"]')).toBeVisible({ timeout: 15_000 });
+
+  // --- « Commencer » tire les groupes de toutes les équipes : trois groupes de 4 ou 5.
+  await regie.goto(`/regie/${ev.code}/pilotage`);
+  await regie.getByRole('button', { name: 'Présenter' }).first().click();
+  await regie.getByRole('button', { name: 'Commencer : Ciné-mime' }).click();
+  await expect.poll(groupesEnBase, { timeout: 15_000 }).not.toBeNull();
+  const groupes = (await groupesEnBase())!;
+  expect(Object.keys(groupes).sort()).toEqual(equipes.map((e) => e.id).sort());
+  for (const e of equipes) {
+    const tailles = groupes[e.id]!.map((g) => g.length);
+    expect(tailles).toHaveLength(3);
+    expect(Math.max(...tailles) - Math.min(...tailles)).toBeLessThanOrEqual(1);
+    expect(new Set(groupes[e.id]!.flat().map((j) => j.id)).size).toBe(13);
+  }
+  await expect(regie.getByTestId('regie-groupes').locator('li')).toHaveCount(3);
+
+  // --- L'écran : chaque groupe, sa place, son rôle et ses prénoms, aucun prénom coupé.
+  const pret = ecran.locator('[data-scene="cinemime"][data-etape="pret"]');
+  await expect(pret).toContainText('Équipe 1, à vos places');
+  await expect(pret.getByTestId('regle-cine')).toHaveText(/On mime la scène, pas le titre/);
+  await expect(pret.getByTestId('groupe-cine-1')).toContainText("Face à l'écran");
+  await expect(pret.getByTestId('groupe-cine-2')).toContainText("Dos à l'écran");
+  await expect(pret.getByTestId('groupe-cine-3')).toContainText('donne le titre du film');
+  const equipe1 = equipes.find((e) => e.numero === 1)!.id;
+  for (const [i, groupe] of groupes[equipe1]!.entries()) {
+    for (const j of groupe)
+      await expect(pret.getByTestId(`groupe-cine-${i + 1}`)).toContainText(j.prenom);
+  }
+  const defauts = await ecran.evaluate(() => {
+    const scene = document.querySelector('.tu-stage')!.getBoundingClientRect();
+    return [...document.querySelectorAll('.tu-stage-cine-groupe__prenoms li')].flatMap((li) => {
+      const r = li.getBoundingClientRect();
+      const plage = document.createRange();
+      plage.selectNodeContents(li);
+      const lignes = new Set([...plage.getClientRects()].map((x) => Math.round(x.top))).size;
+      return r.left < scene.left || r.right > scene.right || r.bottom > scene.bottom || lignes > 1
+        ? [li.textContent]
+        : [];
+    });
+  });
+  expect(defauts).toEqual([]);
+  await capturer(ecran, 'groupes');
+
+  // --- Le téléphone d'un joueur de l'équipe 1 : son groupe, sa place, ses coéquipiers.
+  const [numero, groupe] = [...groupes[equipe1]!.entries()].find(([, g]) => g.length > 1)!;
+  const moi = groupe[0]!;
+  const contexte = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await contexte.addCookies([
+    { name: `tu_j_${ev.code}`, value: jetons.get(moi.prenom)!, url: baseURL! },
+  ]);
+  const telephone = await contexte.newPage();
+  await telephone.goto(`/${ev.code}`);
+  const carte = telephone.getByTestId('groupe-cine');
+  await expect(carte).toContainText(`Groupe ${numero + 1} sur 3`, { timeout: 15_000 });
+  await expect(carte).toContainText(numero === 0 ? "Face à l'écran" : "Dos à l'écran");
+  for (const autre of groupe.slice(1)) await expect(carte).toContainText(autre.prenom);
+  const { data: etatJoueur } = await appeler(service, 'etat_joueur', {
+    p_jeton_hash: hacher(jetons.get(moi.prenom)!),
+  });
+  expect(JSON.stringify(etatJoueur)).not.toContain('"film"');
+
+  // --- Un retardataire rejoint l'équipe 1 : « Refaire les groupes » le place, avant la scène.
+  const { error: retard } = await service.from('joueurs').insert({
+    evenement_id: ev.id,
+    equipe_id: equipe1,
+    prenom: 'Retardataire',
+    langue: 'fr',
+    jeton_hash: hacher(randomBytes(24).toString('base64url')),
+  });
+  expect(retard).toBeNull();
+  await regie.getByRole('button', { name: 'Refaire les groupes' }).click();
+  await expect(pret.getByTestId('groupes-cine')).toContainText('Retardataire', { timeout: 15_000 });
+  const refaits = (await groupesEnBase())!;
+  expect(refaits[equipe1]!.flat()).toHaveLength(14);
+  expect(Object.keys(refaits)).toHaveLength(6);
+  // La scène montrée, les groupes ne se refont plus.
+  await regie.getByRole('button', { name: 'Montrer la scène (sans le son)' }).click();
+  await expect(ecran.locator('[data-scene="cinemime"][data-etape="extrait"]')).toBeVisible();
+  await expect(regie.getByRole('button', { name: 'Refaire les groupes' })).toHaveCount(0);
 });

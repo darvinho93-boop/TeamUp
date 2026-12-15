@@ -253,7 +253,8 @@ export interface EtatJoueur {
     /** Les prénoms de son équipe (audit du 2026-11-18) ; absents sans la migration. */
     membres?: { prenom: string; capitaine: boolean }[];
   } | null;
-  manche: { jeu: GameCode; ordre: number } | null;
+  /** `options` : celles de la manche ; le téléphone n'y lit que les groupes du Ciné-mime (2026-12-15). */
+  manche: { jeu: GameCode; ordre: number; options?: Record<string, unknown> | null } | null;
   prochaine: { jeu: GameCode; ordre: number } | null;
   /** Les jeux de la soirée, dans l'ordre : la page d'explication de l'inscription (lot 14). */
   programme?: GameCode[];

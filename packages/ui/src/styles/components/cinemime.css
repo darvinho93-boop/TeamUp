@@ -59,3 +59,117 @@
   font-size: var(--tu-size-3xl);
   font-weight: 700;
 }
+
+/* Les groupes (2026-12-15) : une carte par groupe, son numéro, sa place, son rôle et ses prénoms.
+   Le groupe 1, face à l'écran, porte la couleur de l'équipe ; les autres sont dos tourné. */
+.tu-stage-cine-groupes {
+  display: grid;
+  grid-template-columns: repeat(var(--tu-cine-groupes, 3), minmax(0, 1fr));
+  gap: var(--tu-space-6);
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tu-stage-cine-groupe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tu-space-3);
+  min-inline-size: 0;
+  padding: var(--tu-space-6);
+  border-block-start: var(--tu-stage-cine-lisere) solid var(--tu-team-color);
+  border-radius: var(--tu-radius-lg);
+  background: var(--tu-surface);
+  text-align: center;
+}
+
+.tu-stage-cine-groupe__titre {
+  margin: 0;
+  font-family: var(--tu-font-display);
+  font-size: var(--tu-size-3xl);
+  font-weight: 700;
+}
+
+.tu-stage-cine-groupe__place {
+  align-self: center;
+  margin: 0;
+  padding: var(--tu-space-1) var(--tu-space-4);
+  border-radius: var(--tu-radius-pill);
+  background: var(--tu-surface-muted);
+  color: var(--tu-text);
+  font-size: var(--tu-size-xl);
+  font-weight: 600;
+}
+
+.tu-stage-cine-groupe[data-face] .tu-stage-cine-groupe__place {
+  background: var(--tu-team-color);
+  color: var(--tu-team-on);
+}
+
+.tu-stage-cine-groupe__role {
+  margin: 0;
+  color: var(--tu-text-muted);
+  font-size: var(--tu-size-xl);
+}
+
+.tu-stage-cine-groupe__prenoms {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tu-space-1);
+  margin: 0;
+  padding: 0;
+  font-size: var(--tu-size-2xl);
+  font-weight: 600;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+/* La règle, sous les groupes : la phrase qui manquait au mariage. */
+.tu-stage-cine-regle {
+  margin: 0;
+  font-family: var(--tu-font-display);
+  font-size: var(--tu-size-3xl);
+  font-weight: 700;
+}
+
+/* Pendant le mime : la chaîne en petit, groupe après groupe, sous le chrono. */
+.tu-stage-cine-chaine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tu-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tu-stage-cine-chaine__groupe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tu-space-1);
+  padding: var(--tu-space-3) var(--tu-space-4);
+  border-block-start: var(--tu-stage-cine-lisere) solid var(--tu-team-color);
+  border-radius: var(--tu-radius-md);
+  background: var(--tu-surface);
+  font-size: var(--tu-size-lg);
+}
+
+.tu-stage-cine-chaine__titre {
+  font-family: var(--tu-font-display);
+  font-size: var(--tu-size-xl);
+  font-weight: 700;
+}
+
+.tu-stage-cine-chaine__fleche {
+  color: var(--tu-text-muted);
+  font-size: var(--tu-size-3xl);
+}
+
+/* Au verdict et à la revue : l'équipe suivante se met en place. */
+.tu-stage-cine-ensuite {
+  margin: 0;
+  font-size: var(--tu-size-2xl);
+  font-weight: 600;
+}

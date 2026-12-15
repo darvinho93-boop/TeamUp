@@ -834,6 +834,35 @@ describe('une touche de la régie', () => {
       }
     });
 
+    const GROUPES = {
+      e1: [[{ id: 'j1', prenom: 'Léa' }], [{ id: 'j2', prenom: 'Hugo' }]],
+      e2: [[{ id: 'j3', prenom: 'Inès' }], [{ id: 'j4', prenom: 'Karim' }]],
+    };
+
+    it('« Commencer » écrit les groupes tirés par la régie ; sans eux, les options ne bougent pas', () => {
+      const intro = etat({ scene: 'intro', manche_id: 'ci' }, [{ ...cine(), statut: 'a_venir' }]);
+      expect(etape(intro, { type: 'commencer', groupes: GROUPES })?.manche).toEqual({
+        id: 'ci',
+        statut: 'en_cours',
+        options: { groupes_mime: GROUPES },
+      });
+      expect(etape(intro, { type: 'commencer' })?.manche).toEqual({ id: 'ci', statut: 'en_cours' });
+    });
+
+    it('« Refaire les groupes » avant la scène seulement, sans toucher au pilotage', () => {
+      const refait = etape(en('pret'), { type: 'groupesCinemime', groupes: GROUPES });
+      expect(refait?.manche).toEqual({
+        id: 'ci',
+        statut: 'en_cours',
+        options: { groupes_mime: GROUPES },
+      });
+      expect(refait?.pilotage).toMatchObject({ etape: 'pret', passage_id: 'c1', chrono: 'garder' });
+      expect(refait?.passage).toBeNull();
+      for (const apres of ['extrait', 'lance', 'trouve']) {
+        expect(etape(en(apres), { type: 'groupesCinemime', groupes: GROUPES })).toBeNull();
+      }
+    });
+
     it('sans vidéo, la scène ne se montre pas, mais le verdict reste possible', () => {
       const sans = cine(null);
       expect(etape(en('pret', sans), { type: 'cinemime', action: 'montrer' })).toBeNull();

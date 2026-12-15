@@ -371,18 +371,20 @@ const VISUELS: Record<VisuelExplication, () => ReactNode> = {
   ),
 
   // ---- Ciné-mime (2026-11-20) : le groupe 1 face à l'écran, les autres dos tourné (estompés).
+  // Depuis le 2026-12-15, chaque groupe porte son numéro, comme à l'écran et sur le téléphone.
   'groupes-cine': () => (
     <>
       <div className="tu-expl-ecran">▶</div>
       <div className="tu-expl-groupe tu-expl-suite">
-        <Perso equipe={3} />
-        <Perso equipe={3} />
-        <span className="tu-expl-espace" />
-        <Perso equipe={3} className="tu-expl-perso--eteint" />
-        <Perso equipe={3} className="tu-expl-perso--eteint" />
-        <span className="tu-expl-espace" />
-        <Perso equipe={3} className="tu-expl-perso--eteint" />
-        <Perso equipe={3} className="tu-expl-perso--eteint" />
+        {[1, 2, 3].map((numero) => (
+          <div key={numero} className="tu-expl-groupe-numero">
+            <span className="tu-expl-groupe-numero__chiffre">{numero}</span>
+            <div className="tu-expl-groupe">
+              <Perso equipe={3} className={numero > 1 ? 'tu-expl-perso--eteint' : undefined} />
+              <Perso equipe={3} className={numero > 1 ? 'tu-expl-perso--eteint' : undefined} />
+            </div>
+          </div>
+        ))}
       </div>
     </>
   ),
