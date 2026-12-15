@@ -13,3 +13,13 @@ it('le pictogramme de la marque a une seule définition', () => {
     .map((f) => f.replaceAll('\\', '/'));
   expect(fichiers).toEqual(['components/brand.css']);
 });
+
+// Sous « mouvement réduit », une transition de 0,01 ms sur toutes les propriétés retardait la
+// taille du texte : les mesures de l'écran commun (useAjusterTexte) lisaient l'ancienne taille, et
+// les textes trop longs débordaient (2026-12-15).
+it('sous mouvement réduit, aucune transition ne dure', () => {
+  const reset = readFileSync(join(STYLES, 'reset.css'), 'utf8');
+  const bloc = reset.slice(reset.indexOf('prefers-reduced-motion: reduce'));
+  expect(bloc).toMatch(/transition-duration:\s*0s\s*!important/);
+  expect(bloc).not.toMatch(/transition-duration:\s*0\.\d/);
+});

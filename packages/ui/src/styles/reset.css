@@ -91,11 +91,15 @@ textarea {
     scroll-behavior: auto;
   }
 
+  /* Les transitions à 0 s, pas à 0,01 ms : une durée non nulle fait passer en transition toute
+     propriété qui change (`transition-property` vaut `all` par défaut), taille du texte comprise,
+     et une mesure faite aussitôt lit l'ancienne valeur. L'écran commun ne réduisait plus ses
+     textes trop longs (vu le 2026-12-15). Aucun code n'attend la fin d'une transition. */
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
   }
 }
