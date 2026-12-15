@@ -1156,6 +1156,9 @@
       "aucunMot": "சரியான சொல் இல்லை"
     },
     "scores": "தரவரிசை",
+    "dernierJeu": "கடைசி விளையாட்டு: {jeu}",
+    "dernierJeuSansNom": "கடைசி விளையாட்டின் புள்ளிகள்",
+    "egaliteEnTete": "முதலிடத்தில் சமநிலை: {equipes}",
     "podium": "வெற்றி மேடை",
     "lePodium": "வெற்றி மேடை",
     "podiumRang": "{place}",

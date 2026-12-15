@@ -1156,6 +1156,9 @@
       "aucunMot": "Aucun mot validé"
     },
     "scores": "Classement",
+    "dernierJeu": "Dernier jeu : {jeu}",
+    "dernierJeuSansNom": "Points du dernier jeu",
+    "egaliteEnTete": "En tête à égalité : {equipes}",
     "podium": "Podium",
     "lePodium": "Le podium",
     "podiumRang": "{place, selectordinal, one {#<sup>er</sup>} other {#<sup>e</sup>}}",

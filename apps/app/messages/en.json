@@ -1156,6 +1156,9 @@
       "aucunMot": "No valid words"
     },
     "scores": "Standings",
+    "dernierJeu": "Last game: {jeu}",
+    "dernierJeuSansNom": "Points from the last game",
+    "egaliteEnTete": "Tied for first: {equipes}",
     "podium": "Podium",
     "lePodium": "The podium",
     "podiumRang": "{place, selectordinal, one {#<sup>st</sup>} two {#<sup>nd</sup>} few {#<sup>rd</sup>} other {#<sup>th</sup>}}",

@@ -508,15 +508,16 @@
 /* Dévoilement des équipes en machine à sous (2026-11-04). L'écran pose les délais une fois, au
    montage, depuis le départ donné par la base : --tu-arret (la carte s'arrête), --tu-chute (un
    prénom tombe). Jamais joué sous prefers-reduced-motion (l'écran montre alors la grille). */
-/* Le titre de la scène Équipes et son rappel, sur une ligne (lot B, 2026-12-15). */
-.tu-stage-equipes__tete {
+/* Un titre de scène et ce qui l'accompagne, sur une ligne quand ça tient (lot B, 2026-12-15) :
+   scène Équipes, classement. */
+.tu-stage-titre-ligne {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   column-gap: var(--tu-space-6);
 }
 
-.tu-stage-equipes__tete > * {
+.tu-stage-titre-ligne > * {
   margin: 0;
 }
 
@@ -1310,6 +1311,24 @@
   border-radius: var(--tu-radius-pill);
   background: var(--tu-team-color);
   transition: inline-size var(--tu-dur-reveal) var(--tu-ease);
+}
+
+/* Les points du dernier jeu, entre la barre et le total (lot B, 2026-12-15). */
+.tu-stage-rank--gains .tu-stage-rank__ligne {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) auto auto;
+}
+
+.tu-stage-rank__gain {
+  min-width: 4ch;
+  color: var(--tu-success);
+  font-family: var(--tu-font-numeric);
+  font-size: 0.6em;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.tu-stage-rank__gain[data-zero] {
+  color: var(--tu-text-muted);
 }
 
 .tu-stage-rank__points {

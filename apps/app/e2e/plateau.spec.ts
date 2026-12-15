@@ -269,6 +269,19 @@ test('verdicts, suspense du quiz, classement qui monte', async ({ browser, baseU
   await expect(premiere).toContainText('Équipe 2');
   await expect(ecran.getByTestId('points-2')).toHaveText('300', { timeout: 5000 });
   await expect(ecran.getByTestId('points-1')).toHaveText('120');
+  // Le dernier jeu reste lisible une fois l'animation finie, rechargement compris (lot B).
+  await expect(ecran.getByTestId('dernier-jeu')).toHaveText('Dernier jeu : Quiz');
+  await expect(ecran.getByTestId('gain-2')).toHaveText('+300');
+  await expect(ecran.getByTestId('gain-1')).toHaveText('0');
+  await expect(ecran.getByTestId('egalite')).toHaveCount(0);
+  await ecran.reload();
+  await expect(ecran.getByTestId('gain-2')).toHaveText('+300', { timeout: 15_000 });
+  await expect(ecran.locator('[data-scene="scores"] .tu-stage-rank')).not.toHaveAttribute(
+    'data-classement',
+    'anime',
+  );
+  await expect(ecran.locator('[data-en-direct="true"]')).toBeVisible({ timeout: 15_000 });
+  await ecran.getByRole('button', { name: 'Activer le son' }).click();
 
   // ========== Duel gagné : la couleur de l'équipe du vainqueur, +50 points.
   const { data: joueurs } = await service

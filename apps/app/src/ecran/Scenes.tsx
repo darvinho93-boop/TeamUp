@@ -1,7 +1,7 @@
 'use client';
 
 import { useContext, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { cx, teamModifier, Wordmark } from '@teamup/ui/react';
 import { AnneauChrono } from './faire-part/AnneauChrono';
 import { CachetCire } from './faire-part/CachetCire';
@@ -112,6 +112,8 @@ const ENTREE_TITRE_MS = 700;
 import {
   CHANGEMENT_DE_PLACE_MS,
   DEPART_POUSSE_MS,
+  egaliteEnTete,
+  gainsDuDernierJeu,
   POUSSE_CLASSEMENT_MS,
   rangs,
   totauxAvant,
@@ -462,7 +464,7 @@ function Equipes({
       data-devoilement={machine ? 'en-cours' : undefined}
     >
       {/* Le titre dit quoi faire ; le rappel du téléphone, sur la même ligne (lot B, 2026-12-15). */}
-      <div className="tu-stage-equipes__tete">
+      <div className="tu-stage-titre-ligne">
         <h1 className="tu-stage__xl">{t('equipes')}</h1>
         <p className="tu-stage__m tu-stage__muted">{t('equipesSurTelephone')}</p>
       </div>
@@ -1151,6 +1153,8 @@ function Surenchere({ etat, decalageMs, manche }: Props & { manche: MancheSalle 
 
 function Scores({ etat }: { etat: EtatSalle }) {
   const t = useTranslations('ecran');
+  const tJeux = useTranslations('jeux');
+  const format = useFormatter();
   const rang = classement(etat);
   const max = Math.max(1, ...rang.map((e) => e.points));
   const liste = useRef<HTMLOListElement>(null);
@@ -1164,9 +1168,11 @@ function Scores({ etat }: { etat: EtatSalle }) {
   const jouer = useContext(SonsContexte);
   const voulu = !apercu && !premiere && !reduit;
   const [avant, setAvant] = useState<Map<string, number> | 'aucun' | null>(voulu ? null : 'aucun');
+  // Les points du dernier jeu, lus à chaque fois, rechargement compris : la colonne reste une
+  // fois l'animation finie (lot B, 2026-12-15).
+  const [dernier, setDernier] = useState<ReturnType<typeof gainsDuDernierJeu>>(null);
   const evenementId = etat.evenement.id;
   useEffect(() => {
-    if (!voulu) return;
     let actif = true;
     const equipes = etat.equipes;
     void supabaseNavigateur()
@@ -1175,12 +1181,18 @@ function Scores({ etat }: { etat: EtatSalle }) {
       .eq('evenement_id', evenementId)
       .then(({ data, error }) => {
         if (!actif) return;
+        setDernier(error || !data ? null : gainsDuDernierJeu(data, equipes));
+        if (!voulu) return;
         const totaux = error || !data ? null : totauxAvant(data, equipes);
         setAvant(totaux ?? 'aucun');
         const avantRangs = totaux && rangs(equipes, totaux);
         const bouge = avantRangs && classement(etat).some((e, i) => avantRangs.get(e.id) !== i);
         if (bouge) jouer?.('revelation', CHANGEMENT_DE_PLACE_MS);
       });
+    if (!voulu)
+      return () => {
+        actif = false;
+      };
     // Une base qui tarde ne retient pas la scène : le classement final.
     const secours = setTimeout(() => {
       if (actif) setAvant((a) => a ?? 'aucun');
@@ -1195,13 +1207,27 @@ function Scores({ etat }: { etat: EtatSalle }) {
   const anime = avant instanceof Map;
   const rangsAvant = anime ? rangs(rang, avant) : null;
   const leaderAvant = rangsAvant ? [...rangsAvant].find(([, r]) => r === 0)?.[0] : undefined;
+  const jeuDernier = dernier && etat.programme.find((m) => m.id === dernier.manche)?.jeu;
+  const egalite = egaliteEnTete(rang);
 
   return (
     <div className="tu-stage__body" data-scene="scores">
-      <h1 className="tu-stage__xl">{t('scores')}</h1>
+      <div className="tu-stage-titre-ligne">
+        <h1 className="tu-stage__xl">{t('scores')}</h1>
+        {dernier && (
+          <p className="tu-stage__m tu-stage__muted" data-testid="dernier-jeu">
+            {jeuDernier ? t('dernierJeu', { jeu: tJeux(jeuDernier) }) : t('dernierJeuSansNom')}
+          </p>
+        )}
+        {egalite.length > 0 && (
+          <p className="tu-stage__m" data-testid="egalite">
+            {t('egaliteEnTete', { equipes: format.list(egalite.map((e) => e.nom)) })}
+          </p>
+        )}
+      </div>
       <ol
         ref={liste}
-        className="tu-stage-rank"
+        className={cx('tu-stage-rank', dernier && 'tu-stage-rank--gains')}
         style={{ '--tu-rank-n': Math.max(1, rang.length) } as CSSProperties}
         data-classement={avant === null ? 'attente' : anime ? 'anime' : undefined}
       >
@@ -1211,6 +1237,7 @@ function Scores({ etat }: { etat: EtatSalle }) {
             equipe={e}
             max={max}
             avant={anime ? (avant.get(e.id) ?? 0) : null}
+            gain={dernier ? (dernier.gains.get(e.id) ?? 0) : null}
             decalage={rangsAvant ? (rangsAvant.get(e.id) ?? i) - i : 0}
             nouveauLeader={anime && i === 0 && leaderAvant !== undefined && leaderAvant !== e.id}
           />
@@ -1228,12 +1255,14 @@ function LigneClassement({
   equipe,
   max,
   avant,
+  gain,
   decalage,
   nouveauLeader,
 }: {
   equipe: EquipeSalle;
   max: number;
   avant: number | null;
+  gain: number | null;
   decalage: number;
   nouveauLeader: boolean;
 }) {
@@ -1263,6 +1292,15 @@ function LigneClassement({
           }}
         />
       </span>
+      {gain !== null && (
+        <span
+          className="tu-stage-rank__gain"
+          data-testid={`gain-${equipe.numero}`}
+          data-zero={gain === 0 || undefined}
+        >
+          {gain > 0 ? `+${gain}` : gain < 0 ? `−${-gain}` : '0'}
+        </span>
+      )}
       <span className="tu-stage-rank__points" data-testid={`points-${equipe.numero}`}>
         {points}
       </span>

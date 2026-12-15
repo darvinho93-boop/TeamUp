@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { DUREE_COMPTEUR_MS, valeurA } from '../src/lib/compteur';
 import { rangsDExtinction, SUSPENSE_MS } from '../src/lib/suspense';
-import { CHANGEMENT_DE_PLACE_MS, rangs, totauxAvant, type LigneScore } from '../src/lib/classement';
+import {
+  CHANGEMENT_DE_PLACE_MS,
+  egaliteEnTete,
+  gainsDuDernierJeu,
+  rangs,
+  totauxAvant,
+  type LigneScore,
+} from '../src/lib/classement';
 import { INTERLUDE_MS } from '../src/lib/sons';
 
 /** Plateau (2026-11-19, audit « jeu télé ») : compteur, suspense du quiz, classement qui monte. */
@@ -78,6 +85,34 @@ describe('le classement qui monte', () => {
       ligne('a', null, 200, '2026-11-19T21:00:00Z'),
     ];
     expect(totauxAvant(lignes, [{ id: 'a', numero: 1, points: 320 }]).get('a')).toBe(200);
+  });
+
+  it('donne les points du dernier jeu de chaque équipe, 0 sans point', () => {
+    const lignes = [
+      ligne('a', 'quiz', 320, '2026-11-19T20:00:00Z'),
+      ligne('c', 'surenchere', 100, '2026-11-19T20:30:00Z'),
+      ligne('c', 'surenchere', 300, '2026-11-19T20:31:00Z'),
+      ligne('b', 'surenchere', 60, '2026-11-19T20:31:00Z'),
+      ligne('a', null, 50, '2026-11-19T21:00:00Z'),
+    ];
+    expect(gainsDuDernierJeu(lignes, equipes)).toEqual({
+      manche: 'surenchere',
+      gains: new Map([
+        ['a', 0],
+        ['b', 60],
+        ['c', 400],
+      ]),
+    });
+    expect(gainsDuDernierJeu([ligne('a', null, 50, '2026-11-19T21:00:00Z')], equipes)).toBeNull();
+    expect(gainsDuDernierJeu([], equipes)).toBeNull();
+  });
+
+  it('annonce une égalité en tête seulement à deux équipes ou plus qui ont marqué', () => {
+    const e = (numero: number, points: number) => ({ id: `e${numero}`, numero, points });
+    expect(egaliteEnTete([e(3, 200), e(1, 200), e(2, 100)]).map((x) => x.numero)).toEqual([1, 3]);
+    expect(egaliteEnTete([e(1, 200), e(2, 100)])).toEqual([]);
+    expect(egaliteEnTete([e(1, 0), e(2, 0)])).toEqual([]);
+    expect(egaliteEnTete([])).toEqual([]);
   });
 
   it('part de 0 quand aucun jeu n’a encore marqué', () => {
