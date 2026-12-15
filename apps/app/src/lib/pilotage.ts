@@ -350,7 +350,7 @@ export function survivantsComptes(etat: EtatSalle, manche: MancheSalle): ScoresP
 
 /**
  * Ce qu'un quiz attend encore pour donner ses points : `fin` (la dernière réponse est révélée,
- * il ne reste qu'à toucher « Fin des questions ») ou `valider` (les survivants à valider) ;
+ * il ne reste qu’à toucher « Terminer le quiz… ») ou `valider` (les survivants à valider) ;
  * `null` sinon. Tant qu'il en est là, la régie ne change pas de scène : le 2026-11-14, « Scores »
  * touché avant la validation a montré un classement à zéro, et les points du quiz n'ont jamais
  * été écrits. Entre deux questions, on montre les scores librement.
@@ -827,7 +827,7 @@ export function calculerEtape(
         const suivante = manche.passages
           .filter((x) => x.id !== passage.id && x.statut !== 'termine')
           .sort((a, b) => a.ordre - b.ordre)[0];
-        // Au téléphone et aux jetons, l'app compte : « Fin des questions » emporte ce compte et
+        // Au téléphone et aux jetons, l’app compte : « Terminer le quiz et donner les points » emporte ce compte et
         // donne les points du même geste (2026-11-15). À la croix, l'animateur saisit puis valide.
         const comptes =
           commande.type === 'quiz' && commande.action === 'fin'

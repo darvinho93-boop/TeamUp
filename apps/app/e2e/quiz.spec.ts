@@ -62,7 +62,8 @@ async function ouvrirLaQuestion(regie: Page, ecran?: Page) {
       }
     }
   }
-  await regie.getByRole('button', { name: 'Lancer le chrono' }).click();
+  // La touche dit ce qu'elle ouvre, et pour combien de temps (lot B, 2026-12-15).
+  await regie.getByRole('button', { name: /^Ouvrir les réponses · \d+ s$/ }).click();
   if (ecran) await expect(ecran.getByRole('timer')).toBeVisible();
 }
 
@@ -220,6 +221,12 @@ test('le quiz donne les mêmes points à la croix et au téléphone ; le mime se
       ).toBe(409);
     }
     await ouvrirLaQuestion(regie, q === 1 ? ecran : undefined);
+    // L'écran dit le geste du mode, pas le nombre de réponses (lot B, 2026-12-15).
+    if (q === 1) {
+      await expect(ecran.getByTestId('quiz-tete')).toContainText(
+        'Joueurs en lice, répondez sur votre téléphone !',
+      );
+    }
 
     // Le vrai téléphone reçoit la question par le signal de la salle, sans attendre sa relecture.
     if (q === 1) {
@@ -250,7 +257,7 @@ test('le quiz donne les mêmes points à la croix et au téléphone ; le mime se
 
     await mesurer(
       `révéler ${q}`,
-      () => regie.getByRole('button', { name: 'Révéler la réponse' }).click(),
+      () => regie.getByRole('button', { name: 'Révéler la bonne réponse' }).click(),
       ecran.getByTestId('bonne-reponse'),
     );
     if (q === 1) {
@@ -258,7 +265,9 @@ test('le quiz donne les mêmes points à la croix et au téléphone ; le mime se
       await expect(telephone.getByTestId('statut-quiz')).toHaveText(/Hors jeu/, { timeout: 5000 });
     }
     await regie
-      .getByRole('button', { name: q < 4 ? 'Question suivante' : 'Fin des questions' })
+      .getByRole('button', {
+        name: q < 4 ? 'Question suivante' : 'Terminer le quiz et donner les points',
+      })
       .click();
   }
 
@@ -267,7 +276,7 @@ test('le quiz donne les mêmes points à la croix et au téléphone ; le mime se
     (await telephones[0]!.post(`/api/partie/${code}/quiz`, { data: { choix: 0 } })).status(),
   ).toBe(409);
 
-  // Au téléphone, l'app compte : « Fin des questions » donne les points, sans validation à part.
+  // Au téléphone, l'app compte : « Terminer le quiz et donner les points » les donne, sans validation à part.
   await expect(scene('qcm2', 'resultat')).toBeVisible();
   for (const [n, survivants] of Object.entries(attendus)) {
     await expect(regie.getByTestId(`survivants-${n}`)).toHaveText(
@@ -288,16 +297,21 @@ test('le quiz donne les mêmes points à la croix et au téléphone ; le mime se
     await expect(scene('qcm2', 'question')).toBeVisible();
     await ouvrirLaQuestion(regie);
     if (q === 1) {
+      await expect(ecran.getByTestId('quiz-tete')).toContainText(
+        'Rejoignez la zone A, B, C ou D !',
+      );
       // En mode croix, les téléphones ne voient rien du quiz et ne peuvent pas répondre.
       const etat = await telephones[0]!.get(`/api/partie/${code}/etat`);
       expect(((await etat.json()) as { quiz: unknown }).quiz).toBeNull();
       const refus = await telephones[0]!.post(`/api/partie/${code}/quiz`, { data: { choix: 0 } });
       expect(refus.status()).toBe(409);
     }
-    await regie.getByRole('button', { name: 'Révéler la réponse' }).click();
+    await regie.getByRole('button', { name: 'Révéler la bonne réponse' }).click();
     await expect(ecran.getByTestId('bonne-reponse')).toBeVisible();
     await regie
-      .getByRole('button', { name: q < 3 ? 'Question suivante' : 'Fin des questions' })
+      .getByRole('button', {
+        name: q < 3 ? 'Question suivante' : 'Terminer le quiz et compter les survivants',
+      })
       .click();
   }
   const { data: equipes } = await service

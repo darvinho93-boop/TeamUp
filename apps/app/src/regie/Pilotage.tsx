@@ -36,6 +36,7 @@ import {
 import {
   calculerEtape,
   chronoCinemime,
+  chronoQuiz,
   chronoSurenchere,
   extraitBlind,
   placeDuTitre,
@@ -2078,8 +2079,14 @@ function PanneauQuiz({
         </ul>
       )}
       {attendLesMises && (
-        <p className="tu-regie__muted" role="status">
-          {tq('revelerAttend')}
+        <p className="tu-regie__muted" role="status" data-testid="regie-mises-attendues">
+          {tq('revelerAttend')}{' '}
+          {tq('enAttente', {
+            equipes: mises
+              .filter((m) => m.statut !== 'validee' && m.statut !== 'sans_jetons')
+              .map((m) => m.equipe.nom)
+              .join(', '),
+          })}
         </p>
       )}
       <div className="tu-regie-keys">
@@ -2090,7 +2097,9 @@ function PanneauQuiz({
             'proposition',
             tq('proposition', { lettre: LETTRES[etat.pilotage.indices] ?? 'A' }),
           )}
-        {permises.includes('lancer') && touche('lancer', tq('lancer'))}
+        {/* Une touche dit ce qu'elle ouvre et ce qu'elle donne (lot B, 2026-12-15). */}
+        {permises.includes('lancer') &&
+          touche('lancer', tq('lancer', { secondes: chronoQuiz(manche) }))}
         {touche('reveler', tq('reveler'))}
         {attendLesMises && permises.includes('reveler') && (
           <BoutonConfirme
@@ -2103,7 +2112,9 @@ function PanneauQuiz({
         )}
         {permises.includes('expliquer') && touche('expliquer', tq('expliquer'))}
         {permises.includes('suivante') && touche('suivante', tq('suivante'))}
-        {permises.includes('fin') && !reste && touche('fin', tq('fin'))}
+        {permises.includes('fin') &&
+          !reste &&
+          touche('fin', tq(telephone || jetons ? 'finPoints' : 'finSurvivants'))}
         {permises.includes('fin') && reste && (
           // Avant la dernière question : les questions restantes ne seront pas jouées.
           <BoutonConfirme

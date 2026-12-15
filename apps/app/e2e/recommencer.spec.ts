@@ -98,8 +98,8 @@ test('un quiz se relance depuis le début, et donne ses points avant qu’on le 
     for (const lettre of ['A', 'B', 'C', 'D']) {
       await regie.getByRole('button', { name: `Afficher la réponse ${lettre}` }).click();
     }
-    await regie.getByRole('button', { name: 'Lancer le chrono' }).click();
-    const reveler = regie.getByRole('button', { name: 'Révéler la réponse' });
+    await regie.getByRole('button', { name: /^Ouvrir les réponses/ }).click();
+    const reveler = regie.getByRole('button', { name: 'Révéler la bonne réponse' });
     await expect(reveler).toBeEnabled({ timeout: 10_000 });
     await reveler.click();
     await expect(ecran.getByTestId('bonne-reponse')).toBeVisible({ timeout: 10_000 });
@@ -142,9 +142,9 @@ test('un quiz se relance depuis le début, et donne ses points avant qu’on le 
 
   // Après la dernière réponse, plus de scores avant la fin du quiz : la régie dit quoi toucher.
   await scenes.getByRole('button', { name: 'Scores' }).click();
-  await expect(alerte).toContainText('Fin des questions');
+  await expect(alerte).toContainText('Terminer le quiz');
   await expect(scene('qcm2', 'reponse')).toBeVisible();
-  await regie.getByRole('button', { name: 'Fin des questions' }).click();
+  await regie.getByRole('button', { name: 'Terminer le quiz et compter les survivants' }).click();
   await expect(scene('qcm2', 'survivants')).toBeVisible({ timeout: 10_000 });
 
   // À la croix, les survivants se saisissent : pas de scores tant qu'ils ne sont pas validés.

@@ -140,7 +140,7 @@ test('une musique de la bibliothèque joue sous le chrono du quiz, puis laisse l
   }
   await expect(ecran.locator('[data-scene="qcm2"][data-etape="question"]')).toBeVisible();
   expect(await journal(ecran)).not.toContain(`musique:${id}`);
-  await regie.getByRole('button', { name: 'Lancer le chrono' }).click();
+  await regie.getByRole('button', { name: /^Ouvrir les réponses/ }).click();
   await expect.poll(() => journal(ecran), { timeout: 10_000 }).toContain(`musique:${id}`);
   // Elle s'entend : le lecteur envoie du son en sortie.
   await expect

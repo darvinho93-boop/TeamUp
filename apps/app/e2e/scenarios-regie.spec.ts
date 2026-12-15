@@ -597,8 +597,8 @@ test('4. les scores en plein jeu : le quiz reprend à son mode, puis chaque jeu 
     for (const lettre of ['A', 'B', 'C', 'D']) {
       await regie.getByRole('button', { name: `Afficher la réponse ${lettre}` }).click();
     }
-    await regie.getByRole('button', { name: 'Lancer le chrono' }).click();
-    const reveler = regie.getByRole('button', { name: 'Révéler la réponse' });
+    await regie.getByRole('button', { name: /^Ouvrir les réponses/ }).click();
+    const reveler = regie.getByRole('button', { name: 'Révéler la bonne réponse' });
     await expect(reveler).toBeEnabled({ timeout: 10_000 });
     const { data: pilotage } = await service
       .from('pilotage')
@@ -640,10 +640,10 @@ test('4. les scores en plein jeu : le quiz reprend à son mode, puis chaque jeu 
   // sans ses points (soirée du 2026-11-14) : la régie refuse et dit quoi toucher.
   await jouerLaQuestion();
   await scenes.getByRole('button', { name: 'Scores' }).click();
-  await expect(regie.locator('.tu-regie__alert')).toContainText('Fin des questions');
+  await expect(regie.locator('.tu-regie__alert')).toContainText('Terminer le quiz');
   await expect(scene('qcm2', 'reponse')).toBeVisible();
   // Au téléphone, l'app compte : la fin des questions donne les points, sans validation à part.
-  await regie.getByRole('button', { name: 'Fin des questions' }).click();
+  await regie.getByRole('button', { name: 'Terminer le quiz et donner les points' }).click();
   await expect(scene('qcm2', 'resultat')).toBeVisible({ timeout: 10_000 });
   await expect(regie.getByTestId('survivants-1')).toHaveText('1 survivant');
   await expect(regie.locator('.tu-regie__alert')).toHaveCount(0);

@@ -60,7 +60,7 @@ async function ouvrirLaQuestion(regie: Page) {
   for (const lettre of ['A', 'B', 'C', 'D']) {
     await regie.getByRole('button', { name: `Afficher la réponse ${lettre}` }).click();
   }
-  await regie.getByRole('button', { name: 'Lancer le chrono' }).click();
+  await regie.getByRole('button', { name: /^Ouvrir les réponses/ }).click();
 }
 
 async function connecterRegie(browser: Browser): Promise<Page> {
@@ -218,7 +218,9 @@ test('le capitaine mise pour son équipe ; figée au chrono, la régie la déblo
   await alice.getByRole('button', { name: 'Valider la mise' }).click();
   await expect(alice.getByTestId('statut-quiz')).toHaveText(/Mise validée/);
   await expect(regie.getByTestId('regie-mise-1')).toHaveAttribute('data-statut', 'validee');
-  await expect(regie.getByRole('button', { name: 'Révéler la réponse' })).toBeDisabled();
+  await expect(regie.getByRole('button', { name: 'Révéler la bonne réponse' })).toBeDisabled();
+  // La régie nomme les équipes dont la mise est attendue (lot B, 2026-12-15).
+  await expect(regie.getByTestId('regie-mises-attendues')).toContainText('En attente : Équipe 2.');
 
   // Chloé pose sans valider, puis le chrono tombe : l'équipe 2 est figée.
   expect((await miser([0, 0, 3, 0])).status()).toBe(200);
@@ -239,7 +241,7 @@ test('le capitaine mise pour son équipe ; figée au chrono, la régie la déblo
     timeout: 5000,
   });
 
-  await regie.getByRole('button', { name: 'Révéler la réponse' }).click();
+  await regie.getByRole('button', { name: 'Révéler la bonne réponse' }).click();
   await expect(ecran.getByTestId('bonne-reponse')).toBeVisible();
   await expect(ecran.getByTestId('bonne-reponse')).toContainText('Équipe 1');
   await expect(ecran.getByTestId('bonne-reponse')).toContainText('Équipe 2');
@@ -260,7 +262,7 @@ test('le capitaine mise pour son équipe ; figée au chrono, la régie la déblo
   await expect(regie.getByTestId('regie-mise-1')).toHaveAttribute('data-statut', 'validee', {
     timeout: 5000,
   });
-  await expect(regie.getByRole('button', { name: 'Révéler la réponse' })).toBeDisabled();
+  await expect(regie.getByRole('button', { name: 'Révéler la bonne réponse' })).toBeDisabled();
   const quandMeme = 'Révéler quand même (jetons non posés perdus)';
   await regie.getByRole('button', { name: quandMeme, exact: true }).click();
   await regie.getByRole('button', { name: `Confirmer : ${quandMeme}` }).click();
@@ -277,13 +279,13 @@ test('le capitaine mise pour son équipe ; figée au chrono, la régie la déblo
   await plus(alice, 'A').click();
   await plus(alice, 'A').click();
   await alice.getByRole('button', { name: 'Valider la mise' }).click();
-  await expect(regie.getByRole('button', { name: 'Révéler la réponse' })).toBeEnabled({
+  await expect(regie.getByRole('button', { name: 'Révéler la bonne réponse' })).toBeEnabled({
     timeout: 5000,
   });
-  await regie.getByRole('button', { name: 'Révéler la réponse' }).click();
+  await regie.getByRole('button', { name: 'Révéler la bonne réponse' }).click();
   await expect(ecran.getByTestId('bonne-reponse')).toBeVisible();
   // Il reste une question : la régie termine le quiz ici, elle ne sera pas jouée.
-  await expect(regie.getByRole('button', { name: 'Fin des questions' })).toHaveCount(0);
+  await expect(regie.getByRole('button', { name: /^Terminer le quiz et/ })).toHaveCount(0);
   await regie.getByRole('button', { name: 'Terminer le quiz ici', exact: true }).click();
   await regie.getByRole('button', { name: 'Confirmer : Terminer le quiz ici' }).click();
 
@@ -397,10 +399,10 @@ test('jetons, 10 par question : personne n’est éliminé, la moyenne à la fin
     await expect(plus('A')).toBeVisible({ timeout: 5000 });
   };
   const reveler = async () => {
-    await expect(regie.getByRole('button', { name: 'Révéler la réponse' })).toBeEnabled({
+    await expect(regie.getByRole('button', { name: 'Révéler la bonne réponse' })).toBeEnabled({
       timeout: 5000,
     });
-    await regie.getByRole('button', { name: 'Révéler la réponse' }).click();
+    await regie.getByRole('button', { name: 'Révéler la bonne réponse' }).click();
     await expect(ecran.getByTestId('bonne-reponse')).toBeVisible();
   };
 
@@ -591,7 +593,9 @@ test('à 8 équipes, les mises tiennent dans les cases de l’écran', async ({ 
   await expect(ecran.locator('[data-scene="qcm2"][data-etape="question"]')).toBeVisible();
   await expect(ecran.getByTestId('mises-A').locator('.tu-stage-mise')).toHaveCount(8);
   await expect(ecran.getByTestId('mises-B').locator('.tu-stage-mise')).toHaveCount(8);
-  await expect(ecran.getByTestId('quiz-tete')).toContainText('4 mises validées sur 8');
+  await expect(ecran.getByTestId('quiz-tete')).toContainText(
+    'Équipes, concertez-vous. Capitaines, validez votre mise !',
+  );
   // La réponse a fini de monter en haut de sa case.
   await ecran.waitForTimeout(2500);
 

@@ -1652,8 +1652,6 @@ function Quiz({ etat, decalageMs, manche }: Props & { manche: MancheSalle }) {
     );
   }
 
-  // Mode jetons : combien d'équipes qui ont encore des jetons ont validé leur mise.
-  const validees = enJeu.filter((e) => passage.mises?.[String(e.numero)]?.valide).length;
   const verrouillees =
     lance &&
     depart !== null &&
@@ -1667,7 +1665,7 @@ function Quiz({ etat, decalageMs, manche }: Props & { manche: MancheSalle }) {
         <p
           className={cx(
             'tu-stage__m tu-stage__muted',
-            lance && !jetons && !telephone && !verrouillees && 'tu-stage-quiz__consigne',
+            lance && !verrouillees && 'tu-stage-quiz__consigne',
             verrouillees && 'tu-stage-quiz__verrou',
           )}
           data-testid="quiz-tete"
@@ -1677,14 +1675,12 @@ function Quiz({ etat, decalageMs, manche }: Props & { manche: MancheSalle }) {
           ) : (
             <>
               {numero}
+              {/* Le geste du mode, pas un compteur : le suivi des réponses et des mises reste à
+                  la régie (lot B, 2026-12-15). */}
               {lance &&
                 (verrouillees
                   ? ` · ${t('verrouillees')}`
-                  : jetons
-                    ? ` · ${t('misesValidees', { n: validees, total: enJeu.length })}`
-                    : telephone
-                      ? ` · ${t('reponses', { n: passage.reponses ?? 0 })}`
-                      : ` · ${t('croix')}`)}
+                  : ` · ${t(jetons ? 'consigneJetons' : telephone ? 'consigneTelephone' : 'croix')}`)}
             </>
           )}
         </p>
