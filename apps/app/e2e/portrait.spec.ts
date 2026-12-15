@@ -136,6 +136,11 @@ test('Portrait mystère au téléphone : votes, verdicts, carte noire cachée pu
   await regie.getByRole('button', { name: 'Indice 1' }).click();
   await expect(scene('vote')).toBeVisible({ timeout: 10_000 });
   await expect(ecran.getByTestId('portrait-indices')).toContainText(indice1);
+  // Le geste du mode, à l'écran ; à la régie, les équipes dont le vote manque (lot B, 2026-12-15).
+  await expect(ecran.getByTestId('portrait-consigne')).toHaveText(
+    'Capitaines, votez sur votre téléphone !',
+  );
+  await expect(regie.getByTestId('portrait-attendues')).toContainText('Votes attendus :');
   for (const [telephone, carte] of [
     [ana, cible.position],
     [bao, noire.position],
@@ -149,12 +154,16 @@ test('Portrait mystère au téléphone : votes, verdicts, carte noire cachée pu
     3,
     { timeout: 5000 },
   );
+  await expect(regie.getByTestId('portrait-attendues')).toHaveText(
+    'Toutes les équipes en lice ont voté.',
+    { timeout: 5000 },
+  );
   // Rien ne trahit la cible ni la carte noire sur la grille.
   await expect(caseDe(cible.position)).not.toHaveClass(/carte--cible/);
   await expect(caseDe(noire.position)).not.toHaveClass(/carte--noire/);
 
   // --- Fin du tour : Ana +100, Bao éliminée, et la carte noire n'est pas nommée.
-  await regie.getByRole('button', { name: 'Fin du tour' }).click();
+  await regie.getByRole('button', { name: 'Clore les votes de cet indice' }).click();
   await expect(scene('tour')).toBeVisible({ timeout: 10_000 });
   const verdict = ecran.getByTestId('portrait-verdict');
   await expect(verdict).toContainText('Carte noire');
@@ -174,7 +183,7 @@ test('Portrait mystère au téléphone : votes, verdicts, carte noire cachée pu
   await expect(cleo.getByTestId(`carte-${cible.position}`)).toHaveAttribute('aria-pressed', 'true');
   // Bao est éliminée : son téléphone ne vote plus.
   await expect(bao.getByTestId(`carte-${leurre}`)).toHaveCount(0);
-  await regie.getByRole('button', { name: 'Fin du tour' }).click();
+  await regie.getByRole('button', { name: 'Clore les votes de cet indice' }).click();
   await expect(ecran.getByTestId('portrait-trouvee')).toContainText(
     new RegExp(`Équipe ${numero('Cleo')}\\s: \\+60`),
     { timeout: 10_000 },
@@ -205,7 +214,7 @@ test('Portrait mystère au téléphone : votes, verdicts, carte noire cachée pu
     await expect(caseDe(cible.position)).toHaveClass(/carte--trouvee/);
     await regie.getByRole('button', { name: 'Indice 1' }).click();
     await expect(scene('vote')).toBeVisible({ timeout: 10_000 });
-    await regie.getByRole('button', { name: 'Fin du tour' }).click();
+    await regie.getByRole('button', { name: 'Clore les votes de cet indice' }).click();
     await expect(ecran.getByTestId('portrait-verdict')).toContainText('Personne', {
       timeout: 10_000,
     });
@@ -248,6 +257,9 @@ test('Portrait mystère à voix : la régie saisit le vote de chaque équipe', a
   await expect(ecran.locator('[data-scene="portrait"][data-etape="vote"]')).toBeVisible({
     timeout: 10_000,
   });
+  await expect(ecran.getByTestId('portrait-consigne')).toHaveText(
+    "Annoncez votre carte à l'animateur !",
+  );
 
   await regie.getByTestId('vote-1').selectOption(String(cible.position));
   await expect(regie.getByTestId('vote-1')).toHaveValue(String(cible.position), {
@@ -255,7 +267,7 @@ test('Portrait mystère à voix : la régie saisit le vote de chaque équipe', a
   });
   await regie.getByTestId('vote-2').selectOption(String(leurre));
   await expect(regie.getByTestId('vote-2')).toHaveValue(String(leurre), { timeout: 10_000 });
-  await regie.getByRole('button', { name: 'Fin du tour' }).click();
+  await regie.getByRole('button', { name: 'Clore les votes de cet indice' }).click();
   await expect(ecran.getByTestId('portrait-trouvee')).toContainText(/Équipe 1\s: \+100/, {
     timeout: 10_000,
   });

@@ -12,7 +12,7 @@ import {
   type ResultatPortrait,
 } from '@teamup/game';
 import type { Langue } from '@/lib/partie';
-import { chronoTourPortrait, nomDeCarte, statutsDesEquipes } from '@/lib/portrait';
+import { chronoTourPortrait, modeDuPortrait, nomDeCarte, statutsDesEquipes } from '@/lib/portrait';
 import { passageCourant, texteParLangue, type EtatSalle, type MancheSalle } from '@/lib/salle';
 import { Celebration, useArrivee } from './Celebration';
 import { Chrono } from './Chrono';
@@ -133,7 +133,18 @@ export function Portrait({
       data-etape={etape}
     >
       <div className="tu-stage-portrait__tete">
-        {numero}
+        {/* Pendant un tour, le geste du mode à côté du numéro (lot B, 2026-12-15). */}
+        {etape === 'vote' ? (
+          <p className="tu-stage__m">
+            {t('cible', { n: passage.ordre, total: manche.passages.length })}
+            {' · '}
+            <span className="tu-stage-portrait__consigne" data-testid="portrait-consigne">
+              {t(modeDuPortrait(manche) === 'telephones' ? 'consigneTelephones' : 'consigneVoix')}
+            </span>
+          </p>
+        ) : (
+          numero
+        )}
         {etape === 'vote' && (
           <Chrono
             departMs={etat.pilotage.chrono_depart_ms}

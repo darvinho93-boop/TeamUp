@@ -14,6 +14,7 @@ import type { Commande } from '@/lib/pilotage';
 import {
   chronoTourPortrait,
   elimineesDeLaManche,
+  equipesAttendues,
   nomDeCarte,
   positionsDuPassage,
   statutsDesEquipes,
@@ -78,6 +79,7 @@ export function PanneauPortrait({
     chronoTourS: chronoTourPortrait(manche),
   });
   const statuts = statutsDesEquipes(etat.equipes, manche, passage);
+  const attendues = equipesAttendues(statuts);
   const votes = votesDuTour(passage);
   const liste = (passage.secret?.[langue]?.['indices'] ?? []) as unknown[];
   const retournees = new Set(Object.values(manche.grille?.retournees ?? {}));
@@ -171,6 +173,18 @@ export function PanneauPortrait({
           );
         })}
       </ul>
+
+      {ouvert && (
+        <p className="tu-regie__muted" role="status" data-testid="portrait-attendues">
+          {attendues.length > 0
+            ? tp('attendues', {
+                equipes: attendues
+                  .map((n) => equipes.find((e) => e.numero === n)?.nom ?? '')
+                  .join(', '),
+              })
+            : tp('tousOntVote')}
+        </p>
+      )}
 
       <div className="tu-regie-keys">
         {permises.includes('indice') && (

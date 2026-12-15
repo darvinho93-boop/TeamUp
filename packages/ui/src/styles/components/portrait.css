@@ -25,6 +25,12 @@
   line-height: 1;
 }
 
+/* Le geste du mode pendant un tour, comme la consigne du quiz (lot B, 2026-12-15). */
+.tu-stage-portrait__consigne {
+  color: var(--tu-text);
+  font-weight: 700;
+}
+
 .tu-stage-portrait__pret {
   margin: 0;
   text-align: center;

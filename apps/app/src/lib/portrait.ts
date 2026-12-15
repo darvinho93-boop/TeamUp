@@ -115,6 +115,17 @@ export function statutsDesEquipes(
 }
 
 /**
+ * Les équipes dont le vote est encore attendu à ce tour : en lice, ni éliminées, ni déjà sur la
+ * cible, sans vote (lot B, 2026-12-15). La régie les nomme à côté de « Clore les votes ».
+ */
+export function equipesAttendues(statuts: Record<number, StatutEquipePortrait>): number[] {
+  return Object.entries(statuts)
+    .filter(([, s]) => s.statut === 'attend')
+    .map(([numero]) => Number(numero))
+    .sort((a, b) => a - b);
+}
+
+/**
  * La grille est-elle prête à jouer ? 25 cartes, chaque cible dedans, une carte noire qui n'est
  * pas une cible. La régie le vérifie avant « Commencer » (elle seule voit `ids` et `noire`).
  */

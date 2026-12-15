@@ -7,6 +7,7 @@ import {
   melangerGrille,
   nomDeCarte,
   positionsDuPassage,
+  equipesAttendues,
   statutsDesEquipes,
   votesDuTour,
 } from '../src/lib/portrait';
@@ -109,6 +110,19 @@ describe('la partie', () => {
       4: { statut: 'eliminee' },
       5: { statut: 'a-vote' },
     });
+    expect(equipesAttendues(statutsDesEquipes(equipes, manche, courant))).toEqual([]);
+  });
+
+  it('nomme les équipes dont le vote est attendu, dans l’ordre', () => {
+    expect(
+      equipesAttendues({
+        4: { statut: 'attend' },
+        1: { statut: 'trouvee', tour: 2 },
+        2: { statut: 'attend' },
+        3: { statut: 'eliminee' },
+        5: { statut: 'a-vote' },
+      }),
+    ).toEqual([2, 4]);
   });
 
   it('nom d’une carte et chrono d’un tour', () => {
