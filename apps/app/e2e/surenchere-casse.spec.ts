@@ -488,10 +488,12 @@ test('huit capitaines tapent ensemble : chaque mot paraît partout, les délais 
   const finALImage = delaiALImage(imgEcran, fin, (i) => i.listes);
 
   await toucher(
-    'Valider le classement',
+    'Valider le classement des mots',
     async () => {
-      await regie.getByRole('button', { name: 'Valider le classement' }).click();
-      await regie.getByRole('button', { name: 'Confirmer : Valider le classement' }).click();
+      await regie.getByRole('button', { name: 'Valider le classement des mots' }).click();
+      await regie
+        .getByRole('button', { name: 'Confirmer : Valider le classement des mots' })
+        .click();
     },
     'podium',
   );
@@ -836,7 +838,7 @@ test('la Surenchère tient : coupures, rechargements, rafales, usurpations, rég
   // immobile : en CI, la première validation atteignait la seconde régie (signal, relecture) pendant
   // que Playwright attendait la fin de sa transition, et le bouton disparaissait (2026-11-10).
   const confirmer = (r: Page) =>
-    r.getByRole('button', { name: 'Confirmer : Valider le classement' });
+    r.getByRole('button', { name: 'Confirmer : Valider le classement des mots' });
   // Une régie touchée avant d'être hydratée ne s'arme pas (vu en CI le 2026-12-15) : on réarme
   // celle qui ne l'est pas, jusqu'à ce que les deux le soient (le bouton se désarme seul après 4 s).
   await expect(async () => {
@@ -844,7 +846,7 @@ test('la Surenchère tient : coupures, rechargements, rafales, usurpations, rég
       [regie, regie2].map(async (r) => {
         if (await confirmer(r).isVisible()) return;
         await r
-          .getByRole('button', { name: 'Valider le classement', exact: true })
+          .getByRole('button', { name: 'Valider le classement des mots', exact: true })
           .click({ timeout: 2000 });
       }),
     );
@@ -909,8 +911,8 @@ test('la Surenchère tient : coupures, rechargements, rafales, usurpations, rég
   });
   for (const m of ['Boussole', 'Carte']) expect((await ajouter(elise, m)).status()).toBe(200);
   await expect(compteur(ecran, 3)).toHaveText('2 mots');
-  await regie.getByRole('button', { name: 'Valider le classement' }).click();
-  await regie.getByRole('button', { name: 'Confirmer : Valider le classement' }).click();
+  await regie.getByRole('button', { name: 'Valider le classement des mots' }).click();
+  await regie.getByRole('button', { name: 'Confirmer : Valider le classement des mots' }).click();
   await expect(scene(ecran, 'podium')).toBeVisible();
   await regie.unroute('**/rest/v1/rpc/etat_ecran*');
   await expect(ecran.getByTestId('place-3')).toContainText('1re place');

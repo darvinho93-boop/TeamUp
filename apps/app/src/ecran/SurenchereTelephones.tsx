@@ -89,12 +89,18 @@ export function SurenchereTelephones({
                 {t('surenchereMots.tempsEcoule')}
               </p>
             ) : (
-              <Chrono
-                departMs={depart}
-                dureeS={duree ?? chronoS}
-                decalageMs={decalageMs}
-                className="tu-stage__giant"
-              />
+              <>
+                <Chrono
+                  departMs={depart}
+                  dureeS={duree ?? chronoS}
+                  decalageMs={decalageMs}
+                  className="tu-stage__giant"
+                />
+                {/* Les coéquipiers aussi ont un rôle (lot B, 2026-12-15). */}
+                <p className="tu-stage__l" data-testid="souffler">
+                  {t('surenchereMots.souffler')}
+                </p>
+              </>
             ))}
         </div>
         {etape === 'chrono' && (
@@ -134,6 +140,12 @@ export function SurenchereTelephones({
           className="tu-stage-multi--titre"
           textes={texteParLangue(passage.secret, 'sujet', langues)}
         />
+        {/* Entre la fin du chrono et le classement : la salle sait ce qui se passe (lot B). */}
+        {!podium && (
+          <p className="tu-stage__m tu-stage__muted" data-testid="verification">
+            {t('surenchereMots.verification')}
+          </p>
+        )}
       </div>
       <ul
         ref={grille}

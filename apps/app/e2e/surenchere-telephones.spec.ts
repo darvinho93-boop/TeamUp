@@ -169,6 +169,10 @@ test('les capitaines tapent leurs mots, l’écran les dévoile, le podium du th
   // --- Le chrono : Alice tape (Entrée, puis le bouton), Chloé par l'API.
   await regie.getByRole('button', { name: 'Lancer le chrono (20 s)' }).click();
   await expect(scene('chrono')).toBeVisible();
+  // Les coéquipiers aussi ont un rôle (lot B, 2026-12-15).
+  await expect(ecran.getByTestId('souffler')).toHaveText(
+    'Les autres, soufflez vos idées à votre capitaine !',
+  );
   const champ = alice.getByLabel('Un mot sur le sujet');
   await expect(champ).toBeVisible({ timeout: 6000 });
   await champ.fill('Cannelle');
@@ -197,6 +201,10 @@ test('les capitaines tapent leurs mots, l’écran les dévoile, le podium du th
 
   // --- Fin du chrono : tous les mots d'un coup, sans « Poivre ».
   await expect(ecran.getByTestId('listes')).toBeVisible({ timeout: 25_000 });
+  await expect(ecran.getByTestId('verification')).toHaveText(
+    'Temps écoulé · l’animateur vérifie les mots',
+  );
+  await expect(regie.getByTestId('regie-compte-1')).toHaveText(/^1 mot retenu/);
   await expect(ecran.getByTestId('mots-1')).toContainText('Cannelle');
   await expect(ecran.getByTestId('mots-1')).not.toContainText('Poivre');
   await expect(ecran.getByTestId('mots-2')).toContainText('Safran');
@@ -216,16 +224,16 @@ test('les capitaines tapent leurs mots, l’écran les dévoile, le podium du th
   // --- Le classement : Chloé 2 mots, 1re (+100) ; Alice 1 mot, 2e (+60).
   // Si la relecture échoue, aucun point ne part sur la seule foi de l'aperçu.
   await regie.route('**/rpc/etat_ecran', (route) => route.fulfill({ status: 400, body: '{}' }));
-  await regie.getByRole('button', { name: 'Valider le classement' }).click();
-  await regie.getByRole('button', { name: 'Confirmer : Valider le classement' }).click();
+  await regie.getByRole('button', { name: 'Valider le classement des mots' }).click();
+  await regie.getByRole('button', { name: 'Confirmer : Valider le classement des mots' }).click();
   await expect(
     regie.getByRole('alert').filter({ hasText: 'Impossible de vérifier les derniers résultats' }),
   ).toBeVisible();
   const avant = await service.from('scores').select('id').eq('evenement_id', evenement.id);
   expect(avant.data).toEqual([]);
   await regie.unroute('**/rpc/etat_ecran');
-  await regie.getByRole('button', { name: 'Valider le classement' }).click();
-  await regie.getByRole('button', { name: 'Confirmer : Valider le classement' }).click();
+  await regie.getByRole('button', { name: 'Valider le classement des mots' }).click();
+  await regie.getByRole('button', { name: 'Confirmer : Valider le classement des mots' }).click();
   await expect(scene('podium')).toBeVisible();
   await expect(ecran.getByTestId('place-2')).toContainText('1re place');
   await expect(ecran.getByTestId('place-2')).toContainText('+100');
