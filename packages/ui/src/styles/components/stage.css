@@ -2018,6 +2018,13 @@
 }
 
 /* Duels (bêta) : les deux duellistes face à face ; au verdict, le perdant s'efface. */
+/* Le face-à-face présenté : où aller (lot B, 2026-12-15). */
+.tu-stage-duel__consigne {
+  margin: 0;
+  color: var(--tu-text);
+  font-weight: 700;
+}
+
 .tu-stage-duel {
   display: flex;
   flex-wrap: wrap;

@@ -2269,6 +2269,12 @@ function Duel({ etat, decalageMs, jeu }: Props & { jeu: 'grab' | 'cup' }) {
         <p className="tu-stage__l">{t('contre')}</p>
         {face(1)}
       </div>
+      {/* Où aller, dès que les deux duellistes sont présentés (lot B, 2026-12-15). */}
+      {etape === 'face_a_face' && (
+        <p className="tu-stage__l tu-stage-duel__consigne" data-testid="duel-consigne">
+          {t('duelTable')}
+        </p>
+      )}
       {/* Au gobelet, pas de chrono (2026-11-29) : la consigne, et l'animateur mène. */}
       {etape === 'chrono' &&
         (dureeS !== null ? (

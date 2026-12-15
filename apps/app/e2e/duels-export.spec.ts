@@ -120,6 +120,8 @@ test('un duel donne +50 au vainqueur ; l’export porte les scores et les photos
 
   await regie.getByRole('button', { name: 'Présenter le duel' }).click();
   await expect(scene('face_a_face')).toBeVisible({ timeout: 10_000 });
+  // Où aller, sous les deux prénoms (lot B, 2026-12-15).
+  await expect(ecran.getByTestId('duel-consigne')).toHaveText('Venez à la table de jeu !');
   await expect(ecran.getByTestId('duel')).toContainText('Zoé');
   await expect(ecran.getByTestId('duel')).toContainText('Malik');
 
