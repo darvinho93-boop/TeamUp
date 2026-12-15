@@ -2521,3 +2521,42 @@ part) ; **5 s d'écoute** avant le buzz ; le classement **à l'écran et au tél
   existe déjà** dans `packages/ui/src/styles` ; `tests/styles-marque.test.ts` garde `.tu-picto`.
 - Portrait mystère : on vote pour « la bonne carte » (plus « la bonne personne » : les noms ne
   sont pas toujours des personnes), en fr, en et ta.
+
+## Conventions posées le 2026-12-15 (groupes du Ciné-mime, démarrage)
+
+Tranché le 2026-12-15, après le mariage du 5 (Ciné-mime de 41 min, dont 11 à former les groupes ;
+cinq invités n'avaient pas compris la règle) : **l'app tire les groupes**, au hasard, **2 à 4 selon
+la taille de l'équipe** ; chacun voit **son groupe, sa place et son rôle** ; pour se retrouver après
+le dévoilement, des **bracelets lumineux** sont envisagés (matériel, hors app) et le téléphone fait
+office de bracelet en attendant. « On est au complet » et le compte à rebours : non retenus.
+
+- Logique pure (`packages/game/src/cinemime-groupes.ts`) : `nombreDeGroupes` (5 au plus par
+  groupe, 2 à 4, jamais plus que de joueurs), `formerGroupes` (tailles à une personne près, prénoms
+  rangés), `roleDuGroupe` (`regarde` le groupe 1, face à l'écran ; `refait` ceux du milieu ;
+  `devine` le dernier ; `seul` pour une équipe d'une personne), `groupesDe` (relecture sans
+  confiance), `groupeDuJoueur`.
+- Les groupes vivent dans `manches.options.groupes_mime` (`{ équipe : [[{ id, prenom }], …] }`),
+  **aucune migration** : `enregistrer_etape` fusionne les options, et `etat_joueur` donnait déjà
+  `manche.options` au téléphone, qui s'y trouve par son identifiant. Le film et la vidéo ne vont
+  toujours vers aucun téléphone. `recommencer_manche` garde les groupes.
+- Régie : « Commencer : Ciné-mime » relit les joueurs (comme le tirage d'un duel) et tire les
+  groupes de toutes les équipes du jeu, au hasard du navigateur (`src/regie/tirageGroupes.ts`) ;
+  une manche reprise qui a déjà ses groupes les garde. `PanneauCinemime` montre les groupes de
+  l'équipe qui joue, et **« Refaire les groupes »** à l'étape `pret` seulement (commande
+  `groupesCinemime`, refusée ailleurs) : un nouveau tirage pour les équipes qui n'ont pas encore
+  joué le tour en cours (`equipesARegrouper`, `src/lib/cinemime.ts`), les autres gardées.
+- Écran (`CineMime`, `cinemime.css`) : à `pret`, « Équipe X, à vos places ! », une carte par
+  groupe (numéro, place, rôle, prénoms ; le groupe 1 à la couleur de l'équipe) et « On mime la
+  scène, pas le titre. Sans un mot ! » ; à `extrait`, les prénoms du groupe 1 ; à `lance`, la
+  chaîne des groupes sous le chrono ; au verdict et à la revue, « Ensuite : équipe Y, groupe 1
+  face à l'écran ! ». Une manche sans groupes garde l'affichage d'avant.
+- Téléphone : `GroupeCine` sur « Ma partie » pendant tout le Ciné-mime (groupe n sur k, place,
+  rôle, coéquipiers du groupe). **« Montrer ma couleur »** (`MontrerCouleur`, onglet Équipe et
+  « Ma partie », hors des jeux) : tout l'écran à la couleur de l'équipe, son numéro et son nom en
+  très grand ; rien ne part au serveur.
+- Règle courte et explication animée réécrites (fr, en, ta ; le tamoul reste à relire) ; le décor
+  `groupes-cine` montre trois groupes numérotés.
+- Contrôle sans base : `/kit-ui/cinemime?equipes=6&joueurs=13&etape=pret|extrait|lance|trouve|revue|telephone&langue=fr|en|ta`.
+- Tests : `packages/game/src/cinemime-groupes.test.ts`, `tests/cinemime-groupes.test.ts`,
+  `tests/pilotage-etapes.test.ts`, `e2e/cinemime.spec.ts` (6 équipes de 13 en 1 920 × 1 080, aucun
+  prénom coupé, carte du téléphone, retardataire placé par « Refaire les groupes »).
