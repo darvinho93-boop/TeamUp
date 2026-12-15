@@ -1105,7 +1105,7 @@
       "grab": "La musique part : attrapez l'objet qui va avec !",
       "cup": "Tête, épaule… gobelet ! Attrapez-le en premier !",
       "blind": "Une musique, un buzzer : trouvez le titre avant les autres !",
-      "portrait": "25 noms, trois indices : votez pour la bonne personne… sans tomber sur la carte noire !",
+      "portrait": "25 noms, trois indices : votez pour la bonne carte… sans tomber sur la noire !",
       "cinemime": "Une scène culte, sans le son, passe de groupe en groupe en mime : le dernier groupe trouve le film !"
     },
     "yeuxFermes": "{equipe} : dos à l'écran, yeux fermés !",
@@ -1688,7 +1688,7 @@
     "grille": "Les 25 cartes",
     "pret": "Les yeux sur le grand écran : le premier indice arrive !",
     "voix": "Votre équipe dit sa réponse à l'animateur.",
-    "aVous": "Capitaine : touchez la bonne personne !",
+    "aVous": "Capitaine : touchez la bonne carte !",
     "voteCapitaine": "Votre vote : {carte}",
     "voteEquipe": "Votre capitaine a voté : {carte}.",
     "coequipier": "Soufflez la réponse à votre capitaine !",

@@ -1105,7 +1105,7 @@
       "grab": "The music starts: grab the matching object!",
       "cup": "Head, shoulders… cup! Grab it first!",
       "blind": "One song, one buzzer: name it before anyone else!",
-      "portrait": "25 names, three clues: vote for the right person… but avoid the black card!",
+      "portrait": "25 names, three clues: vote for the right card… but avoid the black one!",
       "cinemime": "A cult movie scene, with no sound, is mimed from group to group: the last group names the movie!"
     },
     "yeuxFermes": "{equipe}: back to the screen, eyes closed!",
@@ -1688,7 +1688,7 @@
     "grille": "The 25 cards",
     "pret": "Eyes on the big screen: the first clue is coming!",
     "voix": "Your team tells the host its answer.",
-    "aVous": "Captain: tap the right person!",
+    "aVous": "Captain: tap the right card!",
     "voteCapitaine": "Your vote: {carte}",
     "voteEquipe": "Your captain voted: {carte}.",
     "coequipier": "Whisper the answer to your captain!",
