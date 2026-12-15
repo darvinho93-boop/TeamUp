@@ -8,10 +8,11 @@
  *   ecoute (extrait fini), pause, revele (personne n'a trouvé) ──chanter──▶ karaoke
  *
  * `ecoute` : la musique joue sur l'écran commun, le chrono de la salle montre ce qui reste de
- * l'extrait ; tant qu'il court, le capitaine d'une équipe qui a encore la main peut buzzer (côté
- * base, `buzzer_blind`, qui fait la même transition) ; la régie peut buzzer pour une équipe dont
- * le téléphone a lâché. `buzz` : la musique s'arrête, l'équipe a 7 s pour répondre à voix haute,
- * la régie juge. Une mauvaise réponse bloque l'équipe sur ce titre, et la musique ne reprend que
+ * l'extrait ; tant qu'il court, tout joueur d'une équipe qui a encore la main peut buzzer (côté
+ * base, `buzzer_blind`, qui fait la même transition ; le capitaine seul jusqu'au 2026-12-15) ; la
+ * régie peut buzzer pour une équipe (invité sans téléphone, téléphone en panne). `buzz` : la
+ * musique s'arrête, celui qui a buzzé a 7 s pour répondre à voix haute, la régie juge. Une
+ * mauvaise réponse bloque toute son équipe sur ce titre, et la musique ne reprend que
  * quand la régie la relance, là où elle s'était arrêtée. `karaoke` (2026-11-23) : la bonne réponse
  * donne ses points et la chanson repart là où le buzz l'a coupée, paroles à l'écran, jusqu'à ce que
  * la régie la coupe en fondu. Personne n'a trouvé (2026-11-29) : la régie choisit, révéler le titre
@@ -24,7 +25,7 @@ export type EtapeBlind = 'pret' | 'ecoute' | 'buzz' | 'pause' | 'karaoke' | 'rev
 
 /** Un titre trouvé : le barème du Mime et des survivants du quiz. */
 export const POINTS_BLIND = 100;
-/** Le temps de réponse de l'équipe qui a buzzé, à voix haute. */
+/** Le temps de réponse de celui qui a buzzé, à voix haute. */
 export const REPONSE_BLIND_S = 7;
 /** Durée d'écoute d'un titre, réglable à la préparation. */
 export const EXTRAIT_BLIND_DEFAUT_S = 30;
@@ -66,15 +67,30 @@ export interface ResultatBlind {
   bloquees: number[];
   /** L'équipe qui a la main, pendant `buzz`. */
   buzz: number | null;
+  /**
+   * Le joueur qui a buzzé, pendant `buzz` (2026-12-15) : c'est lui qui répond. Écrit par la base
+   * (`buzzer_blind`, prénom recopié au buzz) ; `null` pour un buzz de la régie.
+   */
+  buzzPar: JoueurBuzz | null;
   /** L'équipe qui a trouvé, une fois révélé. */
   trouvePar: number | null;
+  /** Le prénom de celui qui a trouvé ; `null` si c'est la régie qui avait buzzé pour l'équipe. */
+  trouvePrenom: string | null;
+}
+
+/** Qui a buzzé : son identifiant de joueur et son prénom. */
+export interface JoueurBuzz {
+  id: string;
+  prenom: string;
 }
 
 export const RESULTAT_BLIND_VIDE: ResultatBlind = {
   ecouteMs: 0,
   bloquees: [],
   buzz: null,
+  buzzPar: null,
   trouvePar: null,
+  trouvePrenom: null,
 };
 
 export interface EtatBlind {
@@ -151,7 +167,7 @@ export function appliquerBlind(etat: EtatBlind, action: ActionBlind): Transition
       return {
         etape: 'ecoute',
         chrono: chronoEcoute(etat.extraitS, r.ecouteMs),
-        resultat: { ...r, buzz: null },
+        resultat: { ...r, buzz: null, buzzPar: null },
       };
     case 'buzz':
       if (!peutBuzzer(etat, action.equipe)) {
@@ -160,15 +176,26 @@ export function appliquerBlind(etat: EtatBlind, action: ActionBlind): Transition
       return {
         etape: 'buzz',
         chrono: { demarrer: REPONSE_BLIND_S },
-        resultat: { ...r, ecouteMs: ecouteA(etat), buzz: action.equipe },
+        resultat: { ...r, ecouteMs: ecouteA(etat), buzz: action.equipe, buzzPar: null },
       };
     case 'bonne':
       return r.buzz === null
-        ? { etape: 'revele', chrono: 'arreter', resultat: { ...r, trouvePar: null }, points: {} }
+        ? {
+            etape: 'revele',
+            chrono: 'arreter',
+            resultat: { ...r, trouvePar: null, trouvePrenom: null },
+            points: {},
+          }
         : {
             etape: 'karaoke',
             chrono: { demarrer: KARAOKE_MAX_S },
-            resultat: { ...r, buzz: null, trouvePar: r.buzz },
+            resultat: {
+              ...r,
+              buzz: null,
+              buzzPar: null,
+              trouvePar: r.buzz,
+              trouvePrenom: r.buzzPar?.prenom ?? null,
+            },
             points: { [r.buzz]: POINTS_BLIND },
           };
     case 'couper':
@@ -181,6 +208,7 @@ export function appliquerBlind(etat: EtatBlind, action: ActionBlind): Transition
         resultat: {
           ...r,
           buzz: null,
+          buzzPar: null,
           bloquees:
             r.buzz === null || r.bloquees.includes(r.buzz) ? r.bloquees : [...r.bloquees, r.buzz],
         },
@@ -189,14 +217,28 @@ export function appliquerBlind(etat: EtatBlind, action: ActionBlind): Transition
       return {
         etape: 'revele',
         chrono: 'arreter',
-        resultat: { ...r, ecouteMs: ecouteA(etat), buzz: null, trouvePar: null },
+        resultat: {
+          ...r,
+          ecouteMs: ecouteA(etat),
+          buzz: null,
+          buzzPar: null,
+          trouvePar: null,
+          trouvePrenom: null,
+        },
       };
     case 'chanter':
       // Personne n'a trouvé : la chanson repart là où l'écoute s'est arrêtée, sans aucun point.
       return {
         etape: 'karaoke',
         chrono: { demarrer: KARAOKE_MAX_S },
-        resultat: { ...r, ecouteMs: ecouteA(etat), buzz: null, trouvePar: null },
+        resultat: {
+          ...r,
+          ecouteMs: ecouteA(etat),
+          buzz: null,
+          buzzPar: null,
+          trouvePar: null,
+          trouvePrenom: null,
+        },
       };
   }
 }
@@ -252,18 +294,38 @@ export function positionKaraokeMs(
 /** Le résultat d'un passage tel que la base le garde (clés en snake_case), lu sans confiance. */
 export function resultatBlindDe(brut: Record<string, unknown> | null | undefined): ResultatBlind {
   const nombre = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const texte = (v: unknown) => (typeof v === 'string' && v.trim() !== '' ? v : null);
   const bloquees = Array.isArray(brut?.['bloquees'])
     ? (brut['bloquees'] as unknown[]).flatMap((v) => (nombre(v) === null ? [] : [v as number]))
     : [];
+  const par = brut?.['buzz_par'];
+  const buzzPar =
+    par !== null && typeof par === 'object' && !Array.isArray(par)
+      ? (() => {
+          const { id, prenom } = par as Record<string, unknown>;
+          const i = texte(id);
+          const p = texte(prenom);
+          return i && p ? { id: i, prenom: p } : null;
+        })()
+      : null;
   return {
     ecouteMs: Math.max(0, nombre(brut?.['ecoute_ms']) ?? 0),
     bloquees,
     buzz: nombre(brut?.['buzz']),
+    buzzPar,
     trouvePar: nombre(brut?.['trouve_par']),
+    trouvePrenom: texte(brut?.['trouve_prenom']),
   };
 }
 
 /** Le même, prêt à écrire en base. */
 export function resultatBlindVers(r: ResultatBlind): Record<string, unknown> {
-  return { ecoute_ms: r.ecouteMs, bloquees: r.bloquees, buzz: r.buzz, trouve_par: r.trouvePar };
+  return {
+    ecoute_ms: r.ecouteMs,
+    bloquees: r.bloquees,
+    buzz: r.buzz,
+    buzz_par: r.buzzPar,
+    trouve_par: r.trouvePar,
+    trouve_prenom: r.trouvePrenom,
+  };
 }

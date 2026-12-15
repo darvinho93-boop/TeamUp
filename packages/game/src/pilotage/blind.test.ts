@@ -148,7 +148,7 @@ describe('le karaoké quand personne n’a trouvé (2026-11-29)', () => {
     expect(chante).toEqual({
       etape: 'karaoke',
       chrono: { demarrer: KARAOKE_MAX_S },
-      resultat: { ecouteMs: 8_400, bloquees: [2], buzz: null, trouvePar: null },
+      resultat: { ...RESULTAT_BLIND_VIDE, ecouteMs: 8_400, bloquees: [2] },
     });
     expect(chante.points).toBeUndefined();
     expect(positionKaraokeMs(10, chante.resultat, 2_000)).toBe(20_400);
@@ -201,13 +201,88 @@ describe('le résultat gardé en base', () => {
   it('se lit sans confiance et se réécrit à l’identique', () => {
     expect(resultatBlindDe(undefined)).toEqual(RESULTAT_BLIND_VIDE);
     expect(resultatBlindDe({ ecoute_ms: 'x', bloquees: [1, 'a', 3], buzz: 2 })).toEqual({
-      ecouteMs: 0,
+      ...RESULTAT_BLIND_VIDE,
       bloquees: [1, 3],
       buzz: 2,
-      trouvePar: null,
     });
-    const r = { ecouteMs: 1200, bloquees: [2], buzz: null, trouvePar: 3 };
+    const r = {
+      ...RESULTAT_BLIND_VIDE,
+      ecouteMs: 1200,
+      bloquees: [2],
+      buzz: 1,
+      buzzPar: { id: 'j1', prenom: 'Léa' },
+      trouvePar: 3,
+      trouvePrenom: 'Hugo',
+    };
     expect(resultatBlindDe(resultatBlindVers(r))).toEqual(r);
+  });
+
+  it('ignore un joueur du buzz mal formé', () => {
+    for (const buzz_par of [
+      null,
+      'Léa',
+      [],
+      { id: 'j1' },
+      { id: 'j1', prenom: '  ' },
+      { prenom: 'Léa' },
+    ])
+      expect(resultatBlindDe({ buzz: 2, buzz_par }).buzzPar).toBeNull();
+    expect(resultatBlindDe({ trouve_prenom: 4 }).trouvePrenom).toBeNull();
+  });
+});
+
+describe('celui qui buzze (2026-12-15)', () => {
+  const lea = { id: 'j1', prenom: 'Léa' };
+
+  it('trouve : son prénom reste avec le titre, et le buzz se vide', () => {
+    const buzz = etat({
+      etape: 'buzz',
+      resultat: { ...RESULTAT_BLIND_VIDE, ecouteMs: 8_400, buzz: 2, buzzPar: lea },
+    });
+    const bonne = appliquerBlind(buzz, { type: 'bonne' });
+    expect(bonne.resultat).toMatchObject({
+      buzz: null,
+      buzzPar: null,
+      trouvePar: 2,
+      trouvePrenom: 'Léa',
+    });
+    expect(bonne.points).toEqual({ 2: POINTS_BLIND });
+  });
+
+  it('se trompe : toute son équipe est bloquée, et la relance n’a plus de main', () => {
+    const buzz = etat({
+      etape: 'buzz',
+      resultat: { ...RESULTAT_BLIND_VIDE, ecouteMs: 8_400, buzz: 2, buzzPar: lea },
+    });
+    const mauvaise = appliquerBlind(buzz, { type: 'mauvaise' });
+    expect(mauvaise.resultat).toMatchObject({ buzz: null, buzzPar: null, bloquees: [2] });
+    const relance = appliquerBlind(etat({ etape: 'pause', resultat: mauvaise.resultat }), {
+      type: 'relancer',
+    });
+    expect(relance.resultat.buzzPar).toBeNull();
+  });
+
+  it('le buzz de la régie n’a pas de prénom, ni le titre qu’il fait trouver', () => {
+    const ecoute = etat({ etape: 'ecoute', ecouleMs: 9_000 });
+    const buzz = appliquerBlind(ecoute, { type: 'buzz', equipe: 3 });
+    expect(buzz.resultat).toMatchObject({ buzz: 3, buzzPar: null });
+    const bonne = appliquerBlind(etat({ etape: 'buzz', resultat: buzz.resultat }), {
+      type: 'bonne',
+    });
+    expect(bonne.resultat).toMatchObject({ trouvePar: 3, trouvePrenom: null });
+  });
+
+  it('révéler ou chanter sans gagnant n’attribue le titre à personne', () => {
+    const pause = etat({
+      etape: 'pause',
+      resultat: { ...RESULTAT_BLIND_VIDE, ecouteMs: 8_400, bloquees: [2] },
+    });
+    for (const type of ['reveler', 'chanter'] as const)
+      expect(appliquerBlind(pause, { type }).resultat).toMatchObject({
+        buzzPar: null,
+        trouvePar: null,
+        trouvePrenom: null,
+      });
   });
 });
 
