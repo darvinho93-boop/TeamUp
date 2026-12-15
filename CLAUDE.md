@@ -2512,3 +2512,12 @@ part) ; **5 s d'écoute** avant le buzz ; le classement **à l'écran et au tél
 - Sur le PC des soirées : le worktree n'a pas `supabase/.temp` (ignoré). Sans ses fichiers de version,
   `supabase start` prend un stockage plus ancien que celui qui a migré la base, et tout dépôt échoue
   (`42P10`). Recopier `*-version` et `storage-migration` depuis le dossier principal avant de démarrer.
+
+## Conventions posées le 2026-12-15 (logo perdu)
+
+- Du 2026-12-04 au 2026-12-14, le pictogramme du logo était invisible sur l'app et la vitrine :
+  les dessins des réponses expliquées avaient repris le nom `.tu-picto`, qui lui retirait sa
+  taille. Ils s'appellent `.tu-dessin`. **Avant de créer une classe `tu-*`, chercher si elle
+  existe déjà** dans `packages/ui/src/styles` ; `tests/styles-marque.test.ts` garde `.tu-picto`.
+- Portrait mystère : on vote pour « la bonne carte » (plus « la bonne personne » : les noms ne
+  sont pas toujours des personnes), en fr, en et ta.
