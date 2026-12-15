@@ -104,6 +104,7 @@ import { PanneauConnaissance } from './PanneauConnaissance';
 import { PanneauMessages } from './PanneauMessages';
 import { BoiteASons } from './BoiteASons';
 import { BonusSoiree } from './BonusSoiree';
+import { EtatConnexion } from './EtatConnexion';
 import { PanneauPortrait } from './PanneauPortrait';
 import { tirerGroupesCinemime } from './tirageGroupes';
 import { FinPrevue } from './FinPrevue';
@@ -728,13 +729,7 @@ export function Pilotage({
       </div>
       <div className="tu-regie__section tu-regie-pilot__salle">
         <Apercu etat={etat} decalageMs={decalageMs} qrSvg={qrSvg} adresse={adresse} />
-        <p className="tu-regie__muted" role="status">
-          {enDirect ? t('enDirect') : t('reconnexion')} · {t('connectes', { n: etat.connectes })}
-          {' · '}
-          <a href={`/ecran/${code}`} target="_blank" rel="noopener" className="tu-regie__lien">
-            {t('ouvrirEcran')}
-          </a>
-        </p>
+        <EtatConnexion enDirect={enDirect} connectes={etat.connectes} code={code} relire={relire} />
         <ReglageSon
           evenementId={etat.evenement.id}
           reglage={reglageDe(etat)}

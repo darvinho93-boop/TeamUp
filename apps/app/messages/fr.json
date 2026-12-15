@@ -518,8 +518,10 @@
       }
     },
     "pilotage": {
-      "enDirect": "En direct",
-      "reconnexion": "Reconnexion…",
+      "enDirect": "Régie connectée",
+      "connexion": "Connexion à la salle…",
+      "connexionPerdue": "Connexion perdue · l'aperçu montre le dernier état reçu.",
+      "relireSalle": "Relire l'état de la salle",
       "connectes": "{n, plural, =0 {aucun téléphone connecté} one {# téléphone connecté} other {# téléphones connectés}}",
       "ouvrirEcran": "Ouvrir l'écran commun",
       "scenes": "Scènes",

@@ -518,8 +518,10 @@
       }
     },
     "pilotage": {
-      "enDirect": "Live",
-      "reconnexion": "Reconnecting…",
+      "enDirect": "Control connected",
+      "connexion": "Connecting to the room…",
+      "connexionPerdue": "Connection lost · the preview shows the last state received.",
+      "relireSalle": "Reload the room state",
       "connectes": "{n, plural, =0 {no phones connected} one {# phone connected} other {# phones connected}}",
       "ouvrirEcran": "Open the shared screen",
       "scenes": "Scenes",

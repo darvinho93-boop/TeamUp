@@ -316,6 +316,11 @@ test('verdicts, suspense du quiz, classement qui monte', async ({ browser, baseU
 
   // ========== La boîte à sons de la régie, puis l'habillage retiré.
   await regie.goto(`/regie/${evenement.code}/pilotage`);
+  // L'animateur sait que sa régie est reliée à la salle (lot B).
+  await expect(regie.getByTestId('regie-connexion')).toHaveAttribute('data-etat', 'connectee', {
+    timeout: 15_000,
+  });
+  await expect(regie.getByTestId('regie-connexion')).toContainText('Régie connectée');
   const boite = regie.getByTestId('boite-a-sons');
   await boite.getByTestId('bruitage-applaudissements').click();
   await expect.poll(() => journal(ecran), { timeout: 10_000 }).toContain('applaudissements');
