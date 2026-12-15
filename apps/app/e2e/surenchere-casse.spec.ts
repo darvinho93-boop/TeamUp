@@ -837,10 +837,19 @@ test('la Surenchère tient : coupures, rechargements, rafales, usurpations, rég
   // que Playwright attendait la fin de sa transition, et le bouton disparaissait (2026-11-10).
   const confirmer = (r: Page) =>
     r.getByRole('button', { name: 'Confirmer : Valider le classement' });
-  await Promise.all(
-    [regie, regie2].map((r) => r.getByRole('button', { name: 'Valider le classement' }).click()),
-  );
-  for (const r of [regie, regie2]) await expect(confirmer(r)).toBeVisible();
+  // Une régie touchée avant d'être hydratée ne s'arme pas (vu en CI le 2026-12-15) : on réarme
+  // celle qui ne l'est pas, jusqu'à ce que les deux le soient (le bouton se désarme seul après 4 s).
+  await expect(async () => {
+    await Promise.all(
+      [regie, regie2].map(async (r) => {
+        if (await confirmer(r).isVisible()) return;
+        await r
+          .getByRole('button', { name: 'Valider le classement', exact: true })
+          .click({ timeout: 2000 });
+      }),
+    );
+    for (const r of [regie, regie2]) await expect(confirmer(r)).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 20_000 });
   await Promise.all(
     [regie, regie2].map((r) => confirmer(r).dispatchEvent('click', undefined, { timeout: 2000 })),
   );
