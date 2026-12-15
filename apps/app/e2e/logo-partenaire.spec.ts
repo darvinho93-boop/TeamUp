@@ -108,7 +108,7 @@ test('la préparation dépose le logo du partenaire, l’écran le cale sur la m
   expect(i.y).toBeGreaterThan(1080 - 60);
   expect(Math.abs(i.x - l.x)).toBeLessThanOrEqual(1);
   // Le titre de la scène, aligné à gauche, commence sous le bandeau : il ne passe plus sous le logo.
-  const titre = ecran.getByRole('heading', { level: 1, name: 'Voici les équipes !' });
+  const titre = ecran.getByRole('heading', { level: 1, name: 'Retrouvez votre équipe !' });
   expect((await boite(titre)).y).toBeGreaterThanOrEqual(l.y + l.height);
 
   // --- Un écran ouvert après coup le trouve d'emblée (rechargement, second écran).

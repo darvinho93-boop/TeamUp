@@ -508,6 +508,18 @@
 /* Dévoilement des équipes en machine à sous (2026-11-04). L'écran pose les délais une fois, au
    montage, depuis le départ donné par la base : --tu-arret (la carte s'arrête), --tu-chute (un
    prénom tombe). Jamais joué sous prefers-reduced-motion (l'écran montre alors la grille). */
+/* Le titre de la scène Équipes et son rappel, sur une ligne (lot B, 2026-12-15). */
+.tu-stage-equipes__tete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--tu-space-6);
+}
+
+.tu-stage-equipes__tete > * {
+  margin: 0;
+}
+
 .tu-stage-equipes__fete {
   display: contents;
 }

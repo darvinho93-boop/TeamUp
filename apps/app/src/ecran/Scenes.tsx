@@ -249,6 +249,10 @@ function EquipesAVenir({ etat }: { etat: EtatSalle }) {
     <div className="tu-stage__body" data-testid="equipes-a-venir">
       <p className="tu-stage__xl tu-stage-centre">{t('joueurs', { n: etat.joueurs })}</p>
       <p className="tu-stage__m tu-stage-centre tu-stage__muted">{t('equipesAVenir')}</p>
+      {/* Ce que l'invité peut faire en attendant (lot B, 2026-12-15). */}
+      <p className="tu-stage__m tu-stage-centre" data-testid="equipes-a-venir-consigne">
+        {t('equipesTelephone')}
+      </p>
     </div>
   );
 }
@@ -457,7 +461,11 @@ function Equipes({
       ref={corpsRef}
       data-devoilement={machine ? 'en-cours' : undefined}
     >
-      <h1 className="tu-stage__xl">{t('equipes')}</h1>
+      {/* Le titre dit quoi faire ; le rappel du téléphone, sur la même ligne (lot B, 2026-12-15). */}
+      <div className="tu-stage-equipes__tete">
+        <h1 className="tu-stage__xl">{t('equipes')}</h1>
+        <p className="tu-stage__m tu-stage__muted">{t('equipesSurTelephone')}</p>
+      </div>
       <ul
         ref={grilleRef}
         className={cx(

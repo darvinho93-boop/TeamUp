@@ -1110,7 +1110,8 @@
     "bienvenue": "Welcome, {prenoms}!",
     "bienvenueEtAutres": "Welcome, {prenoms} and {autres, plural, one {# other} other {# others}}!",
     "bandeauPrenoms": "Players who have already joined",
-    "equipes": "Here are the teams!",
+    "equipes": "Find your team!",
+    "equipesSurTelephone": "It’s on your phone too.",
     "capitaine": "Captain",
     "activerSon": "Turn sound on",
     "partenaire": "Partner logo",
@@ -1296,6 +1297,7 @@
     "ouLien": "Or open this link:",
     "unInstant": "One moment…",
     "equipesAVenir": "The teams are being formed…",
+    "equipesTelephone": "Keep your phone close at hand.",
     "blind": {
       "titre": "Song {n} of {total}",
       "titreBonus": "Bonus song",

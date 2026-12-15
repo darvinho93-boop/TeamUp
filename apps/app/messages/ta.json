@@ -1110,7 +1110,8 @@
     "bienvenue": "வணக்கம், {prenoms}!",
     "bienvenueEtAutres": "வணக்கம், {prenoms} மற்றும் இன்னும் {autres} பேர்!",
     "bandeauPrenoms": "ஏற்கனவே சேர்ந்தவர்கள்",
-    "equipes": "இதோ அணிகள்!",
+    "equipes": "உங்கள் அணியைக் கண்டுபிடியுங்கள்!",
+    "equipesSurTelephone": "அது உங்கள் தொலைபேசியிலும் உள்ளது.",
     "capitaine": "அணித்தலைவர்",
     "activerSon": "ஒலியை இயக்கு",
     "partenaire": "பங்காளர் சின்னம்",
@@ -1296,6 +1297,7 @@
     "ouLien": "அல்லது இந்த இணைப்பைத் திறக்கவும்:",
     "unInstant": "ஒரு நிமிடம்…",
     "equipesAVenir": "அணிகள் அமைக்கப்படுகின்றன…",
+    "equipesTelephone": "உங்கள் தொலைபேசியைக் கையருகே வைத்திருங்கள்.",
     "blind": {
       "titre": "பாடல் {n} / {total}",
       "titreBonus": "போனஸ் பாடல்",

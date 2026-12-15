@@ -114,6 +114,9 @@ test('inscription sans équipe, formation par la régie, puis Points communs', a
     .getByRole('button', { name: 'Équipes' })
     .click();
   await expect(ecran.getByTestId('equipes-a-venir')).toContainText('6 joueurs', { timeout: 5000 });
+  await expect(ecran.getByTestId('equipes-a-venir-consigne')).toHaveText(
+    'Gardez votre téléphone à portée de main.',
+  );
 
   // --- La régie forme 3 équipes à la Salle.
   await regie.goto(`/regie/${evenement.code}/salle`);
