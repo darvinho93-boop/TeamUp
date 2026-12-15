@@ -1488,6 +1488,8 @@ bibliothèque de jeux : écart assumé à « 5 jeux et 2 duels ») ; le **capita
 un **buzzer** sur son téléphone ; l'équipe qui buzze a **7 s** pour répondre à voix haute, la régie
 juge ; une mauvaise réponse **bloque l'équipe sur ce titre** et la musique ne reprend que **quand la
 régie la relance** ; **+100** par titre trouvé, aucune pénalité (choix laissé à Claude).
+**Revu le 2026-12-15 : tout joueur qui a une équipe buzze**, plus seulement le capitaine (voir
+« buzzer pour tous »).
 
 - Moteur : `blind` dans `SOCLE_GAMES` (60 s par titre pour la durée prévue), machine
   `packages/game/src/pilotage/blind.ts` (`pret` → `ecoute` → `buzz` → `revele`, ou `pause` après
@@ -2298,7 +2300,8 @@ ne plus y toucher. Pannes provoquées pour de vrai, en pleine partie, sur une co
   encore en chemin donnait l'ouverture habituelle. `useThemeSoiree` rend `{ charge, enChemin }` ;
   tant que `enChemin` est vrai (30 s au plus), la boucle continue. Déjà prêt : rien ne change.
 - **Blind test sans capitaine** : `{ type: 'commencer', sansBuzzers: true }`, une touche confirmée,
-  visible seulement s'il en manque un. Une soirée se joue donc sans aucun téléphone.
+  visible seulement s'il en manque un. Une soirée se joue donc sans aucun téléphone. **Retiré le
+  2026-12-15** : le Blind test ne demande plus de capitaine (« buzzer pour tous »).
 - Comptes de démo : leur mot de passe est public. `soiree-comptes.mjs` les ferme pour la soirée et
   donne un nouveau mot de passe à l'animateur ; `--ouvrir-demo` les rouvre pour les tests.
   **Changer un mot de passe par l'administration supprime les sessions du compte** : une page
@@ -2327,6 +2330,9 @@ en ligne, ni les autres soirées.
   desquelles la Salle et l'écran le croiraient déconnecté.
 - Un téléphone qui devient capitaine passe en direct **à sa mise à jour suivante** (20 s au plus) ;
   l'éteindre et le rallumer le met à jour tout de suite. Il en sort de la même façon.
+- **Sauf pendant un Blind test** (2026-12-15) : tout le monde y buzze, donc tous les téléphones y
+  sont en direct (`seulsLesCapitaines`). Sur le PC, à une centaine de téléphones, le ralentissement
+  du 2026-12-01 revient le temps de ce jeu : à remesurer avant de l'y jouer.
 - À ne pas jouer dans ce mode : un quiz au téléphone (une question dure 30 s). PS4EPT n'en a pas. Au
   tournoi, un joueur peut voir son poste avec 20 s de retard : l'écran, lui, reste en direct.
 - `soiree:verifier` lit `capitaines_en_direct` dans `GET /api/partie/<CODE>` ; son absence est
@@ -2560,3 +2566,33 @@ office de bracelet en attendant. « On est au complet » et le compte à rebours
 - Tests : `packages/game/src/cinemime-groupes.test.ts`, `tests/cinemime-groupes.test.ts`,
   `tests/pilotage-etapes.test.ts`, `e2e/cinemime.spec.ts` (6 équipes de 13 en 1 920 × 1 080, aucun
   prénom coupé, carte du téléphone, retardataire placé par « Refaire les groupes »).
+
+## Conventions posées le 2026-12-15 (buzzer pour tous)
+
+Tranché le 2026-12-15 : au Blind test, **tout joueur qui a une équipe buzze**, sans mode capitaine à
+côté ; **celui qui buzze répond seul** (son prénom à l'écran) ; une mauvaise réponse **bloque toute
+son équipe** sur ce titre. Points, chronos (7 s pour répondre, 5 s d'écoute), titre bonus, karaoké et
+relance par la régie : inchangés.
+
+- Base (migration `20261215090000`) : `buzzer_blind` refuse un joueur **sans équipe** (« sans
+  équipe »), plus un non-capitaine ; il écrit `buzz_par` (`{ id, prenom }`, prénom recopié au buzz)
+  à côté de `buzz` (le numéro de l'équipe) et le renvoie. `blind_du_joueur` : `peut_buzzer` pour tout
+  joueur qui a une équipe, plus `buzz_prenom`, `moi` et `trouve_prenom`. Le client tient sans la
+  migration (équipe sans prénom ; « pas capitaine » se lit comme « sans équipe »).
+- Moteur : `ResultatBlind.buzzPar` et `trouvePrenom`, lus et réécrits par `resultatBlindDe` /
+  `resultatBlindVers` (sinon la régie effacerait le prénom à sa touche suivante). « Bonne » recopie
+  le prénom dans `trouvePrenom` ; un buzz de la régie n'a pas de prénom.
+- Téléphone : le buzzer pour tous, toujours rendu de `pret` à `pause` (`blindUrgent` sans
+  capitaine) ; « À vous ! », « {prénom} a buzzé pour votre équipe », « {prénom}, de l'équipe n, a
+  buzzé… », « Votre équipe a la main » (buzz de la régie).
+- Écran : au buzz, le prénom en grand (`blind-prenom`), l'équipe dessous, « À vous de répondre ! » ;
+  « Trouvé par {prénom} · {équipe} » ; « La main sur le buzzer ! », « Les autres équipes, préparez
+  vos buzzers ! ». La lecture rapide du buzz porte le prénom (il est dans `passages.resultat`).
+- Régie : plus de contrôle des capitaines avant le Blind test, plus de « Commencer sans tous les
+  buzzers » (`sansBuzzers` retiré) ; « Buzz <équipe> » reste pour un invité sans téléphone ou un
+  téléphone en panne ; « {prénom} ({équipe}) a la main ».
+- Capitaine : son explication ne dit plus qu'il buzze pour l'équipe.
+- Tests : `packages/game` (`blind.test.ts`), `tests/blind.test.ts` (non-capitaine, sans équipe,
+  deux joueurs d'une équipe et quatre de trois équipes en même temps, coéquipier bloqué),
+  `tests/priorite.test.ts`, `tests/direct.test.ts`, `tests/pilotage-etapes.test.ts`,
+  `e2e/blind.spec.ts` (trois joueurs sans capitaine), `e2e/parcours-joueur.spec.ts`.

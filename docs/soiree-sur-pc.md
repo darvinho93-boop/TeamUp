@@ -74,9 +74,10 @@ rien à régler : la vérification doit dire « seuls les téléphones des capit
 - **Un capitaine nommé en cours de soirée** passe en direct en 20 s au plus. Pour aller plus vite, il
   éteint l'écran de son téléphone, puis le rallume.
 - **Au tournoi**, un joueur peut voir son poste avec 20 s de retard : il regarde le grand écran.
-- **Au Blind test**, le buzz part dès que le doigt touche le bouton : prévenir les capitaines de ne
+- **Au Blind test**, le buzz part dès que le doigt touche le bouton : prévenir les joueurs de ne
   pas le garder sous le pouce. Au karaoké, laisser chanter 10 s au moins avant « Couper en fondu » :
-  l'écran répond alors plus vite.
+  l'écran répond alors plus vite. Tout le monde y buzze (2026-12-15), donc tous les téléphones y
+  sont en direct : à remesurer sur le PC avant une grosse soirée.
 - **Ne pas jouer de quiz au téléphone** ce soir-là : les joueurs verraient la question trop tard.
 - Si la vérification affiche « tous les téléphones sont en direct », fermer la fenêtre de l'app, puis
   relancer le démarrage.
@@ -89,8 +90,8 @@ une copie, ajouter son code avant de lancer l'app et la vérification, dans la m
 
 - **L'app ou un service** : attendre 30 s, tout redémarre seul. Sinon, relancer le démarrage.
 - **Le wifi** : l'écran, la régie et les jeux continuent. Sans aucun téléphone, inscrire les invités
-  à la Salle, et lancer le Blind test avec « Commencer sans tous les buzzers » : la régie buzze pour
-  l'équipe qui lève la main.
+  à la Salle, et lancer le Blind test normalement : la régie buzze pour l'équipe qui lève la main
+  (« Buzz <équipe> »).
 - **Les sauvegardes** : toutes les 3 minutes, la base entière (60 dernières) et
   `ou-en-est-la-soiree.txt` (classement, jeux, équipes) vont dans `TeamUp sauvegardes\<CODE>`, dans
   le dossier de l'utilisateur, et sur la clé USB. Le fichier texte suffit pour finir sur papier.
