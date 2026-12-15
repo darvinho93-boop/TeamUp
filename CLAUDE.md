@@ -2596,3 +2596,55 @@ relance par la régie : inchangés.
   deux joueurs d'une équipe et quatre de trois équipes en même temps, coéquipier bloqué),
   `tests/priorite.test.ts`, `tests/direct.test.ts`, `tests/pilotage-etapes.test.ts`,
   `e2e/blind.spec.ts` (trois joueurs sans capitaine), `e2e/parcours-joueur.spec.ts`.
+
+## Conventions posées le 2026-12-15 (conduite des jeux, lot B)
+
+Suite du lot A (2026-11-27), même principe : **l'écran dit qui joue et quoi faire maintenant**,
+**une touche de régie dit ce que la salle verra ou qui marque**. Aucune migration, règles et
+barèmes inchangés. « Réponses verrouillées ! » et « Hors jeu ! » sont gardés.
+
+- Quiz : une fois les réponses ouvertes, l'en-tête de l'écran donne la consigne du mode
+  (« Rejoignez la zone A, B, C ou D ! », `consigneTelephone`, `consigneJetons`) à la place du
+  compteur de réponses ou de mises, qui reste à la régie. Régie : « Ouvrir les réponses · 30 s »,
+  « Révéler la bonne réponse », « Terminer le quiz et donner les points » (téléphone, jetons) ou
+  « … et compter les survivants » (croix), « En attente : {équipes} » quand « Révéler » attend.
+- Portrait mystère : la consigne du mode sous le numéro de la cible (`portrait-consigne`) ;
+  « Clore les votes de cet indice », précédé de « Votes attendus : … » (`equipesAttendues`,
+  `src/lib/portrait.ts`).
+- Photo : « Aux héros de la fête de choisir leur photo préférée ! » pendant le choix ; un thème
+  vide annonce le suivant ; à la régie, la miniature de chaque photo au-dessus de son bouton
+  (`usePhotosSignees`), « Passer ce thème sans gagnante ».
+- Duels : « Venez à la table de jeu ! » au face-à-face.
+- Surenchère au téléphone : « Les autres, soufflez vos idées à votre capitaine ! » sous le
+  chrono, « Temps écoulé · l'animateur vérifie les mots » avant le classement ; « mots retenus »
+  et « Valider le classement des mots » à la régie.
+- Équipes : « Gardez votre téléphone à portée de main. » pendant la formation ; « Retrouvez votre
+  équipe ! » et « Elle est aussi sur votre téléphone. » sur une ligne (`.tu-stage-titre-ligne`).
+- Classement : le journal des scores est lu **à chaque affichage**, rechargement et aperçu
+  compris ; une colonne donne les points du dernier jeu (`gainsDuDernierJeu`, dont `totauxAvant`
+  dérive), sous « Dernier jeu : {jeu} ». Lecture ratée ou aucun jeu : pas de colonne. Deux
+  équipes ou plus à égalité en tête, avec des points : « En tête à égalité : … »
+  (`egaliteEnTete`). L'animation reste réservée à la vue en direct.
+- Régie, liaison (`src/regie/EtatConnexion.tsx`) : « Connexion à la salle… », « Régie
+  connectée », puis, si le canal tombe, « Connexion perdue · l'aperçu montre le dernier état
+  reçu. » et « Relire l'état de la salle ».
+- Régie, outils repliés (`src/regie/Repli.tsx`) : bruitages, messages, avis et scènes libres,
+  fermés par défaut ; le navigateur retient l'ouverture de chacun (`localStorage`,
+  `tu-regie-repli:<nom>`). Restent visibles l'aperçu, le volume, « Dévoiler les équipes », la fin
+  prévue et le programme. Le titre des messages compte ceux que l'écran peut encore montrer
+  (`messagesRecents`). **Un e2e qui touche un de ces outils l'ouvre d'abord** par
+  `ouvrirRepli(page, 'sons' | 'messages' | 'avis' | 'scenes')` (`e2e/regie.ts`), qui attend
+  `data-pret` (l'ouverture retenue est posée). Les scripts de recette locaux (`recette-*`,
+  `soiree-100`) n'ont pas été adaptés.
+- Correction des scores : « {équipe} · 220 → 200 points » avant d'enregistrer, « Retirer 20
+  points » ou « Ajouter 30 points » sur la touche (`apercuCorrection`, `src/lib/correction.ts`).
+- **Mouvement réduit** : la règle globale de `reset.css` met les transitions à **0 s**, plus à
+  0,01 ms. Une durée non nulle faisait passer en transition toute propriété qui change (taille du
+  texte comprise) : `useAjusterTexte` mesurait l'ancienne taille et les textes trop longs de
+  l'écran commun débordaient sur un PC réglé sans animations. `tests/styles-marque.test.ts` le
+  garde. Aucun code n'attend la fin d'une transition.
+- Contrôle sans base : `/kit-ui/consignes?scene=…&equipes=8&joueurs=19&langue=fr|en|ta` (quiz
+  dans ses trois modes, formation, équipes, Portrait, Photo, duel, Surenchère au téléphone). Le
+  classement et la régie demandent une base : leurs contrôles sont dans les e2e
+  (`plateau.spec`, `cloture.spec`).
+- Textes fr, en, ta ; le tamoul reste à faire relire.
