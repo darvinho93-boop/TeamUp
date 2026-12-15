@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { clientService, creerEvenementJetable, supprimerEvenements } from '../tests/base';
+import { ouvrirRepli } from './regie';
 
 /**
  * Soirée du 2026-11-14 : un quiz s'est fini sans que ses points soient écrits (« Scores » touché
@@ -74,6 +75,7 @@ test('un quiz se relance depuis le début, et donne ses points avant qu’on le 
   const scene = (nom: string, etape = '') =>
     ecran.locator(`[data-scene="${nom}"]${etape ? `[data-etape="${etape}"]` : ''}`);
   const scenes = regie.getByRole('group', { name: 'Scènes' });
+  await ouvrirRepli(regie, 'scenes');
   const alerte = regie.locator('.tu-regie__alert');
   const statut = async () => {
     const { data } = await service.from('manches').select('statut, options').eq('id', manche);

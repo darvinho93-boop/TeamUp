@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Button } from '@teamup/ui/react';
 import { supabaseNavigateur } from '@/lib/supabase-navigateur';
+import { Repli } from './Repli';
 
 /**
  * Les avis des joueurs, au pilotage (2026-11-18) : ouvrir ou fermer le questionnaire d'un appui,
@@ -35,9 +36,8 @@ export function PanneauAvis({
   };
 
   return (
-    <details className="tu-regie-avis" open data-testid="panneau-avis">
-      <summary className="tu-regie__section-title">{t('titre')}</summary>
-      <div className="tu-regie-avis__corps">
+    <Repli nom="avis" titre={t('titre')}>
+      <div className="tu-regie-avis__corps" data-testid="panneau-avis">
         <Button
           variant={ouverts ? 'primary' : 'ghost'}
           aria-pressed={ouverts}
@@ -53,6 +53,6 @@ export function PanneauAvis({
           {t('lire')}
         </Link>
       </div>
-    </details>
+    </Repli>
   );
 }

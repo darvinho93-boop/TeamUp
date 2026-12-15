@@ -1,10 +1,16 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { Button, cx, TextField } from '@teamup/ui/react';
-import { caracteresRestants, nettoyerMessage, type MessageSalle } from '@/lib/messages';
+import {
+  caracteresRestants,
+  messagesRecents,
+  nettoyerMessage,
+  type MessageSalle,
+} from '@/lib/messages';
 import { supabaseNavigateur } from '@/lib/supabase-navigateur';
+import { Repli } from './Repli';
 
 /**
  * Les messages sur le grand écran, à la régie (2026-11-15) : ouvrir ou fermer les envois des
@@ -16,11 +22,14 @@ export function PanneauMessages({
   evenementId,
   messages,
   ouverts,
+  decalageMs,
   apresEcriture,
 }: {
   evenementId: string;
   messages: readonly MessageSalle[];
   ouverts: boolean;
+  /** L'écart entre l'horloge de la base et celle du navigateur. */
+  decalageMs: number;
   apresEcriture: () => Promise<void>;
 }) {
   const t = useTranslations('regie.pilotage.messages');
@@ -28,6 +37,19 @@ export function PanneauMessages({
   const [texte, setTexte] = useState('');
   const [erreur, setErreur] = useState(false);
   const [envoi, setEnvoi] = useState(false);
+  // L'heure, relue toutes les 10 s pour le compte du titre ; rien au premier rendu (le serveur et
+  // le navigateur n'ont pas la même heure).
+  const [maintenant, setMaintenant] = useState<number | null>(null);
+  useEffect(() => {
+    const maj = () => setMaintenant(Date.now());
+    const premier = setTimeout(maj, 0);
+    const suite = setInterval(maj, 10_000);
+    return () => {
+      clearTimeout(premier);
+      clearInterval(suite);
+    };
+  }, []);
+  const recents = maintenant === null ? 0 : messagesRecents(messages, maintenant + decalageMs);
 
   const ecrire = async (appel: () => PromiseLike<{ error: unknown }>) => {
     const { error } = await appel();
@@ -54,11 +76,8 @@ export function PanneauMessages({
 
   const derniers = [...messages].reverse();
   return (
-    <details className="tu-regie-messages" open data-testid="panneau-messages">
-      <summary className="tu-regie__section-title">
-        {t('titre', { n: messages.filter((m) => !m.retire).length })}
-      </summary>
-      <div className="tu-regie-messages__corps">
+    <Repli nom="messages" titre={t('titre', { n: recents })}>
+      <div className="tu-regie-messages__corps" data-testid="panneau-messages">
         <Button
           variant={ouverts ? 'primary' : 'ghost'}
           aria-pressed={ouverts}
@@ -129,6 +148,6 @@ export function PanneauMessages({
           </ol>
         )}
       </div>
-    </details>
+    </Repli>
   );
 }

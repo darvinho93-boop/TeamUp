@@ -11,6 +11,7 @@ import {
   hacher,
   supprimerEvenements,
 } from '../tests/base';
+import { ouvrirRepli } from './regie';
 
 /**
  * Le thème « faire-part » d'une soirée (2026-11-27) : l'ouverture classique, puis l'accueil qui
@@ -458,6 +459,8 @@ test('au thème, chaque moment a sa musique, elle sort vraiment, et la régie la
     await joue('ambiance-theme');
     await sort();
     await regie.goto(`/regie/${soiree.code}/pilotage`);
+    await ouvrirRepli(regie, 'scenes');
+    await ouvrirRepli(regie, 'sons');
     for (const [bouton, nom] of [
       ['Équipes', 'equipes'],
       ['Programme', 'programme'],
@@ -615,6 +618,7 @@ test('l’annonce s’écrit à la plume entre le logo et la musique, sur un vra
       // La plume se télécharge et se décode à part : elle doit être prête avant l'entrée.
       await ecran.waitForTimeout(1500);
       await regie.goto(`/regie/${soiree.code}/pilotage`);
+      await ouvrirRepli(regie, 'scenes');
       await regie.getByTestId('ouvrir-inscriptions').click();
       const entree = ecran.locator('.tu-fp-accueil--entree.tu-fp-accueil--annonce');
       await expect(entree).toBeVisible({ timeout: 8000 });

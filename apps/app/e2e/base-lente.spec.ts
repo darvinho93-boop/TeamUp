@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { creerEvenementJetable, supprimerEvenements } from '../tests/base';
+import { ouvrirRepli } from './regie';
 
 /**
  * L'écran quand la base ralentit (2026-11-28, vu en répétition du mariage du 5 décembre, 29
@@ -58,6 +59,7 @@ test('une lecture ratée de l’écran se retente aussitôt, pas à la vérifica
   await regie.goto(`/regie/${soiree.code}/pilotage`);
 
   panne = true;
+  await ouvrirRepli(regie, 'scenes');
   await regie.getByRole('button', { name: 'Programme', exact: true }).click();
   await expect.poll(() => ratees, { timeout: 10_000 }).toBeGreaterThan(0);
   // Sans nouvel essai, l'écran attendait sa relecture de sûreté : jusqu'à 20 s plus tard.

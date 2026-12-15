@@ -1,5 +1,6 @@
 import { expect, test, type Browser } from '@playwright/test';
 import { clientService, creerEvenementJetable, supprimerEvenements } from '../tests/base';
+import { ouvrirRepli } from './regie';
 
 /**
  * Avis des joueurs en fin de soirée (2026-11-18) : la régie ouvre le questionnaire, l'écran
@@ -57,6 +58,8 @@ test('les joueurs donnent leur avis ; la régie les ouvre, les lit et les ferme'
 
   // --- La régie passe sur la Clôture, puis ouvre le questionnaire.
   await regie.goto(`/regie/${evenement.code}/pilotage`);
+  await ouvrirRepli(regie, 'scenes');
+  await ouvrirRepli(regie, 'avis');
   await regie.getByRole('button', { name: 'Clôture', exact: true }).click();
   await expect(ecran.getByTestId('merci')).toBeVisible({ timeout: 5000 });
   await expect(ecran.getByTestId('invitation-avis')).toHaveCount(0);

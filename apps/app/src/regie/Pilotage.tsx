@@ -105,6 +105,7 @@ import { PanneauMessages } from './PanneauMessages';
 import { BoiteASons } from './BoiteASons';
 import { BonusSoiree } from './BonusSoiree';
 import { EtatConnexion } from './EtatConnexion';
+import { Repli } from './Repli';
 import { PanneauPortrait } from './PanneauPortrait';
 import { tirerGroupesCinemime } from './tirageGroupes';
 import { FinPrevue } from './FinPrevue';
@@ -758,6 +759,7 @@ export function Pilotage({
             evenementId={etat.evenement.id}
             messages={etat.messages}
             ouverts={etat.messages_ouverts !== false}
+            decalageMs={decalageMs}
             apresEcriture={async () => {
               signaler();
               await relire();
@@ -777,18 +779,21 @@ export function Pilotage({
             }}
           />
         )}
-        <div className="tu-cluster" role="group" aria-label={t('scenes')}>
-          {SCENES_LIBRES.map((s) => (
-            <Button
-              key={s}
-              variant={scene === s ? 'primary' : 'ghost'}
-              aria-pressed={scene === s}
-              onClick={() => agir({ type: 'scene', scene: s })}
-            >
-              {t(`scene.${s}`)}
-            </Button>
-          ))}
-        </div>
+        {/* Repliées par défaut (lot B) : ce que la salle voit est dit en haut du panneau. */}
+        <Repli nom="scenes" titre={t('scenesLibres')}>
+          <div className="tu-cluster" role="group" aria-label={t('scenes')}>
+            {SCENES_LIBRES.map((s) => (
+              <Button
+                key={s}
+                variant={scene === s ? 'primary' : 'ghost'}
+                aria-pressed={scene === s}
+                onClick={() => agir({ type: 'scene', scene: s })}
+              >
+                {t(`scene.${s}`)}
+              </Button>
+            ))}
+          </div>
+        </Repli>
         {/* Le bonus d'une soirée à thème (2026-11-28) : absent sans thème ni bonus. */}
         <BonusSoiree etat={etat} agir={agir} />
         {/* Les équipes formées à la Salle se dévoilent ici, quand l'animateur le décide ;

@@ -1,5 +1,6 @@
 import { expect, test, type Browser } from '@playwright/test';
 import { creerEvenementJetable, supprimerEvenements } from '../tests/base';
+import { ouvrirRepli } from './regie';
 
 // Messages sur le grand écran (2026-11-15) : un joueur écrit, la bulle paraît à l'écran sans
 // touche de régie ; la régie retire, écrit sous « Team Up! », ferme les envois.
@@ -73,6 +74,7 @@ test('un joueur écrit sur le grand écran ; la régie retire, écrit et ferme l
 
   // --- La régie retire le message : il quitte l'écran tout de suite.
   await regie.goto(`/regie/${evenement.code}/pilotage`);
+  await ouvrirRepli(regie, 'messages');
   const panneau = regie.getByTestId('panneau-messages');
   const ligne = panneau.getByTestId('message-regie').filter({ hasText: 'Vive les mariés' });
   await expect(ligne).toContainText('Zoé');

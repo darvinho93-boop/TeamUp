@@ -6,6 +6,7 @@ import {
   hacher,
   supprimerEvenements,
 } from '../tests/base';
+import { ouvrirRepli } from './regie';
 
 /**
  * Scénarios de la panne du 2026-10-31 (ABXNJK, 7 équipes ramenées à 5 en soirée) et de ses
@@ -581,6 +582,7 @@ test('4. les scores en plein jeu : le quiz reprend à son mode, puis chaque jeu 
   const scene = (nom: string, etape = '') =>
     ecran.locator(`[data-scene="${nom}"]${etape ? `[data-etape="${etape}"]` : ''}`);
   const scenes = regie.getByRole('group', { name: 'Scènes' });
+  await ouvrirRepli(regie, 'scenes');
   const reprise = regie.getByRole('button', { name: 'Reprendre : Quiz · mode téléphone' });
 
   /** Les scores à l'écran en plein jeu, puis retour au jeu par « Présenter ». */

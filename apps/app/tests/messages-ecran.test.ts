@@ -8,6 +8,8 @@ import {
   bullesA,
   bullesEnCours,
   caracteresRestants,
+  FENETRE_ECRAN_MS,
+  messagesRecents,
   nettoyerMessage,
   planDesBulles,
   type MessageSalle,
@@ -107,5 +109,19 @@ describe('attenteDuRefus', () => {
   it('lit le temps restant du refus de cadence', () => {
     expect(attenteDuRefus('trop tôt:12')).toBe(12);
     expect(attenteDuRefus('messages fermés')).toBeNull();
+  });
+});
+
+describe('messages récents, comptés à la régie', () => {
+  it('ne compte ni les retirés ni ceux sortis de la fenêtre de l’écran', () => {
+    const maintenant = 1_000_000;
+    const messages = [
+      message('a', maintenant - 1_000),
+      message('b', maintenant - FENETRE_ECRAN_MS),
+      message('c', maintenant - FENETRE_ECRAN_MS - 1),
+      message('d', maintenant - 5_000, true),
+    ];
+    expect(messagesRecents(messages, maintenant)).toBe(2);
+    expect(messagesRecents([], maintenant)).toBe(0);
   });
 });

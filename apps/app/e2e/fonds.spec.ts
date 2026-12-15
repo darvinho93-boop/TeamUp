@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { clientService, creerEvenementJetable, supprimerEvenements } from '../tests/base';
+import { ouvrirRepli } from './regie';
 
 /**
  * Photos de fond des jeux (2026-11-15) : l'animateur dépose une photo sur un jeu à la
@@ -150,6 +151,7 @@ test('une photo de fond par jeu, à l’écran pendant le jeu seulement', async 
   }
 
   // --- Les scores : la photo s'efface.
+  await ouvrirRepli(pilotage, 'scenes');
   await pilotage
     .getByRole('group', { name: 'Scènes' })
     .getByRole('button', { name: 'Scores' })

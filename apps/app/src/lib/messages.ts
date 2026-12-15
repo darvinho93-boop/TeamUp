@@ -24,6 +24,8 @@ export const DUREE_BULLE_MS = 8000;
 export const SORTIE_BULLE_MS = 600;
 /** Au-delà, un message en file n'est plus montré : il serait hors de propos. */
 export const ATTENTE_BULLE_MAX_MS = 60_000;
+/** L'écran ne reçoit que les messages des deux dernières minutes (`messages_ecran`). */
+export const FENETRE_ECRAN_MS = 120_000;
 
 /** Un message tel que `etat_ecran` le donne. */
 export interface MessageSalle {
@@ -48,6 +50,14 @@ export interface Bulle {
 }
 
 const longueur = (texte: string) => Array.from(texte).length;
+
+/**
+ * Les messages que l'écran peut encore montrer : ni retirés, ni plus vieux que la fenêtre de
+ * l'écran. La régie les compte dans le titre de son panneau replié (lot B, 2026-12-15).
+ */
+export function messagesRecents(messages: readonly MessageSalle[], maintenantMs: number): number {
+  return messages.filter((m) => !m.retire && maintenantMs - m.cree_ms <= FENETRE_ECRAN_MS).length;
+}
 
 /** Une ligne, espaces réduits, sans caractère de contrôle ; `null` si vide ou trop long. */
 export function nettoyerMessage(texte: string): string | null {

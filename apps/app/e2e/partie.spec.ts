@@ -1,6 +1,7 @@
 import { expect, request, test, type Locator, type Page } from '@playwright/test';
 import { scorePointsCommuns } from '@teamup/game';
 import { clientService, supprimerEvenements } from '../tests/base';
+import { ouvrirRepli } from './regie';
 
 /**
  * Critère de fin du lot 6 : une partie complète de Points communs et de Surenchère se pilote
@@ -122,6 +123,7 @@ test('une partie complète se pilote depuis la régie, écran à jour en moins d
 
   await regie.goto(`/regie/${code}/pilotage`);
   const scenes = regie.getByRole('group', { name: 'Scènes' });
+  await ouvrirRepli(regie, 'scenes');
   const scene = (nom: string, etape = '') =>
     ecran.locator(`[data-scene="${nom}"]${etape ? `[data-etape="${etape}"]` : ''}`);
 

@@ -465,6 +465,40 @@
   content: '− ';
 }
 
+/* Un outil secondaire du pilotage, replié par défaut (lot B, 2026-12-15) : bruitages, messages,
+   avis, scènes libres. Le titre se touche sur toute la largeur ; un chevron dit l'état. */
+.tu-regie-repli {
+  padding-top: var(--tu-space-3);
+  border-top: var(--tu-btn-border-width) solid var(--tu-border);
+}
+
+.tu-regie-repli__titre {
+  display: flex;
+  align-items: center;
+  gap: var(--tu-space-2);
+  min-height: var(--tu-tap-compact);
+  cursor: pointer;
+  list-style: none;
+}
+
+.tu-regie-repli__titre::-webkit-details-marker {
+  display: none;
+}
+
+.tu-regie-repli__titre::before {
+  content: '▸';
+  color: var(--tu-text-muted);
+  transition: transform var(--tu-dur-fast) var(--tu-ease);
+}
+
+.tu-regie-repli[open] > .tu-regie-repli__titre::before {
+  transform: rotate(90deg);
+}
+
+.tu-regie-repli__corps {
+  margin-top: var(--tu-space-3);
+}
+
 /* Messages sur le grand écran (2026-11-15) : les envois, le message de Team Up!, puis les
    derniers messages, le plus récent en haut, chacun avec « Retirer ». */
 .tu-regie-messages__corps {

@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { clientService, creerEvenementJetable, supprimerEvenements } from '../tests/base';
+import { ouvrirRepli } from './regie';
 
 /**
  * Lot 14 : les invités s'inscrivent sans équipe (nom d'équipe proposé par les volontaires, page
@@ -109,6 +110,7 @@ test('inscription sans équipe, formation par la régie, puis Points communs', a
 
   // --- La scène « Équipes » avant la formation : les inscrits.
   await regie.goto(`/regie/${evenement.code}/pilotage`);
+  await ouvrirRepli(regie, 'scenes');
   await regie
     .getByRole('group', { name: 'Scènes' })
     .getByRole('button', { name: 'Équipes' })

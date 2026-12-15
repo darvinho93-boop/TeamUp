@@ -525,6 +525,7 @@
       "connectes": "{n, plural, =0 {aucun téléphone connecté} one {# téléphone connecté} other {# téléphones connectés}}",
       "ouvrirEcran": "Ouvrir l'écran commun",
       "scenes": "Scènes",
+      "scenesLibres": "Scènes libres",
       "scene": {
         "ouverture": "Ouverture",
         "accueil": "Accueil",
@@ -578,7 +579,7 @@
         "volume": "Volume {n} %"
       },
       "messages": {
-        "titre": "Messages sur l'écran ({n})",
+        "titre": "{n, plural, =0 {Messages sur l'écran} one {Messages sur l'écran · # récent} other {Messages sur l'écran · # récents}}",
         "ouverts": "Envois des joueurs ouverts",
         "fermes": "Envois des joueurs fermés",
         "champ": "Message de Team Up!",

@@ -7,6 +7,7 @@ import {
   creerEvenementJetable,
   supprimerEvenements,
 } from '../tests/base';
+import { ouvrirRepli } from './regie';
 
 /**
  * Plateau (2026-11-19, audit « jeu télé ») : le verdict commun en plein écran et ses points qui
@@ -321,6 +322,7 @@ test('verdicts, suspense du quiz, classement qui monte', async ({ browser, baseU
     timeout: 15_000,
   });
   await expect(regie.getByTestId('regie-connexion')).toContainText('Régie connectée');
+  await ouvrirRepli(regie, 'sons');
   const boite = regie.getByTestId('boite-a-sons');
   await boite.getByTestId('bruitage-applaudissements').click();
   await expect.poll(() => journal(ecran), { timeout: 10_000 }).toContain('applaudissements');
