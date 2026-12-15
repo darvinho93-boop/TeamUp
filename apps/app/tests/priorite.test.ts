@@ -99,10 +99,8 @@ const portrait = (champs: Partial<PortraitJoueur> = {}): PortraitJoueur => ({
   ...champs,
 });
 
-const urgent = (
-  etat: Partial<typeof vide> & { joueur?: { capitaine: boolean } },
-  maintenant = PENDANT,
-) => prioriteDuDirect({ ...vide, ...etat }, maintenant).urgent;
+const urgent = (etat: Partial<typeof vide>, maintenant = PENDANT) =>
+  prioriteDuDirect({ ...vide, ...etat }, maintenant).urgent;
 
 describe('prioriteDuDirect', () => {
   it('ne prend pas la main sans jeu en cours', () => {
@@ -136,25 +134,16 @@ describe('prioriteDuDirect', () => {
     expect(urgent({ quiz: jetons({ equipe: false }) })).toBe(false);
   });
 
-  it('blind test : l’écoute et la main de son équipe, pas celle d’une autre', () => {
-    expect(urgent({ blind: blind() })).toBe(true);
-    expect(urgent({ blind: blind({ bloquee: true }) })).toBe(false);
-    expect(urgent({ blind: blind({ etape: 'buzz', buzz: 1 }) })).toBe(true);
-    expect(urgent({ blind: blind({ etape: 'buzz', buzz: 2 }) })).toBe(false);
-    expect(urgent({ blind: blind({ equipe: null }) })).toBe(false);
-  });
-
-  it('blind test : le capitaine garde son buzzer de « prêt » à la pause (2026-12-13)', () => {
-    const capitaine = { joueur: { capitaine: true } };
+  it('blind test : chaque joueur garde son buzzer de « prêt » à la pause (2026-12-15)', () => {
     for (const etape of ['pret', 'ecoute', 'buzz', 'pause']) {
-      expect(urgent({ ...capitaine, blind: blind({ etape }) })).toBe(true);
-      expect(urgent({ ...capitaine, blind: blind({ etape, bloquee: true }) })).toBe(true);
+      expect(urgent({ blind: blind({ etape }) })).toBe(true);
+      expect(urgent({ blind: blind({ etape, bloquee: true }) })).toBe(true);
+      // Quand une autre équipe a la main aussi : son bouton ne doit pas bouger sous le doigt.
+      expect(urgent({ blind: blind({ etape, buzz: 2 }) })).toBe(true);
     }
-    expect(urgent({ ...capitaine, blind: blind({ etape: 'karaoke' }) })).toBe(false);
-    expect(urgent({ ...capitaine, blind: blind({ etape: 'revele' }) })).toBe(false);
-    expect(urgent({ ...capitaine, blind: blind({ etape: 'pret', equipe: null }) })).toBe(false);
-    // Un coéquipier : comme avant, la page « Ma partie » entre deux titres.
-    expect(urgent({ joueur: { capitaine: false }, blind: blind({ etape: 'pret' }) })).toBe(false);
+    expect(urgent({ blind: blind({ etape: 'karaoke' }) })).toBe(false);
+    expect(urgent({ blind: blind({ etape: 'revele' }) })).toBe(false);
+    expect(urgent({ blind: blind({ etape: 'pret', equipe: null }) })).toBe(false);
   });
 
   it('Surenchère : le sujet, puis le chrono', () => {
