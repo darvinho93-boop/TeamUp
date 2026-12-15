@@ -1,8 +1,10 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import {
   appeler,
+  clientAnimateur,
   clientService,
   copierLeTheme,
   creerEvenementJetable,
@@ -31,6 +33,8 @@ const capturer = async (page: Page, nom: string) => {
 
 const MP4 = fileURLToPath(new URL('./fichiers/extrait-test.mp4', import.meta.url));
 const film = `La Scène de test ${Date.now()}`;
+/** La scène du test des groupes, à part : le premier test retrouve la sienne par son titre. */
+const filmGroupes = `${film} groupes`;
 const crees: string[] = [];
 
 test.afterAll(async () => {
@@ -39,7 +43,7 @@ test.afterAll(async () => {
   const { data: secrets } = await service
     .from('contenus_secrets')
     .select('contenu_id')
-    .eq('valeur->>film', film);
+    .in('valeur->>film', [film, filmGroupes]);
   const ids = ((secrets ?? []) as { contenu_id: string }[]).map((s) => s.contenu_id);
   if (!ids.length) return;
   const { data: contenus } = await service.from('contenus').select('extrait').in('id', ids);
@@ -321,6 +325,30 @@ test('les groupes : tirés au lancement, montrés à la salle et au téléphone,
       ordre: e.numero,
     })),
   );
+  // La scène de l'équipe 1, qui passe en premier : sans vidéo, « Montrer la scène » reste grisé.
+  const chemin = `${randomUUID()}.mp4`;
+  const { error: depot } = await service.storage
+    .from('extraits')
+    .upload(chemin, readFileSync(MP4), { contentType: 'video/mp4' });
+  expect(depot).toBeNull();
+  const scene = await appeler<string>(
+    await clientAnimateur('admin@teamup.test'),
+    'enregistrer_contenu',
+    {
+      p_id: null,
+      p_jeu: 'cinemime',
+      p_etiquette: 'tout_public',
+      p_langues: { fr: { public: {}, secret: { film: filmGroupes } } },
+      p_extrait: { chemin, duree_ms: 4_000 },
+    },
+  );
+  expect(scene.erreur).toBeNull();
+  const { error: lien } = await service
+    .from('passages')
+    .update({ contenu_id: scene.data })
+    .eq('manche_id', manche)
+    .eq('ordre', 1);
+  expect(lien).toBeNull();
   const groupesEnBase = async () => {
     const { data } = await service.from('manches').select('options').eq('id', manche).single();
     return ((data as { options: Record<string, unknown> }).options['groupes_mime'] ??
