@@ -286,7 +286,8 @@ test('les équipes au thème : chaque prénom se lit en entier dans sa carte, ca
         timeout: 20_000,
       });
       await expect(page.getByTestId('cachet')).toHaveCount(6);
-      // Interrogé jusqu'à la fin du fondu des prénoms (et entre deux pages du carrousel).
+      // Interrogé jusqu'à la fin du fondu des prénoms (et entre deux pages du carrousel), 15 s au
+      // plus : sur une machine de CI chargée, les 5 s par défaut n'ont pas suffi (2026-12-15).
       const lire = () =>
         page.evaluate(() => {
           const noms = [...document.querySelectorAll<HTMLElement>('[data-testid^="membres-"] li')];
@@ -315,10 +316,13 @@ test('les équipes au thème : chaque prénom se lit en entier dans sa carte, ca
           };
         });
       await expect
-        .poll(async () => {
-          const { affiches, defauts } = await lire();
-          return { affiches, defauts };
-        })
+        .poll(
+          async () => {
+            const { affiches, defauts } = await lire();
+            return { affiches, defauts };
+          },
+          { timeout: 15_000 },
+        )
         .toEqual({ affiches: 29, defauts: [] });
       const { min, max } = await lire();
       const mesure = `${mode} : prénoms de ${min.toFixed(1)} à ${max.toFixed(1)} px`;
