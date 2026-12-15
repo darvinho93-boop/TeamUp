@@ -70,7 +70,11 @@ export default async function Scores({ params }: PageProps<'/regie/[code]/scores
         </h2>
         <FormulaireCorrection
           code={evenement.code}
-          equipes={equipes.map((e) => ({ id: e.equipe_id!, nom: e.nom ?? '' }))}
+          equipes={equipes.map((e) => ({
+            id: e.equipe_id!,
+            nom: e.nom ?? '',
+            points: e.points ?? 0,
+          }))}
         />
       </section>
 
