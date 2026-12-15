@@ -2212,3 +2212,69 @@ button.tu-portrait-carte {
 .tu-groupe-cine__regle {
   font-weight: 700;
 }
+
+/* « Montrer ma couleur » : tout l'écran à la couleur de l'équipe, à lever au-dessus de la foule. */
+.tu-couleur {
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--tu-team-color);
+  color: var(--tu-team-on);
+}
+
+.tu-couleur[open] {
+  display: flex;
+}
+
+.tu-couleur::backdrop {
+  background: var(--tu-team-color);
+}
+
+.tu-couleur__zone {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tu-space-6);
+  padding: var(--tu-space-8);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.tu-couleur__numero {
+  font-family: var(--tu-font-numeric);
+  font-size: var(--tu-couleur-numero);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.tu-couleur__nom {
+  font-family: var(--tu-font-display);
+  font-size: var(--tu-size-4xl);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.tu-couleur__aide {
+  font-size: var(--tu-size-lg);
+}
+
+.tu-couleur__fermer {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tu-tap-min);
+  padding: var(--tu-space-2) var(--tu-space-6);
+  border: var(--tu-border-width) solid currentColor;
+  border-radius: var(--tu-radius-pill);
+  font-weight: 600;
+}

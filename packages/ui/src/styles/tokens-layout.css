@@ -127,6 +127,8 @@
   --tu-stage-cine-cadre: 0.75rem;
   /* Les groupes du Ciné-mime (2026-12-15) : le liseré de l'équipe sur chaque carte de groupe. */
   --tu-stage-cine-lisere: 0.5rem;
+  /* « Montrer ma couleur » (2026-12-15) : le numéro de l'équipe, lisible de loin sur un téléphone levé. */
+  --tu-couleur-numero: 10rem;
   /* Blind test (2026-11-15) : l'égaliseur de l'écoute et le rythme de ses barres. */
   --tu-stage-egaliseur: 16rem;
   --tu-stage-egaliseur-barre: 2.5rem;

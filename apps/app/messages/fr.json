@@ -132,7 +132,10 @@
     "aide": "Repérez les participants de l'équipe {numero} : leur écran affiche le même numéro et la même couleur. Vous pouvez montrer votre écran si vous le souhaitez. Si vous restez à votre place, l'animateur vous aide à retrouver vos coéquipiers.",
     "membres": "Vos coéquipiers",
     "capitaine": "capitaine",
-    "numero": "Équipe {numero}"
+    "numero": "Équipe {numero}",
+    "montrerCouleur": "Montrer ma couleur",
+    "leverTelephone": "Levez votre téléphone pour retrouver votre équipe",
+    "fermerCouleur": "Fermer"
   },
   "attente": {
     "salut": "Bienvenue, {prenom}",

@@ -132,7 +132,10 @@
     "aide": "Look for the players of team {numero}: their screen shows the same number and the same colour. You can show your screen if you like. If you stay in your seat, the host will help you find your teammates.",
     "membres": "Your teammates",
     "capitaine": "captain",
-    "numero": "Team {numero}"
+    "numero": "Team {numero}",
+    "montrerCouleur": "Show my colour",
+    "leverTelephone": "Hold up your phone to find your team",
+    "fermerCouleur": "Close"
   },
   "attente": {
     "salut": "Welcome, {prenom}",

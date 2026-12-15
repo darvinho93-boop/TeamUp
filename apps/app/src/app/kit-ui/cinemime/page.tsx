@@ -7,7 +7,7 @@ const ETAPES = ['pret', 'extrait', 'lance', 'trouve', 'revue', 'telephone'];
 /**
  * Page de contrôle des groupes du Ciné-mime, sans base : `?equipes=6` (2 à 8), `&joueurs=13`
  * (1 à 25 par équipe), `&etape=pret|extrait|lance|trouve|revue|telephone`, `&langue=fr|en|ta`.
- * `telephone` : la carte du groupe, sur la largeur d'un téléphone.
+ * `telephone` : la carte du groupe et « Montrer ma couleur », sur la largeur d'un téléphone.
  */
 export default async function PageKitCinemime({ searchParams }: PageProps<'/kit-ui/cinemime'>) {
   const p = await searchParams;

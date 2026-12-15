@@ -5,6 +5,7 @@ import { Button, cx, teamModifier } from '@teamup/ui/react';
 import { trierMembres } from '@/lib/membres';
 import type { EtatJoueur } from '@/lib/partie';
 import type { Outil } from './EcranJoueur';
+import { MontrerCouleur } from './MontrerCouleur';
 
 /** L'onglet Équipe : le numéro, le nom, la couleur, les membres et les outils permis par la régie. */
 export function OngletEquipe({
@@ -82,6 +83,10 @@ export function OngletEquipe({
         </p>
         <h1 className="tu-equipe__nom">{equipe.nom}</h1>
       </section>
+      {/* Hors des jeux : pour retrouver son équipe dans la salle, en attendant des bracelets. */}
+      {!etat.manche && etat.evenement.statut !== 'termine' && (
+        <MontrerCouleur numero={equipe.numero} nom={equipe.nom} />
+      )}
       {membres.length > 0 && (
         <section aria-label={t('equipe.membres')}>
           <ul className="tu-membres" data-testid="coequipiers">

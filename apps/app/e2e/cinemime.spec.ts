@@ -393,6 +393,8 @@ test('les groupes : tirés au lancement, montrés à la salle et au téléphone,
   await expect(carte).toContainText(`Groupe ${numero + 1} sur 3`, { timeout: 15_000 });
   await expect(carte).toContainText(numero === 0 ? "Face à l'écran" : "Dos à l'écran");
   for (const autre of groupe.slice(1)) await expect(carte).toContainText(autre.prenom);
+  // Pendant un jeu, plus de « Montrer ma couleur » : il sert avant, pour se retrouver.
+  await expect(telephone.getByRole('button', { name: 'Montrer ma couleur' })).toHaveCount(0);
   const { data: etatJoueur } = await appeler(service, 'etat_joueur', {
     p_jeton_hash: hacher(jetons.get(moi.prenom)!),
   });

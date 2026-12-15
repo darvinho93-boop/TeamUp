@@ -9,6 +9,7 @@ import { MESSAGES } from '@/i18n/messages';
 import type { EtatJoueur, Langue } from '@/lib/partie';
 import type { EtatSalle } from '@/lib/salle';
 import { GroupeCine } from '@/joueur/GroupeCine';
+import { MontrerCouleur } from '@/joueur/MontrerCouleur';
 
 const PRENOMS = [
   'Camille',
@@ -89,6 +90,7 @@ export function KitCinemime({
         <div className="tu-player">
           <div className="tu-player__body">
             <GroupeCine etat={joueur} />
+            <MontrerCouleur numero={1} nom="Équipe 1" />
           </div>
         </div>
       </NextIntlClientProvider>

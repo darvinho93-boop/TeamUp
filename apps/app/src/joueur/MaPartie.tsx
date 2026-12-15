@@ -5,6 +5,7 @@ import { Button, cx, teamModifier } from '@teamup/ui/react';
 import type { EtatJoueur } from '@/lib/partie';
 import { INSTAGRAM } from '@/marque/instagram';
 import { GroupeCine } from './GroupeCine';
+import { MontrerCouleur } from './MontrerCouleur';
 import type { Outil } from './EcranJoueur';
 import type { Onglet } from './NavigationJoueur';
 
@@ -97,6 +98,7 @@ export function MaPartie({
       )}
 
       <GroupeCine etat={etat} />
+      {equipe && !manche && !termine && <MontrerCouleur numero={equipe.numero} nom={equipe.nom} />}
 
       {podiumMontre ? (
         <Button variant="accent" size="lg" block onClick={() => allerA('classement')}>
