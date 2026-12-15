@@ -47,6 +47,7 @@ export function Karaoke({
   titre,
   artiste,
   equipe,
+  prenom = null,
   points,
   sansGagnant = false,
   fete,
@@ -59,6 +60,8 @@ export function Karaoke({
   titre: string | null;
   artiste: string | null;
   equipe: { numero: number; nom: string } | undefined;
+  /** Qui a trouvé, depuis que tout le monde buzze (2026-12-15) ; nul pour un buzz de la régie. */
+  prenom?: string | null;
   points: number;
   /** Blind test : personne n'a trouvé ce titre (2026-11-29), la salle le chante quand même. */
   sansGagnant?: boolean;
@@ -133,6 +136,7 @@ export function Karaoke({
         {artiste && <p className="tu-karaoke__artiste">{artiste}</p>}
         {equipe && (
           <p className="tu-karaoke__equipe" data-testid="blind-verdict">
+            {prenom && `${prenom} · `}
             {equipe.nom} · {tEcran('points', { points })}
           </p>
         )}

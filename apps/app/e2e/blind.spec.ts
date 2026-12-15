@@ -9,7 +9,8 @@ import {
 
 /**
  * Blind test (2026-11-15), de la préparation au dernier titre : l'admin dépose la musique,
- * l'animateur prépare les titres, deux capitaines buzzent depuis leur téléphone. Mauvaise réponse
+ * l'animateur prépare les titres, les joueurs buzzent depuis leur téléphone (tous, sans capitaine,
+ * depuis le 2026-12-15 ; celui qui buzze répond, son prénom à l'écran). Mauvaise réponse
  * (équipe bloquée, la régie relance), bonne réponse (+100, puis le karaoké jusqu'au fondu de la
  * régie, 2026-11-23), buzz de secours par la régie, karaoké d'un titre que personne n'a trouvé,
  * puis le titre bonus (2026-11-29).
@@ -143,12 +144,12 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
     '60 lignes calées',
   );
 
-  // --- Une soirée à deux équipes, deux capitaines au téléphone.
+  // --- Une soirée à deux équipes, trois joueurs au téléphone, aucun capitaine.
   const ev = await creerEvenementJetable({ equipes: 2, langues: ['fr'] });
   if (CAPTURES_THEME) await copierLeTheme(CAPTURES_THEME, ev.id);
   crees.push(ev.id);
   const telephones: Page[] = [];
-  for (const prenom of ['Ana', 'Bao']) {
+  for (const prenom of ['Ana', 'Bao', 'Cléo']) {
     const api = await request.newContext({ baseURL: baseURL! });
     const r = await api.post(`/api/partie/${ev.code}/rejoindre`, {
       data: { prenom, langue: 'fr' },
@@ -160,7 +161,18 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
     });
     telephones.push(await contexte.newPage());
   }
-  await service.from('joueurs').update({ capitaine: true }).eq('evenement_id', ev.id);
+  // Cléo rejoint l'équipe d'Ana (l'arrivée l'aurait mise au hasard entre deux équipes égales).
+  const { data: deAna } = await service
+    .from('joueurs')
+    .select('equipe_id')
+    .eq('evenement_id', ev.id)
+    .eq('prenom', 'Ana')
+    .single();
+  await service
+    .from('joueurs')
+    .update({ equipe_id: (deAna as { equipe_id: string }).equipe_id })
+    .eq('evenement_id', ev.id)
+    .eq('prenom', 'Cléo');
   const [{ data: joueurs }, { data: lesEquipes }] = await Promise.all([
     service.from('joueurs').select('prenom, equipe_id').eq('evenement_id', ev.id),
     service.from('equipes').select('id, numero').eq('evenement_id', ev.id),
@@ -172,9 +184,10 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
     return (lesEquipes as { id: string; numero: number }[]).find((e) => e.id === joueur.equipe_id)!
       .numero;
   };
-  // Ana et Bao sont dans deux équipes différentes (la moins remplie à l'arrivée).
+  // Ana et Bao sont dans deux équipes différentes (la moins remplie à l'arrivée), Cléo avec Ana.
   expect(new Set([numeroDe('Ana'), numeroDe('Bao')]).size).toBe(2);
-  const [ana, bao] = telephones as [Page, Page];
+  expect(numeroDe('Cléo')).toBe(numeroDe('Ana'));
+  const [ana, bao, cleo] = telephones as [Page, Page, Page];
   for (const t of telephones) await t.goto(`/${ev.code}`);
 
   // --- La préparation : trois titres, deux avec la musique, un laissé vide (alerte).
@@ -250,10 +263,12 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
     await expect(page).toContainText('Titre 1 sur 2');
   await expect(ana.getByTestId('blind-joueur')).toContainText('Titre 1 sur 2', { timeout: 10_000 });
   await capturer(ecran, 'ecran-pret');
-  // Le capitaine a déjà son buzzer, grisé, à sa place, sans la barre du bas (2026-12-13) : rien ne
-  // change sous son doigt quand la musique part. Un coéquipier garde sa page.
-  await expect(ana.getByTestId('buzzer')).toBeDisabled({ timeout: 10_000 });
-  await expect(ana.getByTestId('navigation-joueur')).toHaveCount(0);
+  // Chacun a déjà son buzzer, grisé, à sa place, sans la barre du bas (2026-12-13) : rien ne change
+  // sous son doigt quand la musique part. Aucun n'est capitaine (2026-12-15).
+  for (const t of telephones) {
+    await expect(t.getByTestId('buzzer')).toBeDisabled({ timeout: 10_000 });
+    await expect(t.getByTestId('navigation-joueur')).toHaveCount(0);
+  }
   await capturer(ana, 'telephone-pret');
   await regie.getByRole('button', { name: 'Lancer la musique' }).click();
   await expect(scene('ecoute')).toBeVisible({ timeout: 10_000 });
@@ -276,7 +291,7 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
 
   const buzzerAna = ana.getByTestId('buzzer');
   await expect(buzzerAna).toBeEnabled({ timeout: 10_000 });
-  await capturer(ana, 'telephone-capitaine');
+  await capturer(ana, 'telephone-buzzer');
   // Le buzz part quand le doigt se pose, sans attendre qu'il se lève, et une seule fois.
   let envois = 0;
   ana.on('request', (r) => {
@@ -291,13 +306,22 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
   await ana.mouse.up();
   expect(envois).toBe(1);
   test.info().annotations.push({ type: 'latence buzz → écran', description: `${latence} ms` });
+  // Celle qui a buzzé répond : son prénom en grand, son équipe dessous.
+  await expect(ecran.getByTestId('blind-prenom')).toHaveText('Ana');
   await expect(ecran.getByTestId('blind-equipe')).toContainText(`Équipe ${numeroDe('Ana')}`);
   await expect(ecran.getByTestId('blind-a-vous')).toHaveText('À vous de répondre !');
+  await expect(regie.getByTestId('panneau-blind')).toContainText(
+    `Ana (Équipe ${numeroDe('Ana')}) a la main`,
+  );
   await expect.poll(() => journal(ecran)).toContain('extrait:-');
   await expect(ana.getByTestId('statut-blind')).toHaveText(/À vous/, { timeout: 10_000 });
-  await expect(bao.getByTestId('statut-blind')).toHaveText(/Une autre équipe a buzzé/, {
+  await expect(cleo.getByTestId('statut-blind')).toHaveText(/Ana a buzzé pour votre équipe/, {
     timeout: 10_000,
   });
+  await expect(bao.getByTestId('statut-blind')).toHaveText(
+    new RegExp(`Ana, de l’équipe ${numeroDe('Ana')}, a buzzé`),
+    { timeout: 10_000 },
+  );
   if (CAPTURES_THEME) {
     // Au thème, l'anneau et le chiffre disent la même chose, à la seconde affichée près.
     const { chiffre, anneau } = await ecran.evaluate(() => {
@@ -317,18 +341,27 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
   await capturer(ana, 'telephone-a-vous');
   await capturer(regie, 'regie-buzz');
 
-  // --- Mauvaise réponse : Ana ne buzze plus, la musique attend la régie.
+  // --- Mauvaise réponse : Ana ne buzze plus, ni Cléo, de la même équipe ; la musique attend la
+  // régie.
   await regie.getByRole('button', { name: 'Réponse incorrecte' }).click();
   await expect(scene('pause')).toBeVisible({ timeout: 10_000 });
   // Les autres équipes savent qu'elles vont rejouer, avant que la musique reparte.
   await expect(ecran.getByTestId('blind-suite')).toHaveText(
-    'Les autres capitaines, préparez vos buzzers !',
+    'Les autres équipes, préparez vos buzzers !',
   );
   await capturer(ecran, 'ecran-pause');
   await regie.getByRole('button', { name: 'Relancer la musique pour les autres équipes' }).click();
   await expect(scene('ecoute')).toBeVisible({ timeout: 10_000 });
-  await expect(ana.getByTestId('statut-blind')).toHaveText(/Plus de buzz/, { timeout: 10_000 });
-  await expect(ana.getByTestId('buzzer')).toBeDisabled();
+  for (const t of [ana, cleo]) {
+    await expect(t.getByTestId('statut-blind')).toHaveText(/Plus de buzz/, { timeout: 10_000 });
+    await expect(t.getByTestId('buzzer')).toBeDisabled();
+  }
+  // La base refuse aussi Cléo : c'est l'équipe qui est bloquée, pas seulement Ana.
+  const bloquee = await cleo.evaluate(
+    (code) => fetch(`/api/partie/${code}/buzz`, { method: 'POST' }).then((r) => r.status),
+    ev.code,
+  );
+  expect(bloquee).toBe(403);
   await capturer(ana, 'telephone-bloque');
   await capturer(ecran, 'ecran-ecoute-bloquee');
 
@@ -357,6 +390,8 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
   await expect.poll(() => lentes, { timeout: 5000 }).toBe(1);
   await bao.getByTestId('buzzer').click();
   await expect(scene('buzz')).toBeVisible({ timeout: 2000 });
+  // La lecture rapide porte aussi le prénom : il paraît avec l'équipe, sans attendre.
+  await expect(ecran.getByTestId('blind-prenom')).toHaveText('Bao', { timeout: 2000 });
   await expect(ecran.getByTestId('blind-equipe')).toContainText(`Équipe ${numeroDe('Bao')}`);
   await expect.poll(async () => (await journal(ecran)).at(-1) !== `extrait:${id}`).toBe(true);
   // La lecture en retard, puis celle que le buzz a demandée, sont passées.
@@ -426,7 +461,7 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
     });
 
   // Le téléphone voit le verdict, jamais les paroles.
-  await expect(bao.getByTestId('statut-blind')).toHaveText(/Bravo/, { timeout: 10_000 });
+  await expect(bao.getByTestId('statut-blind')).toHaveText(/Bravo Bao/, { timeout: 10_000 });
   await expect(bao.getByText(/Ligne chantée/)).toHaveCount(0);
   await expect(ana.getByText(/Ligne chantée/)).toHaveCount(0);
 
@@ -449,7 +484,9 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
   expect(niveaux.filter((n) => n > plein * 0.15 && n < plein * 0.85).length).toBeGreaterThan(3);
   expect(niveaux.at(-1)!).toBeLessThan(0.002);
   await expect(ecran.getByTestId('blind-reponse')).toHaveText(titre);
-  await expect(ecran.getByTestId('blind-verdict')).toContainText(`Équipe ${numeroDe('Bao')}`);
+  await expect(ecran.getByTestId('blind-verdict')).toHaveText(
+    `Trouvé par Bao · Équipe ${numeroDe('Bao')} !`,
+  );
   await capturer(ecran, 'ecran-revele');
   await expect
     .poll(async () => {
@@ -469,6 +506,12 @@ test('blind test : buzz, mauvaise réponse, relance, bonne réponse, secours de 
   await expect(scene('ecoute')).toBeVisible({ timeout: 10_000 });
   await regie.getByRole('button', { name: `Buzz Équipe ${numeroDe('Ana')}` }).click();
   await expect(scene('buzz')).toBeVisible({ timeout: 10_000 });
+  // Un buzz de la régie n'a pas de prénom : l'équipe seule, en grand.
+  await expect(ecran.getByTestId('blind-prenom')).toHaveCount(0);
+  await expect(ecran.getByTestId('blind-equipe')).toContainText(`Équipe ${numeroDe('Ana')}`);
+  await expect(cleo.getByTestId('statut-blind')).toHaveText(/Votre équipe a la main/, {
+    timeout: 10_000,
+  });
   await regie.getByRole('button', { name: 'Réponse incorrecte' }).click();
   await expect(scene('pause')).toBeVisible({ timeout: 10_000 });
   await expect(regie.getByRole('button', { name: 'Révéler le titre' })).toBeVisible();

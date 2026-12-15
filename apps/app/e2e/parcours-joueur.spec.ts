@@ -322,7 +322,7 @@ test('une réponse perdue se rattrape sans doublon ; un double appui n’envoie 
   await expect(page.getByText('Bienvenue, Sana')).toBeVisible();
 });
 
-test('une question prend la main depuis Équipe, la carte ou le message ; seul le capitaine buzze', async ({
+test('une question prend la main depuis Équipe, la carte ou le message ; tout le monde buzze', async ({
   browser,
 }) => {
   const evenement = await soiree({ equipes: 2 });
@@ -372,7 +372,7 @@ test('une question prend la main depuis Équipe, la carte ou le message ; seul l
   await expect(cleo.getByLabel('Votre message')).toHaveValue('Bravo à tous');
   await cleo.getByRole('button', { name: 'Annuler' }).click();
 
-  // Le blind test : deux rôles, un seul buzzer.
+  // Le blind test : chacun a son buzzer (2026-12-15), le premier qui buzze répond.
   await service.from('manches').update({ statut: 'terminee' }).eq('id', mancheQuiz);
   const { data: m } = await service
     .from('manches')
@@ -409,15 +409,19 @@ test('une question prend la main depuis Équipe, la carte ou le message ; seul l
     .eq('evenement_id', evenement.id);
   await signaler(evenement.id);
 
-  await expect(ana.getByTestId('buzzer')).toBeEnabled({ timeout: 5000 });
-  await expect(bao.getByTestId('statut-blind')).toBeVisible({ timeout: 5000 });
-  await expect(bao.getByTestId('buzzer')).toHaveCount(0);
-  // Le capitaine n'a plus la barre du bas pendant le titre : rien ne change sous son doigt.
-  await expect(ana.getByTestId('navigation-joueur')).toHaveCount(0);
-  const refus = await bao.request.post(`/api/partie/${evenement.code}/buzz`);
-  expect(refus.ok()).toBe(false);
-  await ana.getByTestId('buzzer').click();
-  await expect(ana.getByTestId('statut-blind')).toContainText('À vous');
+  for (const p of [ana, bao, cleo]) {
+    await expect(p.getByTestId('buzzer')).toBeEnabled({ timeout: 5000 });
+    // Plus de barre du bas pendant le titre : rien ne change sous le doigt.
+    await expect(p.getByTestId('navigation-joueur')).toHaveCount(0);
+  }
+  await bao.getByTestId('buzzer').click();
+  await expect(bao.getByTestId('statut-blind')).toContainText('À vous');
+  await expect(ana.getByTestId('statut-blind')).toContainText('Bao a buzzé pour votre équipe', {
+    timeout: 5000,
+  });
+  // Trop tard pour les autres : la base n'a retenu que le premier.
+  const refus = await ana.request.post(`/api/partie/${evenement.code}/buzz`);
+  expect(refus.status()).toBe(409);
 });
 
 test('la carte : métier seul sans accord, puis autorisée ; limites, retrait et suppression', async ({

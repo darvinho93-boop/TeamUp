@@ -451,13 +451,7 @@ export function Pilotage({
               variant="accent"
               size="lg"
               className="tu-regie-keys__wide"
-              // Blind test : le capitaine de chaque équipe tient le buzzer.
-              disabled={
-                (manche.jeu === 'blind' &&
-                  manche.statut === 'a_venir' &&
-                  capitainesManquants(etat).length > 0) ||
-                tirageGroupes
-              }
+              disabled={tirageGroupes}
               onClick={() =>
                 manche.jeu === 'cinemime'
                   ? void commencerCinemime(manche)
@@ -588,25 +582,6 @@ export function Pilotage({
           )}
         {scene === 'intro' && manche?.jeu === 'qcm2' && manche.statut === 'a_venir' && (
           <CapitainesAuTelephone etat={etat} code={code} mode="jetons" />
-        )}
-        {scene === 'intro' && manche?.jeu === 'blind' && manche.statut === 'a_venir' && (
-          <>
-            <CapitainesAuTelephone etat={etat} code={code} mode="blind" />
-            {/* Réseau en panne (2026-11-30) : le jeu se joue quand même, la régie buzze pour elles. */}
-            {capitainesManquants(etat).length > 0 && (
-              <div className="tu-regie__section" data-testid="blind-sans-buzzers">
-                <p className="tu-regie__muted">{t('blind.sansBuzzersAide')}</p>
-                <BoutonConfirme
-                  variant="ghost"
-                  className="tu-regie-keys__wide"
-                  confirmation={t('confirmer', { action: t('blind.sansBuzzersAction') })}
-                  onConfirm={() => agir({ type: 'commencer', sansBuzzers: true })}
-                >
-                  {t('blind.sansBuzzers')}
-                </BoutonConfirme>
-              </div>
-            )}
-          </>
         )}
         {scene === 'jeu' && manche?.jeu === 'list2' && (
           <PanneauPointsCommuns etat={etat} manche={manche} decalageMs={decalageMs} agir={agir} />
@@ -1430,21 +1405,18 @@ function CapitainesAuTelephone({
 }: {
   etat: EtatSalle;
   code: string;
-  mode: 'jetons' | 'telephones' | 'blind' | 'portrait';
+  mode: 'jetons' | 'telephones' | 'portrait';
 }) {
   const tq = useTranslations('regie.pilotage.quiz');
   const ts = useTranslations('regie.pilotage.surenchereMots');
-  const tb = useTranslations('regie.pilotage.blind');
   const tp = useTranslations('regie.pilotage.portrait');
   const manquants = capitainesManquants(etat);
   const titre =
     mode === 'jetons'
       ? tq('capitainesTitre')
-      : mode === 'blind'
-        ? tb('capitainesTitre')
-        : mode === 'portrait'
-          ? tp('capitainesTitre')
-          : ts('capitainesTitre');
+      : mode === 'portrait'
+        ? tp('capitainesTitre')
+        : ts('capitainesTitre');
   return (
     <section className="tu-regie-secret" aria-label={titre} data-testid={`capitaines-${mode}`}>
       <p className="tu-regie-item__title">{titre}</p>
@@ -1491,7 +1463,8 @@ function CapitainesAuTelephone({
 
 /**
  * Blind test (2026-11-15) : la réponse pour l'animateur seul, les touches du déroulé, et un
- * buzz de secours pour une équipe dont le téléphone a lâché. Le capitaine, lui, buzze en base.
+ * buzz de secours pour une équipe (invité sans téléphone, téléphone en panne). Les joueurs, eux,
+ * buzzent en base : tous depuis le 2026-12-15, le capitaine seul avant.
  */
 function PanneauBlind({ etat, manche, decalageMs, agir }: PanneauProps) {
   const t = useTranslations('regie.pilotage');
@@ -1565,7 +1538,9 @@ function PanneauBlind({ etat, manche, decalageMs, agir }: PanneauProps) {
           className={cx('tu-team tu-team--badge tu-team--lg', teamModifier(resultat.buzz ?? 1))}
           data-testid="blind-a-la-main"
         >
-          {tb('aLaMain', { equipe: nom(resultat.buzz) })}
+          {resultat.buzzPar
+            ? tb('aLaMainJoueur', { prenom: resultat.buzzPar.prenom, equipe: nom(resultat.buzz) })
+            : tb('aLaMain', { equipe: nom(resultat.buzz) })}
         </p>
       )}
       {bloquees.length > 0 && etape !== 'revele' && etape !== 'karaoke' && (
@@ -1578,7 +1553,12 @@ function PanneauBlind({ etat, manche, decalageMs, agir }: PanneauProps) {
         <p className="tu-regie-item__title" data-testid="blind-trouve">
           {resultat.trouvePar === null
             ? tb('personne')
-            : tb('trouvePar', { equipe: nom(resultat.trouvePar) })}
+            : resultat.trouvePrenom
+              ? tb('trouveParJoueur', {
+                  prenom: resultat.trouvePrenom,
+                  equipe: nom(resultat.trouvePar),
+                })
+              : tb('trouvePar', { equipe: nom(resultat.trouvePar) })}
         </p>
       )}
       {(etape === 'ecoute' || etape === 'pause') &&

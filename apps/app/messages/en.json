@@ -40,7 +40,7 @@
     "membre": "Team member",
     "volontaire": "Volunteer as captain",
     "question": "What does the captain do?",
-    "explication": "The host draws the captains from the volunteers. If you are chosen, you name your team. Depending on the game, you buzz, answer or send a photo for it from your phone.",
+    "explication": "The host draws the captains from the volunteers. If you are chosen, you name your team. Depending on the game, you bet, answer or send a photo for it from your phone.",
     "confirmer": "Confirm my registration",
     "precedent": "Previous step"
   },
@@ -217,19 +217,22 @@
     "titreBonus": "Bonus song",
     "pret": "Get ready: the music is coming on the big screen!",
     "buzz": "BUZZ",
-    "aide": "Your team knows the song? Buzz!",
-    "coequipier": "Recognise the song and whisper it to your captain: they buzz!",
+    "aide": "Know the song? Buzz!",
     "aVous": "Your turn! Say the song title out loud.",
     "autre": "Another team buzzed…",
     "bloquee": "Your team can’t buzz again on this song: listen to the others!",
-    "tropTard": "Too late: another team buzzed!",
+    "tropTard": "Too late: someone buzzed first!",
     "tropTot": "Just a moment: listen first!",
     "ecoutez": "Listen closely: the buzzers open in a moment!",
     "ouvreDans": "Buzzers open in {s} s",
     "fini": "The excerpt is over!",
     "trouve": "Well done, song found: +100!",
     "revele": "Eyes on the big screen!",
-    "sansEquipe": "You don’t have a team for this game: follow it on the big screen."
+    "sansEquipe": "You don’t have a team for this game: follow it on the big screen.",
+    "equipeALaMain": "Your team has the floor: say the song title out loud!",
+    "coequipierBuzz": "{prenom} buzzed for your team: their turn to answer!",
+    "autreBuzz": "{prenom} from team {numero} buzzed…",
+    "trouvePar": "Well done {prenom}, song found: +100!"
   },
   "tournoi": {
     "prepare": "The bracket is being drawn: eyes on the big screen!",
@@ -817,7 +820,6 @@
       "blind": {
         "titre": "Blind test",
         "commencer": "Start the blind test",
-        "capitainesTitre": "Blind test: one captain per team",
         "numero": "Song {n} of {total}",
         "reponse": "Answer",
         "sansMusique": "No music chosen for this song: reveal it, then move on.",
@@ -828,7 +830,7 @@
         "mauvaise": "Wrong answer",
         "aLaMain": "{equipe} has the floor: 7 s to answer",
         "bloquees": "No more buzzing on this song: {equipes}",
-        "secours": "Buzz for a team (phone down)",
+        "secours": "Buzz for a team (guest without a phone, phone down)",
         "buzzerPour": "Buzz {equipe}",
         "suivant": "Next song",
         "trouvePar": "Found by {equipe}",
@@ -842,9 +844,8 @@
         "jouerBonus": "Play the bonus song",
         "sansBonus": "Finish without the bonus",
         "sansBonusAction": "finish without the bonus",
-        "sansBuzzers": "Start without every buzzer",
-        "sansBuzzersAction": "start without every buzzer",
-        "sansBuzzersAide": "If something fails: for a team without a buzzer, press “Buzz” for it as soon as it raises its hand."
+        "aLaMainJoueur": "{prenom} ({equipe}) has the floor: 7 s to answer",
+        "trouveParJoueur": "Found by {prenom} ({equipe})"
       },
       "avis": {
         "titre": "Player feedback",
@@ -1256,9 +1257,9 @@
       },
       "blind": {
         "ecoute": "A song starts on the big screen: listen closely, the buzzers open after a few seconds!",
-        "buzzer": "Someone recognises it? As soon as they open, the captain buzzes on their phone, as fast as possible.",
-        "reponse": "The music stops: their team has 7 seconds to name the song.",
-        "bloquee": "Wrong? That team can’t buzz again on this song, and the music resumes for the others.",
+        "buzzer": "Recognise it? As soon as they open, buzz on your phone, as fast as you can: you’re the one who answers!",
+        "reponse": "The music stops: whoever buzzed has 7 seconds to name the song.",
+        "bloquee": "Wrong? Their whole team can’t buzz again on this song, and the music resumes for the others.",
         "points": "Song found: +100 points!"
       },
       "portrait": {
@@ -1289,18 +1290,19 @@
     "blind": {
       "titre": "Song {n} of {total}",
       "titreBonus": "Bonus song",
-      "pret": "Captains, hands on the buzzer!",
+      "pret": "Hands on your buzzers!",
       "ecoute": "Who knows this song?",
       "ouvreDans": "Listen… the buzzers open in {s}",
       "aVous": "Your turn to answer!",
       "reponse": "7 seconds to name the song!",
       "rate": "Wrong for {equipe}!",
-      "autresCapitaines": "Other captains, get your buzzers ready!",
       "revele": "It was…",
       "trouvePar": "Found by {equipe}!",
       "personne": "Nobody found it!",
       "bloquees": "No more buzzing on this song",
-      "chantez": "Everybody sing!"
+      "chantez": "Everybody sing!",
+      "autresEquipes": "Other teams, get your buzzers ready!",
+      "trouveParJoueur": "Found by {prenom} · {equipe}!"
     },
     "avis": "Share your feedback on your phone!",
     "portrait": {

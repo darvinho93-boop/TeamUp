@@ -85,6 +85,9 @@ export function BlindTest({
   if (etape === 'buzz' || etape === 'pause') {
     // `pause` : l'équipe qui vient de se tromper, avant que la régie relance la musique.
     const qui = equipe(etape === 'buzz' ? resultat.buzz : (resultat.bloquees.at(-1) ?? null));
+    // Celui qui a buzzé répond (2026-12-15) : son prénom en grand, son équipe dessous. Un buzz de
+    // la régie n'a pas de prénom : l'équipe reste seule en grand, comme avant.
+    const parQui = etape === 'buzz' ? resultat.buzzPar : null;
     return (
       <div
         className={cx(
@@ -100,14 +103,28 @@ export function BlindTest({
         {qui && <CachetCire numero={qui.numero} className="tu-cachet--grand" />}
         {/* Le nom seul en grand, puis la consigne : « Les Comètes a buzzé ! » sonnait faux avec
             un nom au pluriel (audit du 2026-11-26). */}
-        <p className="tu-stage__giant tu-stage-blind__equipe" data-testid="blind-equipe">
+        {parQui && (
+          <p
+            className="tu-stage__giant tu-stage-blind__equipe tu-stage-blind__prenom"
+            data-testid="blind-prenom"
+          >
+            {parQui.prenom}
+          </p>
+        )}
+        <p
+          className={cx(parQui ? 'tu-stage__xl' : 'tu-stage__giant', 'tu-stage-blind__equipe')}
+          data-testid="blind-equipe"
+        >
           {qui ? (etape === 'buzz' ? qui.nom : t('rate', { equipe: qui.nom })) : ''}
         </p>
         {etape === 'buzz' ? (
           <>
-            <p className="tu-stage__xl" data-testid="blind-a-vous">
-              {t('aVous')}
-            </p>
+            {/* Avec le prénom, la consigne passe sous le chrono : autant de lignes qu'avant. */}
+            {!parQui && (
+              <p className="tu-stage__xl" data-testid="blind-a-vous">
+                {t('aVous')}
+              </p>
+            )}
             <AnneauChrono
               departMs={etat.pilotage.chrono_depart_ms}
               dureeS={etat.pilotage.chrono_duree_s ?? 7}
@@ -122,13 +139,19 @@ export function BlindTest({
                 secondesSeules={theme}
               />
             </AnneauChrono>
-            <p className="tu-stage__xl">{t('reponse')}</p>
+            {parQui ? (
+              <p className="tu-stage__xl" data-testid="blind-a-vous">
+                {t('aVous')}
+              </p>
+            ) : (
+              <p className="tu-stage__xl">{t('reponse')}</p>
+            )}
           </>
         ) : (
           // La musique ne reprend que sur la touche de la régie : les autres équipes s'y préparent.
           <p className="tu-stage__xl" data-testid="blind-suite">
             {enJeu.some((e) => !resultat.bloquees.includes(e.numero))
-              ? t('autresCapitaines')
+              ? t('autresEquipes')
               : t('bloquees')}
           </p>
         )}
@@ -143,6 +166,7 @@ export function BlindTest({
         titre={musique?.titre ?? null}
         artiste={musique?.artiste ?? null}
         equipe={equipe(resultat.trouvePar)}
+        prenom={resultat.trouvePrenom}
         points={points}
         sansGagnant={resultat.trouvePar === null}
         fete={fete}
@@ -173,7 +197,11 @@ export function BlindTest({
         </p>
         {musique?.artiste && <p className="tu-stage__xl">{musique.artiste}</p>}
         <p className="tu-stage__xl" data-testid="blind-verdict">
-          {gagnante ? t('trouvePar', { equipe: gagnante.nom }) : t('personne')}
+          {gagnante
+            ? resultat.trouvePrenom
+              ? t('trouveParJoueur', { prenom: resultat.trouvePrenom, equipe: gagnante.nom })
+              : t('trouvePar', { equipe: gagnante.nom })
+            : t('personne')}
         </p>
         {gagnante && <p className="tu-verdict__points">{tEcran('points', { points })}</p>}
         {fete && karaokeVu !== passage.id && <Celebration force={2} />}
@@ -241,7 +269,7 @@ export function BlindTest({
 
 /**
  * Pendant l'écoute, le temps avant l'ouverture des buzzers (2026-12-13), à l'heure de la base, puis
- * la question. Le même calcul que le téléphone du capitaine : `ouvertureBuzzMs`.
+ * la question. Le même calcul que les téléphones : `ouvertureBuzzMs`.
  */
 function OuvertureBuzzers({ ouvreMs, decalageMs }: { ouvreMs: number | null; decalageMs: number }) {
   const t = useTranslations('ecran.blind');

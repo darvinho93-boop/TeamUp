@@ -2105,6 +2105,12 @@
   font-family: var(--tu-font-display);
 }
 
+/* Le prénom de celui qui a buzzé (2026-12-15) : un prénom long passe à la ligne plutôt que de
+   sortir de l'écran. */
+.tu-stage-blind__prenom {
+  overflow-wrap: anywhere;
+}
+
 .tu-stage-blind__reponse {
   font-family: var(--tu-font-display);
   overflow-wrap: anywhere;

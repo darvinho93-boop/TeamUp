@@ -1205,11 +1205,9 @@ describe('le blind test, touche par touche', () => {
     return e;
   };
 
-  it('se lance seulement quand chaque équipe qui a des joueurs a son capitaine', () => {
+  it('se lance sans capitaine : tout le monde buzze (2026-12-15)', () => {
     const intro = etat({ scene: 'intro', manche_id: 'bt' }, [{ ...blind(), statut: 'a_venir' }]);
-    expect(etape(intro, { type: 'commencer' })).toBeNull();
-    intro.equipes[0]!.capitaine = 'Alice';
-    intro.equipes[1]!.capitaine = 'Bruno';
+    for (const equipe of intro.equipes) equipe.capitaine = null;
     expect(etape(intro, { type: 'commencer' })).toMatchObject({
       pilotage: { scene: 'jeu', passage_id: 'b1', etape: 'pret' },
       passage: { id: 'b1', statut: 'en_cours' },
@@ -1217,12 +1215,7 @@ describe('le blind test, touche par touche', () => {
     });
   });
 
-  it('sans réseau, se lance quand même sans capitaine, et la régie buzze pour une équipe', () => {
-    const intro = etat({ scene: 'intro', manche_id: 'bt' }, [{ ...blind(), statut: 'a_venir' }]);
-    expect(etape(intro, { type: 'commencer', sansBuzzers: true })).toMatchObject({
-      pilotage: { scene: 'jeu', passage_id: 'b1', etape: 'pret' },
-      manche: { id: 'bt', statut: 'en_cours' },
-    });
+  it('la régie buzze pour une équipe, même sans aucun capitaine', () => {
     const ecoute = enJeu('ecoute');
     for (const equipe of ecoute.equipes) equipe.capitaine = null;
     expect(

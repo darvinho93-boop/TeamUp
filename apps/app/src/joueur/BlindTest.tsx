@@ -13,27 +13,26 @@ const MARGE_OUVERTURE_MS = 150;
 /** Le compte à rebours avance à ce pas. */
 const PAS_MS = 200;
 /**
- * Les étapes d'un titre où le capitaine garde son bouton à la même place (2026-12-13) : il ne voit
+ * Les étapes d'un titre où le joueur garde son bouton à la même place (2026-12-13) : il ne voit
  * plus la page changer sous son doigt au départ de la musique.
  */
 const ETAPES_DU_BOUTON: readonly (string | null)[] = ['pret', 'ecoute', 'buzz', 'pause'];
 
 /**
- * Blind test au téléphone (2026-11-15) : pendant l'écoute, le capitaine d'une équipe qui a encore
- * la main a un gros bouton BUZZ ; ses coéquipiers lui soufflent le titre. La base dit qui a buzzé
- * le premier ; cet écran affiche ce qu'elle renvoie, et ne reçoit jamais la musique ni la réponse.
+ * Blind test au téléphone (2026-11-15) : pendant l'écoute, chaque joueur d'une équipe qui a encore
+ * la main a un gros bouton BUZZ (le capitaine seul jusqu'au 2026-12-15) ; celui qui buzze répond.
+ * La base dit qui a buzzé le premier ; cet écran affiche ce qu'elle renvoie, et ne reçoit jamais
+ * la musique ni la réponse.
  */
 export function BlindTest({
   code,
   blind: b,
-  capitaine,
   decalageMs = 0,
   remplacer,
   relire,
 }: {
   code: string;
   blind: BlindJoueur;
-  capitaine: boolean;
   /** L'écart entre l'horloge du téléphone et celle de la base. */
   decalageMs?: number;
   remplacer: (etat: EtatJoueur) => void;
@@ -73,7 +72,7 @@ export function BlindTest({
   const ouvert =
     ouvreMs === null
       ? b.peut_buzzer
-      : capitaine && !b.bloquee && b.equipe !== null && attenteS !== null && attenteS <= 0;
+      : !b.bloquee && b.equipe !== null && attenteS !== null && attenteS <= 0;
 
   async function buzzer() {
     if (envoi || !ouvert) return;
@@ -101,28 +100,37 @@ export function BlindTest({
 
   if (b.equipe === null) return <p className="tu-quiz__statut">{t('sansEquipe')}</p>;
 
+  // Son équipe a la main : par lui (c'est lui qui répond), par un coéquipier, ou par la régie.
   const aLaMain = b.etape === 'buzz' && b.buzz === b.equipe;
+  const moi = aLaMain && b.moi === true;
+  const prenom = b.buzz_prenom ?? null;
   const statut = revele
     ? b.trouve_par === b.equipe
-      ? t('trouve')
+      ? b.trouve_prenom
+        ? t('trouvePar', { prenom: b.trouve_prenom })
+        : t('trouve')
       : t('revele')
-    : aLaMain
+    : moi
       ? t('aVous')
-      : b.etape === 'buzz'
-        ? t('autre')
-        : b.bloquee
-          ? t('bloquee')
-          : refus?.titre === b.titre && refus.cle === 'tard'
-            ? t('tropTard')
-            : refus?.titre === b.titre && refus.cle === 'tot' && !ouvert
-              ? t('tropTot')
-              : b.etape === 'pret'
-                ? t('pret')
-                : b.etape === 'ecoute' && !ouvert && ouvreMs !== null
-                  ? t('ecoutez')
-                  : capitaine
-                    ? t('aide')
-                    : t('coequipier');
+      : aLaMain
+        ? prenom
+          ? t('coequipierBuzz', { prenom })
+          : t('equipeALaMain')
+        : b.etape === 'buzz'
+          ? prenom && b.buzz !== null
+            ? t('autreBuzz', { prenom, numero: b.buzz })
+            : t('autre')
+          : b.bloquee
+            ? t('bloquee')
+            : refus?.titre === b.titre && refus.cle === 'tard'
+              ? t('tropTard')
+              : refus?.titre === b.titre && refus.cle === 'tot' && !ouvert
+                ? t('tropTot')
+                : b.etape === 'pret'
+                  ? t('pret')
+                  : b.etape === 'ecoute' && !ouvert && ouvreMs !== null
+                    ? t('ecoutez')
+                    : t('aide');
 
   return (
     <div className="tu-quiz" data-testid="blind-joueur" data-etape={b.etape ?? ''}>
@@ -133,7 +141,7 @@ export function BlindTest({
           </span>
         </div>
       )}
-      {capitaine && ETAPES_DU_BOUTON.includes(b.etape) && (
+      {ETAPES_DU_BOUTON.includes(b.etape) && (
         <button
           type="button"
           className={cx('tu-buzzer', ouvert && 'tu-buzzer--pret')}

@@ -116,12 +116,10 @@ export type Commande =
   /** L'ordre tiré par la régie (lot 13) : les ids des passages de la manche, dans l'ordre. */
   | { type: 'tirerOrdre'; passages: string[] }
   /** Le mode du Quiz ou de la Surenchère, choisi au lancement de la manche. */
-  /** `sansBuzzers` : le Blind test malgré une équipe sans capitaine (réseau en panne, 2026-11-30). */
   /** `groupes` : ceux du Ciné-mime, tirés par la régie au lancement (2026-12-15). */
   | {
       type: 'commencer';
       mode?: ModeExplication;
-      sansBuzzers?: boolean;
       groupes?: GroupesCinemime;
     }
   | { type: 'pointsCommuns'; action: ActionPointsCommuns }
@@ -602,16 +600,10 @@ export function calculerEtape(
           ecriture.pilotage = { ...base, passage_id: premier.id, etape: 'theme' };
           ecriture.passage = { id: premier.id, statut: 'en_cours' };
         } else if (manche.jeu === 'blind') {
-          // Le capitaine de chaque équipe tient le buzzer : comme les jetons, un par équipe. Sans
-          // lui (aucun téléphone ne joint l'app), la régie peut buzzer à la place de l'équipe.
+          // Tout joueur qui a une équipe buzze (2026-12-15) : rien à vérifier avant de lancer. La
+          // régie buzze pour une équipe dont un invité n'a pas de téléphone.
           const premier = passageSuivant(manche);
           if (!premier) return null;
-          if (
-            manche.statut === 'a_venir' &&
-            capitainesManquants(etat).length > 0 &&
-            !commande.sansBuzzers
-          )
-            return null;
           ecriture.pilotage = { ...base, passage_id: premier.id, etape: 'pret' };
           ecriture.passage = { id: premier.id, statut: 'en_cours' };
         } else if (manche.jeu === 'portrait') {
