@@ -117,8 +117,9 @@
   font-weight: 700;
 }
 
-/* Les pictogrammes : un trait d'encre, une teinte d'accent, un trait barré. */
-.tu-picto {
+/* Les dessins : un trait d'encre, une teinte d'accent, un trait barré. Pas `.tu-picto`, qui est
+   le pictogramme de la marque : le même nom lui retirait sa taille, partout (2026-12-14). */
+.tu-dessin {
   display: block;
   width: 100%;
   height: 100%;
@@ -130,22 +131,22 @@
   stroke-width: var(--tu-expl-picto-trait);
 }
 
-.tu-picto__a {
+.tu-dessin__a {
   fill: var(--tu-picto-accent);
   stroke: none;
 }
 
-.tu-picto__trait-a {
+.tu-dessin__trait-a {
   stroke: var(--tu-success);
   stroke-width: calc(var(--tu-expl-picto-trait) * 1.4);
 }
 
-.tu-picto__barre {
+.tu-dessin__barre {
   stroke: var(--tu-picto-barre);
   stroke-width: calc(var(--tu-expl-picto-trait) * 1.6);
 }
 
-.tu-picto__pointilles {
+.tu-dessin__pointilles {
   stroke-dasharray: 3 5;
   opacity: 0.5;
 }
