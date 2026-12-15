@@ -2096,8 +2096,19 @@ function Photo({ etat, manche }: Props & { manche: MancheSalle }) {
         testId="theme-photo"
         textes={texteParLangue(passage.public, 'theme', etat.evenement.langues)}
       />
+      {/* Qui choisit, et ce qui suit un thème vide (lot B, 2026-12-15). */}
+      {etape === 'theme' && photos.length > 0 && (
+        <p className="tu-stage__m tu-stage-photo__consigne" data-testid="photo-consigne">
+          {t('choixPhoto')}
+        </p>
+      )}
       {photos.length === 0 ? (
-        <p className="tu-stage__l tu-stage-centre">{t('aucunePhoto')}</p>
+        <div className="tu-stage-centre">
+          <p className="tu-stage__l">{t('aucunePhoto')}</p>
+          {passage.ordre < manche.passages.length && (
+            <p className="tu-stage__m tu-stage__muted">{t('themeSuivantPhoto')}</p>
+          )}
+        </div>
       ) : (
         <ul
           ref={grille}

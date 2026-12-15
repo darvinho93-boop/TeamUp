@@ -75,6 +75,7 @@ import {
 } from '@/lib/reponses-expliquees';
 import { reglageDe } from '@/lib/sons';
 import { useMusiquesDuJeu } from '@/ecran/useMusiquesDuJeu';
+import { usePhotosSignees } from '@/ecran/usePhotosSignees';
 import { supabaseNavigateur } from '@/lib/supabase-navigateur';
 import type { Json } from '@/types/base';
 import {
@@ -2460,14 +2461,16 @@ function PanneauPhoto({ etat, manche, agir }: PanneauProps) {
   const t = useTranslations('regie.pilotage');
   const tp = useTranslations('regie.pilotage.photo');
   const passage = passageCourant(etat);
+  const urls = usePhotosSignees((passage?.photos ?? []).map((ph) => ph.chemin));
   if (!passage) return null;
 
   const etape = etat.pilotage.etape as EtapePhoto;
   const langue = etat.evenement.langues[0] ?? 'fr';
   const theme = texteParLangue(passage.public, 'theme', [langue])[0]?.texte ?? '—';
+  // Chaque photo avec son équipe : l'animateur choisit la photo, pas un nom (lot B, 2026-12-15).
   const envoyeuses = (passage.photos ?? []).flatMap((ph) => {
     const equipe = equipeDe(etat, ph.equipe_id);
-    return equipe ? [equipe] : [];
+    return equipe ? [{ equipe, chemin: ph.chemin }] : [];
   });
   const gagnante = etat.equipes.find((e) => e.numero === passage.resultat['equipe_gagnante']);
   const fini = etape === 'gagnante' || etape === 'aucune';
@@ -2484,18 +2487,27 @@ function PanneauPhoto({ etat, manche, agir }: PanneauProps) {
       {etape === 'theme' && (
         <fieldset className="tu-regie__choices">
           <legend className="tu-field__label">{tp('designer')}</legend>
-          {envoyeuses.map((e) => (
-            <BoutonConfirme
-              key={e.id}
-              variant="ghost"
-              confirmation={t('confirmer', { action: tp('gagnante', { equipe: e.nom }) })}
-              onConfirm={() =>
-                agir({ type: 'photo', action: { type: 'gagnante', equipe: e.numero } })
-              }
-            >
-              {e.nom}
-            </BoutonConfirme>
-          ))}
+          <ul className="tu-regie-photos" data-testid="regie-photos">
+            {envoyeuses.map(({ equipe: e, chemin }) => (
+              <li key={e.id} className="tu-regie-photo">
+                {urls[chemin] ? (
+                  // Miniature d'une URL signée (session de l'animateur), comme au suivi des photos.
+                  <img className="tu-regie-photo__image" src={urls[chemin]} alt="" />
+                ) : (
+                  <span className="tu-regie-photo__image tu-regie-photo__image--vide" />
+                )}
+                <BoutonConfirme
+                  variant="ghost"
+                  confirmation={t('confirmer', { action: tp('gagnante', { equipe: e.nom }) })}
+                  onConfirm={() =>
+                    agir({ type: 'photo', action: { type: 'gagnante', equipe: e.numero } })
+                  }
+                >
+                  {e.nom}
+                </BoutonConfirme>
+              </li>
+            ))}
+          </ul>
           <BoutonConfirme
             variant="ghost"
             confirmation={t('confirmer', { action: tp('aucune') })}

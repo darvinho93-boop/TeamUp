@@ -170,6 +170,11 @@ test('une photo prise hors réseau part seule au retour du réseau, puis passe �
   const theme = ecran.locator('[data-scene="photo2"][data-etape="theme"]');
   await expect(theme).toBeVisible({ timeout: 5000 });
   await expect(theme.getByTestId('photo').locator('img')).toBeVisible({ timeout: 5000 });
+  // Qui choisit, à l'écran ; la photo de chaque équipe, à la régie (lot B, 2026-12-15).
+  await expect(theme.getByTestId('photo-consigne')).toHaveText(
+    'Aux héros de la fête de choisir leur photo préférée !',
+  );
+  await expect(regie.getByTestId('regie-photos').locator('img')).toBeVisible({ timeout: 5000 });
 
   const { data: equipe } = await service.from('equipes').select('nom').eq('id', equipeId).single();
   const nom = equipe!['nom'] as string;

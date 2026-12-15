@@ -1956,6 +1956,13 @@
   list-style: none;
 }
 
+/* Qui choisit la photo gagnante (lot B, 2026-12-15). */
+.tu-stage-photo__consigne {
+  margin: 0;
+  color: var(--tu-text);
+  font-weight: 700;
+}
+
 .tu-stage-photo {
   display: flex;
   flex-direction: column;

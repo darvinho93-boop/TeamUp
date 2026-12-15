@@ -725,7 +725,7 @@
         "envois": "{n, plural, =0 {No photos on this theme} one {# photo on this theme} other {# photos on this theme}}",
         "designer": "The winner, chosen by the guests of honour",
         "gagnante": "Winner: {equipe}",
-        "aucune": "No winner",
+        "aucune": "Skip this theme with no winner",
         "sansGagnante": "No winner on this theme",
         "suivant": "Next theme"
       },
@@ -1177,6 +1177,8 @@
     "leMot": "The word",
     "themePhoto": "Theme {n} of {total}",
     "aucunePhoto": "No photos on this theme",
+    "choixPhoto": "Over to the guests of honour: pick your favourite photo!",
+    "themeSuivantPhoto": "On to the next theme!",
     "photoDe": "Photo: {equipe}",
     "gagnante": "The winner!",
     "duelProchain": "Who will face off?",

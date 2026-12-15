@@ -725,7 +725,7 @@
         "envois": "{n, plural, =0 {Aucune photo sur ce thème} one {# photo sur ce thème} other {# photos sur ce thème}}",
         "designer": "La gagnante, désignée par les héros de la fête",
         "gagnante": "Gagnante : {equipe}",
-        "aucune": "Aucune gagnante",
+        "aucune": "Passer ce thème sans gagnante",
         "sansGagnante": "Pas de gagnante sur ce thème",
         "suivant": "Thème suivant"
       },
@@ -1177,6 +1177,8 @@
     "leMot": "Le mot",
     "themePhoto": "Thème {n} sur {total}",
     "aucunePhoto": "Aucune photo sur ce thème",
+    "choixPhoto": "Aux héros de la fête de choisir leur photo préférée !",
+    "themeSuivantPhoto": "Place au thème suivant !",
     "photoDe": "Photo : {equipe}",
     "gagnante": "La gagnante !",
     "duelProchain": "Qui va s'affronter ?",
