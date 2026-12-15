@@ -10,8 +10,9 @@ import {
 } from './base';
 
 /**
- * Blind test (2026-11-15) : le buzzer du capitaine, tranché par la base. De plusieurs capitaines
- * qui buzzent ensemble, un seul gagne ; ce que voit un téléphone ne contient jamais la réponse.
+ * Blind test (2026-11-15) : le buzzer, tranché par la base. Tout joueur qui a une équipe buzze
+ * depuis le 2026-12-15 (le capitaine seul avant) ; de plusieurs joueurs qui buzzent ensemble, un
+ * seul gagne ; ce que voit un téléphone ne contient jamais la réponse.
  */
 const avecBase = describe.skipIf(!baseDisponible);
 
@@ -22,12 +23,12 @@ const equipes: Record<number, string> = {};
 const jeton = (nom: string) => `blind-${evenement.id}-${nom}`;
 const CAPITAINES = ['Alice', 'Bruno', 'Chloé'] as const;
 
-async function ajouterJoueur(nom: string, equipe: number, capitaine: boolean) {
+async function ajouterJoueur(nom: string, equipe: number | null, capitaine: boolean) {
   const { error } = await clientService()
     .from('joueurs')
     .insert({
       evenement_id: evenement.id,
-      equipe_id: equipes[equipe],
+      equipe_id: equipe === null ? null : equipes[equipe],
       prenom: nom,
       langue: 'fr',
       capitaine,
@@ -58,9 +59,23 @@ async function ecoute(resultat: Record<string, unknown> = {}, departIlYAS = 6) {
 }
 
 const buzzer = (nom: string) =>
-  appeler<{ equipe: number }>(clientService(), 'buzzer_blind', {
+  appeler<{ equipe: number; prenom?: string }>(clientService(), 'buzzer_blind', {
     p_jeton_hash: hacher(jeton(nom)),
   });
+
+/** Ce que la base a gardé du titre en cours. */
+async function resultatDuTitre() {
+  const { data } = await clientService()
+    .from('passages')
+    .select('resultat')
+    .eq('id', titre)
+    .single();
+  return data!['resultat'] as {
+    buzz?: number;
+    ecoute_ms?: number;
+    buzz_par?: { id: string; prenom: string } | null;
+  };
+}
 
 beforeAll(async () => {
   if (!baseDisponible) return;
@@ -94,27 +109,70 @@ beforeAll(async () => {
 
   for (const [i, nom] of CAPITAINES.entries()) await ajouterJoueur(nom, i + 1, true);
   await ajouterJoueur('David', 1, false);
+  // Inscrite, pas encore placée dans une équipe (lot 14).
+  await ajouterJoueur('Eva', null, false);
 });
 
 afterAll(() => (baseDisponible ? supprimerEvenements([evenement.id]) : undefined));
 
 avecBase('le buzzer du blind test', () => {
-  it('n’est pas ouvert sans compte, ni à un joueur qui n’est pas capitaine', async () => {
+  it('n’est pas ouvert sans compte, ni à un joueur sans équipe', async () => {
     await ecoute();
     const { erreur: anon } = await appeler(clientAnon(), 'buzzer_blind', {
       p_jeton_hash: hacher(jeton('Alice')),
     });
     expect(anon).not.toBeNull();
-    expect((await buzzer('David')).erreur).toMatch(/pas capitaine/);
+    expect((await buzzer('Eva')).erreur).toMatch(/sans équipe/);
     expect((await buzzer('Inconnu')).erreur).toMatch(/session inconnue/);
+    // Rien n'a été écrit : le titre attend toujours un buzz.
+    expect((await resultatDuTitre()).buzz).toBeUndefined();
   });
 
-  it('de trois capitaines qui buzzent ensemble, un seul gagne ; les autres ont « trop tard »', async () => {
+  it('s’ouvre à un joueur qui n’est pas capitaine, et garde son prénom (2026-12-15)', async () => {
+    await ecoute();
+    const { data, erreur } = await buzzer('David');
+    expect(erreur).toBeNull();
+    expect(data).toMatchObject({ equipe: 1, prenom: 'David' });
+    const { data: david } = await clientService()
+      .from('joueurs')
+      .select('id')
+      .eq('evenement_id', evenement.id)
+      .eq('prenom', 'David')
+      .single();
+    expect((await resultatDuTitre()).buzz_par).toEqual({ id: david!['id'], prenom: 'David' });
+
+    // Son téléphone sait que c'est lui ; sa capitaine et les autres équipes, qui a buzzé.
+    const blindDe = async (nom: string) =>
+      (
+        await appeler<{ blind: Record<string, unknown> }>(clientService(), 'etat_joueur', {
+          p_jeton_hash: hacher(jeton(nom)),
+        })
+      ).data!.blind;
+    expect(await blindDe('David')).toMatchObject({
+      etape: 'buzz',
+      buzz: 1,
+      buzz_prenom: 'David',
+      moi: true,
+    });
+    expect(await blindDe('Alice')).toMatchObject({ buzz: 1, buzz_prenom: 'David', moi: false });
+    expect(await blindDe('Bruno')).toMatchObject({ buzz: 1, buzz_prenom: 'David', moi: false });
+  });
+
+  it('de deux joueurs de la même équipe qui buzzent ensemble, un seul gagne', async () => {
     await ecoute({}, 7);
-    const resultats = await Promise.all(CAPITAINES.map((nom) => buzzer(nom)));
+    const resultats = await Promise.all(['Alice', 'David'].map((nom) => buzzer(nom)));
+    expect(resultats.filter((r) => r.erreur === null)).toHaveLength(1);
+    expect(resultats.filter((r) => /trop tard/.test(r.erreur ?? ''))).toHaveLength(1);
+    const gagnant = resultats.find((r) => r.erreur === null)!.data!.prenom;
+    expect((await resultatDuTitre()).buzz_par?.prenom).toBe(gagnant);
+  });
+
+  it('de quatre joueurs de trois équipes qui buzzent ensemble, un seul gagne ; les autres ont « trop tard »', async () => {
+    await ecoute({}, 7);
+    const resultats = await Promise.all([...CAPITAINES, 'David'].map((nom) => buzzer(nom)));
     const gagnants = resultats.filter((r) => r.erreur === null);
     expect(gagnants).toHaveLength(1);
-    expect(resultats.filter((r) => /trop tard/.test(r.erreur ?? ''))).toHaveLength(2);
+    expect(resultats.filter((r) => /trop tard/.test(r.erreur ?? ''))).toHaveLength(3);
     const numero = gagnants[0]!.data!.equipe;
 
     const service = clientService();
@@ -129,16 +187,23 @@ avecBase('le buzzer du blind test', () => {
       .select('resultat')
       .eq('id', titre)
       .single();
-    const resultat = passage!['resultat'] as { buzz: number; ecoute_ms: number };
+    const resultat = passage!['resultat'] as {
+      buzz: number;
+      ecoute_ms: number;
+      buzz_par: { prenom: string };
+    };
     expect(resultat.buzz).toBe(numero);
+    expect(resultat.buzz_par.prenom).toBe(gagnants[0]!.data!.prenom);
     // L'écoute faite jusqu'au buzz (environ 7 s) est gardée : la musique reprendra de là.
     expect(resultat.ecoute_ms).toBeGreaterThanOrEqual(6500);
     expect(resultat.ecoute_ms).toBeLessThan(10_000);
   });
 
-  it('refuse une équipe bloquée sur ce titre, et tout buzz une fois l’extrait écoulé', async () => {
+  it('refuse toute une équipe bloquée sur ce titre, et tout buzz une fois l’extrait écoulé', async () => {
     await ecoute({ bloquees: [1] });
     expect((await buzzer('Alice')).erreur).toMatch(/bloquée/);
+    // Le coéquipier aussi : c'est l'équipe qui est bloquée, pas celui qui s'est trompé.
+    expect((await buzzer('David')).erreur).toMatch(/bloquée/);
     expect((await buzzer('Bruno')).erreur).toBeNull();
 
     await ecoute({}, 31);

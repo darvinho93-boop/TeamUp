@@ -147,9 +147,20 @@ export interface BlindJoueur {
   equipe: number | null;
   /** L'équipe qui a la main, pendant `buzz`. */
   buzz: number | null;
+  /**
+   * Celui qui a buzzé, pendant `buzz` (2026-12-15) : son prénom, et `moi` si c'est ce joueur.
+   * Absents sans la migration, `null` pour un buzz de la régie.
+   */
+  buzz_prenom?: string | null;
+  moi?: boolean;
   trouve_par: number | null;
+  /** Le prénom de celui qui a trouvé ; absent sans la migration du 2026-12-15. */
+  trouve_prenom?: string | null;
   bloquee: boolean;
-  /** Le capitaine, pendant l'écoute, d'une équipe qui a encore la main, buzzers ouverts. */
+  /**
+   * Pendant l'écoute, buzzers ouverts : tout joueur d'une équipe qui a encore la main (le
+   * capitaine seul avant la migration du 2026-12-15).
+   */
   peut_buzzer: boolean;
   /**
    * Pendant l'écoute, l'instant (heure de la base) où les buzzers s'ouvrent, après le temps
@@ -286,8 +297,11 @@ export type RefusQuiz = 'session' | 'fermee' | 'spectateur' | 'elimine' | 'deja'
 /** Refus d'une mise en mode jetons, dans l'ordre où la base les vérifie. */
 export type RefusMise = 'session' | 'fermee' | 'capitaine' | 'deja' | 'temps' | 'invalide';
 
-/** Refus d'un buzz du blind test : une autre équipe a buzzé avant, ou l'extrait est fini. */
-export type RefusBuzz = 'session' | 'capitaine' | 'tard' | 'tot' | 'bloquee';
+/**
+ * Refus d'un buzz du blind test : quelqu'un a buzzé avant, l'extrait est fini, l'écoute minimale
+ * n'est pas atteinte, l'équipe est bloquée, ou le joueur n'a pas d'équipe.
+ */
+export type RefusBuzz = 'session' | 'equipe' | 'tard' | 'tot' | 'bloquee';
 
 /** Refus d'un vote du Portrait mystère (2026-11-18), dans l'ordre où la base les vérifie. */
 export type RefusPortrait = 'session' | 'capitaine' | 'ferme' | 'eliminee' | 'trouve' | 'carte';

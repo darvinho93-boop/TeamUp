@@ -277,12 +277,13 @@ export async function motSurenchere(
 }
 
 /**
- * Blind test (2026-11-15) : le capitaine de ce cookie buzze. Rien ne précède l'appel à la base
+ * Blind test (2026-11-15) : le joueur de ce cookie buzze (tout joueur qui a une équipe depuis le
+ * 2026-12-15, le capitaine seul avant). Rien ne précède l'appel à la base
  * (2026-12-01) : elle vérifie elle-même la session, et relire l'état avant elle retardait chaque
  * buzz d'une durée variable, ce qui pouvait en faire perdre un parti le premier. Elle tranche
  * seule, sous le verrou
  * du pilotage (premier arrivé, extrait encore en cours, équipe pas bloquée) ; tout le monde relit
- * aussitôt (signal `relire`) : l'écran montre l'équipe, les téléphones ferment leur buzzer.
+ * aussitôt (signal `relire`) : l'écran montre qui a buzzé, les téléphones ferment leur buzzer.
  */
 export async function buzzerBlind(
   code: string,
@@ -300,8 +301,9 @@ export async function buzzerBlind(
         ? 'tot'
         : /bloquée/.test(error.message)
           ? 'bloquee'
-          : /pas capitaine/.test(error.message)
-            ? 'capitaine'
+          : // « pas capitaine » : une base sans la migration du 2026-12-15.
+            /sans équipe|pas capitaine/.test(error.message)
+            ? 'equipe'
             : /session/.test(error.message)
               ? 'session'
               : null;
