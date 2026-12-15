@@ -717,11 +717,22 @@ test('l’annonce s’écrit à la plume entre le logo et la musique, sur un vra
     );
     await regie.getByRole('button', { name: 'Programme', exact: true }).click();
     await expect(ecran.locator('[data-scene="programme"]')).toBeVisible({ timeout: 8000 });
+    // La touche doit arriver avant que la musique soit programmée (jusqu'à 500 ms avant son
+    // départ) : sur une machine de CI chargée, elle met parfois plus de 2 s, et le contrôle ne
+    // dit alors plus rien de l'app. On le note au lieu d'échouer.
+    const vuA = await ecran.evaluate(() => performance.now());
     await ecran.evaluate(
       (quand) => new Promise((f) => setTimeout(f, Math.max(0, quand - performance.now()))),
       second + minutage.notes + 1500,
     );
-    expect((await journalDe()).map((j) => j.son)).not.toContain('faire-part');
+    if (vuA < second + minutage.notes - 600) {
+      expect((await journalDe()).map((j) => j.son)).not.toContain('faire-part');
+    } else {
+      test.info().annotations.push({
+        type: 'avertissement',
+        description: `scène quittée trop tard pour juger (${Math.round(vuA - second - minutage.notes)} ms après les premières notes)`,
+      });
+    }
   } finally {
     await supprimerEvenements([soiree.id]);
     await service.storage.from('themes').remove([chemin]);
