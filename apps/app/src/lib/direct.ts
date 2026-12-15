@@ -28,12 +28,27 @@ export function etalementMs(capitainesEnDirect: boolean): number {
   return capitainesEnDirect ? 0 : ETALEMENT_MS;
 }
 
-/** Ce téléphone suit-il la partie en direct ? Un capitaine, toujours. */
-export function estEnDirect(etat: {
+interface EtatDuRythme {
   evenement: Pick<EtatJoueur['evenement'], 'capitaines_en_direct'>;
-  joueur: Pick<EtatJoueur['joueur'], 'capitaine'>;
-}): boolean {
-  return !etat.evenement.capitaines_en_direct || etat.joueur.capitaine;
+  manche?: Pick<NonNullable<EtatJoueur['manche']>, 'jeu'> | null;
+}
+
+/**
+ * Seuls les capitaines sont-ils en direct, en ce moment ? Dans une soirée qui le demande, sauf
+ * pendant un Blind test (2026-12-15) : tout le monde y buzze, et un téléphone qui relit toutes
+ * les 15 à 20 s ne verrait la musique partir qu'après coup. Le téléphone d'un non-capitaine passe
+ * en direct à sa relecture qui suit la présentation du jeu ; sur un petit PC, à une centaine de
+ * téléphones, le ralentissement du 2026-12-01 revient le temps du Blind test.
+ */
+export function seulsLesCapitaines(etat: EtatDuRythme): boolean {
+  return !!etat.evenement.capitaines_en_direct && etat.manche?.jeu !== 'blind';
+}
+
+/** Ce téléphone suit-il la partie en direct ? Un capitaine, toujours. */
+export function estEnDirect(
+  etat: EtatDuRythme & { joueur: Pick<EtatJoueur['joueur'], 'capitaine'> },
+): boolean {
+  return !seulsLesCapitaines(etat) || etat.joueur.capitaine;
 }
 
 /** L'attente avant la prochaine relecture ; `hasard` entre 0 et 1. */

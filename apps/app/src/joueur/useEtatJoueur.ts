@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { estEnDirect, etalementMs, prochaineRelectureMs } from '@/lib/direct';
+import { estEnDirect, etalementMs, prochaineRelectureMs, seulsLesCapitaines } from '@/lib/direct';
 import type { EtatJoueur } from '@/lib/partie';
 import { supabaseNavigateur } from '@/lib/supabase-navigateur';
 
@@ -43,7 +43,7 @@ export function useEtatJoueur(code: string, initial: EtatJoueur) {
   const relireRef = useRef<() => Promise<void>>(async () => {});
   const evenementId = etat.evenement.id;
   const enDirect = estEnDirect(etat);
-  const etalementMax = etalementMs(!!etat.evenement.capitaines_en_direct);
+  const etalementMax = etalementMs(seulsLesCapitaines(etat));
   // Le même, lu par la minuterie : elle règle la relecture suivante sans relancer son effet.
   const enDirectRef = useRef(enDirect);
 

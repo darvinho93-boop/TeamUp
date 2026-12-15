@@ -7,11 +7,13 @@ import {
   PERIODE_MAX_MS,
   PERIODE_MIN_MS,
   prochaineRelectureMs,
+  seulsLesCapitaines,
 } from '../src/lib/direct';
 
-const etat = (capitaine: boolean, capitaines_en_direct?: true) => ({
+const etat = (capitaine: boolean, capitaines_en_direct?: true, jeu?: 'blind' | 'qcm2') => ({
   evenement: capitaines_en_direct ? { capitaines_en_direct } : {},
   joueur: { capitaine },
+  manche: jeu ? { jeu } : null,
 });
 
 describe('qui suit la partie en direct', () => {
@@ -23,6 +25,15 @@ describe('qui suit la partie en direct', () => {
   it('les capitaines seulement, dans une soirée qui le demande', () => {
     expect(estEnDirect(etat(true, true))).toBe(true);
     expect(estEnDirect(etat(false, true))).toBe(false);
+    expect(estEnDirect(etat(false, true, 'qcm2'))).toBe(false);
+  });
+
+  it('tout le monde pendant un Blind test, où chacun buzze (2026-12-15)', () => {
+    expect(estEnDirect(etat(false, true, 'blind'))).toBe(true);
+    expect(seulsLesCapitaines(etat(false, true, 'blind'))).toBe(false);
+    // La rafale de relectures s'étale alors comme dans une soirée ordinaire.
+    expect(etalementMs(seulsLesCapitaines(etat(true, true, 'blind')))).toBe(ETALEMENT_MS);
+    expect(etalementMs(seulsLesCapitaines(etat(true, true, 'qcm2')))).toBe(0);
   });
 });
 
