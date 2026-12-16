@@ -13,11 +13,33 @@
 import Section from './Section.astro';
 import temoignages from '../../data/temoignages.json';
 
-type Avis = (typeof temoignages)[number];
+/** Un avis du fichier ; les champs facultatifs sont décrits dans TEMOIGNAGES.md. */
+interface Avis {
+  citation: string;
+  auteur: string;
+  evenement: string;
+  source: string;
+  publie: boolean;
+  structure?: string;
+  lien?: string;
+  onglet?: string;
+  complet?: string[];
+  capture?: { src: string; largeur: number; hauteur: number; texte: string };
+  video?: {
+    src: string;
+    affiche: string;
+    soustitres: string;
+    duree: string;
+    largeur: number;
+    hauteur: number;
+  };
+}
 
 /** Les avis publiés, rangés par événement, dans l'ordre du fichier. */
 const cartes: { premier: Avis; avis: Avis[] }[] = [];
-for (const avis of temoignages) {
+/** Vérifié à la compilation : une entrée mal formée du fichier est une erreur. */
+const fichier: Avis[] = temoignages;
+for (const avis of fichier) {
   if (!avis.publie) continue;
   const carte = cartes.find(
     ({ premier }) => premier.evenement === avis.evenement && premier.structure === avis.structure,
@@ -35,7 +57,12 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
   structure: premier.structure,
   lien: premier.lien,
   evenement: premier.evenement,
+  /** Le nom court de l'onglet : plusieurs doivent tenir sur une ligne de téléphone. */
+  onglet: premier.onglet ?? premier.evenement,
   complet: avis.length === 1 ? premier.complet : undefined,
+  /** La preuve, montrée à la demande : la vidéo du témoignage, ou le message reçu. */
+  video: avis.length === 1 ? premier.video : undefined,
+  capture: avis.length === 1 ? premier.capture : undefined,
 }));
 ---
 
@@ -55,7 +82,7 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
               aria-controls={vue.id}
               aria-current={i === 0 ? 'true' : 'false'}
             >
-              {vue.evenement}
+              {vue.onglet}
             </button>
           ))}
         </div>
@@ -88,7 +115,7 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
           <figure
             id={vue.id}
             class:list={['tu-panel', 'quote', vue.carrousel && 'carrousel']}
-            data-evenement
+            data-evenement={vue.evenement}
             data-temoignage
           >
             {vue.carrousel ? (
@@ -127,30 +154,110 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
                   «&nbsp;{vue.avis[0]?.citation}&nbsp;»
                 </blockquote>
                 {vue.complet && (
-                  <>
-                    <blockquote
-                      class="quote__text quote__complet"
-                      id={`${vue.id}-complet`}
-                      data-temoignage-complet
-                      hidden
-                    >
-                      {/* Une seule expression : des sauts de ligne laisseraient une espace
-                          de plus à côté des guillemets. */}
-                      {vue.complet.map((paragraphe, i, liste) => (
-                        <p>{`${i === 0 ? '« ' : ''}${paragraphe}${i === liste.length - 1 ? ' »' : ''}`}</p>
-                      ))}
-                    </blockquote>
-                    <button
-                      type="button"
-                      class="tu-arrow-link quote__suite"
-                      aria-expanded="false"
-                      aria-controls={`${vue.id}-complet`}
-                      data-temoignage-bouton
-                      hidden
-                    >
-                      Lire tout le message
+                  <blockquote
+                    class="quote__text quote__complet"
+                    id={`${vue.id}-complet`}
+                    data-temoignage-complet
+                    hidden
+                  >
+                    {/* Une seule expression : des sauts de ligne laisseraient une espace
+                        de plus à côté des guillemets. */}
+                    {vue.complet.map((paragraphe, i, liste) => (
+                      <p>{`${i === 0 ? '«\u00a0' : ''}${paragraphe}${i === liste.length - 1 ? '\u00a0»' : ''}`}</p>
+                    ))}
+                  </blockquote>
+                )}
+                {(vue.complet ?? vue.video ?? vue.capture) && (
+                  <div class="quote__actions">
+                    {vue.complet && (
+                      <button
+                        type="button"
+                        class="tu-arrow-link quote__suite"
+                        aria-expanded="false"
+                        aria-controls={`${vue.id}-complet`}
+                        data-temoignage-bouton
+                        data-libelle={
+                          vue.capture ? 'Lire tout le message' : 'Lire tout le témoignage'
+                        }
+                        hidden
+                      >
+                        {vue.capture ? 'Lire tout le message' : 'Lire tout le témoignage'}
+                      </button>
+                    )}
+                    {/* Sans script, le lien ouvre le fichier ; avec, une fenêtre par-dessus. */}
+                    {vue.video && (
+                      <a
+                        class="tu-arrow-link quote__suite"
+                        href={vue.video.src}
+                        aria-haspopup="dialog"
+                        data-media-lien
+                      >
+                        {`Voir la vidéo\u00a0· ${vue.video.duree}`}
+                      </a>
+                    )}
+                    {!vue.video && vue.capture && (
+                      <a
+                        class="tu-arrow-link quote__suite"
+                        href={vue.capture.src}
+                        aria-haspopup="dialog"
+                        data-media-lien
+                      >
+                        Voir le message reçu
+                      </a>
+                    )}
+                  </div>
+                )}
+                {(vue.video ?? vue.capture) && (
+                  <dialog
+                    class="media"
+                    data-theme="stage"
+                    data-media
+                    aria-label={
+                      vue.video
+                        ? `Vidéo du témoignage de ${vue.auteur ?? vue.structure}`
+                        : `Message reçu de ${vue.structure ?? vue.auteur}`
+                    }
+                  >
+                    <button type="button" class="media__fermer" data-media-fermer>
+                      <svg viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+                      </svg>
+                      Fermer
                     </button>
-                  </>
+                    {vue.video ? (
+                      <video
+                        class="media__contenu"
+                        src={vue.video.src}
+                        poster={vue.video.affiche}
+                        width={vue.video.largeur}
+                        height={vue.video.hauteur}
+                        style={`--media-ratio: ${vue.video.largeur} / ${vue.video.hauteur}`}
+                        controls
+                        playsinline
+                        preload="none"
+                      >
+                        <track
+                          kind="captions"
+                          src={vue.video.soustitres}
+                          srclang="fr"
+                          label="Français"
+                        />
+                      </video>
+                    ) : (
+                      vue.capture && (
+                        <img
+                          class="media__contenu"
+                          src={vue.capture.src}
+                          width={vue.capture.largeur}
+                          height={vue.capture.hauteur}
+                          style={`--media-ratio: ${vue.capture.largeur} / ${vue.capture.hauteur}`}
+                          alt={vue.capture.texte}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      )
+                    )}
+                  </dialog>
                 )}
               </>
             )}
@@ -245,7 +352,7 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
     const complet = carte.querySelector<HTMLElement>('[data-temoignage-complet]');
     if (!bouton || !extrait || !complet) return;
     bouton.setAttribute('aria-expanded', String(ouvrir));
-    bouton.textContent = ouvrir ? 'Réduire' : 'Lire tout le message';
+    bouton.textContent = ouvrir ? 'Réduire' : (bouton.dataset.libelle ?? 'Lire tout le message');
     extrait.hidden = ouvrir;
     complet.hidden = !ouvrir;
     carte.toggleAttribute('data-ouvert', ouvrir);
@@ -259,6 +366,32 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
     bouton.addEventListener('click', () =>
       deplier(carte, bouton.getAttribute('aria-expanded') !== 'true'),
     );
+  }
+
+  // La vidéo ou le message reçu, dans une fenêtre par-dessus la page. Sans script, le lien
+  // ouvre le fichier lui-même.
+  for (const lien of document.querySelectorAll<HTMLAnchorElement>('[data-media-lien]')) {
+    const fenetre = lien
+      .closest('[data-temoignage]')
+      ?.querySelector<HTMLDialogElement>('[data-media]');
+    if (!fenetre || typeof fenetre.showModal !== 'function') continue;
+    lien.addEventListener('click', (evenement) => {
+      evenement.preventDefault();
+      fenetre.showModal();
+      void fenetre
+        .querySelector('video')
+        ?.play()
+        .catch(() => undefined);
+    });
+    fenetre.querySelector('[data-media-fermer]')?.addEventListener('click', () => fenetre.close());
+    // Un appui à côté du contenu (sur le voile) referme aussi.
+    fenetre.addEventListener('click', (evenement) => {
+      if (evenement.target === fenetre) fenetre.close();
+    });
+    fenetre.addEventListener('close', () => {
+      fenetre.querySelector('video')?.pause();
+      lien.focus();
+    });
   }
 
   const demarrer = (racine: HTMLElement) => {
@@ -330,7 +463,8 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
     const planifier = () => {
       window.clearTimeout(minuteur);
       const deplie = evenements.vue?.hasAttribute('data-ouvert');
-      if (arrete || survol || focus || deplie || !visible || document.hidden) return;
+      const media = racine.querySelector('[data-media][open]');
+      if (arrete || survol || focus || deplie || media || !visible || document.hidden) return;
       minuteur = window.setTimeout(() => {
         avancer();
         planifier();
@@ -356,7 +490,7 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
       carte.setAttribute('aria-roledescription', 'événement');
       carte.setAttribute(
         'aria-label',
-        `${i + 1} sur ${cartes.length} : ${onglets[i]?.textContent?.trim() ?? ''}`,
+        `${i + 1} sur ${cartes.length} : ${carte.dataset.evenement ?? ''}`,
       );
     });
     evenements.remettre();
@@ -386,6 +520,10 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
     );
     for (const bouton of racine.querySelectorAll('[data-temoignage-bouton]')) {
       bouton.addEventListener('click', planifier);
+    }
+    // Le défilement attend que la fenêtre de la vidéo ou du message soit refermée.
+    for (const fenetre of racine.querySelectorAll('[data-media]')) {
+      fenetre.addEventListener('close', planifier);
     }
     pause.addEventListener('click', () => {
       arrete = !arrete;
@@ -515,6 +653,76 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
     border: none;
     background: none;
     cursor: pointer;
+  }
+
+  /* Lire tout, voir la vidéo ou le message reçu : côte à côte, l'un sous l'autre s'il le faut. */
+  .quote__actions {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--tu-space-6);
+  }
+
+  /* La vidéo ou le message reçu, par-dessus la page, sur le marine. */
+  .media {
+    max-width: calc(100vw - var(--tu-space-4));
+    max-height: calc(100dvh - var(--tu-space-4));
+    padding: var(--tu-space-3);
+    border: none;
+    border-radius: var(--tu-radius-lg);
+    background: var(--tu-bg);
+    color: var(--tu-text);
+    box-shadow: var(--tu-shadow-lift);
+  }
+
+  .media[open] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tu-space-3);
+  }
+
+  .media::backdrop {
+    background: var(--tu-voile);
+  }
+
+  .media__fermer {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-end;
+    gap: var(--tu-space-2);
+    min-height: var(--tu-tap-compact);
+    padding: 0 var(--tu-space-4);
+    border: var(--tu-border-width) solid var(--tu-border);
+    border-radius: var(--tu-radius-pill);
+    background: none;
+    color: var(--tu-text);
+    font: 600 var(--tu-size-sm) / 1 var(--tu-font-display);
+    cursor: pointer;
+  }
+
+  .media__fermer svg {
+    width: var(--tu-space-4);
+    height: var(--tu-space-4);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  /* Le plus grand qui tienne dans la fenêtre, proportions gardées (--media-ratio, d'après ses dimensions). */
+  .media__contenu {
+    display: block;
+    width: min(
+      30rem,
+      calc(100vw - var(--tu-space-4) - 2 * var(--tu-space-3)),
+      calc(
+        (100dvh - var(--tu-space-4) - 3 * var(--tu-space-3) - var(--tu-tap-compact)) *
+          var(--media-ratio)
+      )
+    );
+    height: auto;
+    aspect-ratio: var(--media-ratio);
+    border-radius: var(--tu-radius-md);
+    background: var(--tu-surface);
   }
 
   /* Leur display l'emporterait sur l'attribut hidden. */
@@ -708,8 +916,7 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
       grid-template-columns: minmax(0, 1fr);
     }
 
-    /* Une carte seule par ligne : bornée, sinon les lignes s'allongent trop sur tablette.
-           Sa largeur ne vient pas de son contenu (container-type) : on la donne. */
+    /* Une carte seule par ligne, bornée (lignes trop longues sur tablette) ; container-type : sa largeur se donne. */
     .evenements:not([data-pret]) .quote,
     .evenements:not([data-pret]) .quote:only-child {
       width: 100%;

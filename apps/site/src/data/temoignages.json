@@ -9,15 +9,22 @@
     "structure": "South Asian Events",
     "lien": "https://www.instagram.com/southasian_events/",
     "evenement": "Bar à jeux",
-    "source": "Message de Nisha & Flora (South Asian Events) après le Bar à jeux du 14/11/2026 : citation = trois extraits, coupes marquées (…) ; complet = 2e et 3e paragraphes en entier",
-    "publie": true
+    "source": "Message de Nisha & Flora (South Asian Events) après le Bar à jeux du 14/11/2026 : citation = trois extraits, coupes marquées (…) ; complet = 2e et 3e paragraphes en entier ; capture = le message reçu sur Instagram, rogné à la bulle (sans l’en-tête de la conversation ni le message suivant)",
+    "publie": true,
+    "capture": {
+      "src": "/temoignages/south-asian-events-message.webp",
+      "largeur": 800,
+      "hauteur": 1431,
+      "texte": "Capture du message Instagram de South Asian Events : « Hello l’équipe, Encore merci pour votre intervention lors de notre dernier bar à jeux ! Votre animation a fait l’unanimité auprès de tous nos participants avec une ambiance conviviale, dynamique et pleine de bonne humeur. Le quiz a particulièrement marqué les esprits et a été un véritable moment de partage et de complicité. Vous avez été une très belle découverte pour nous tous et on n’hésitera pas à vous recommander ! Très belle continuation et on espère avoir l’occasion de collaborer à nouveau avec vous lors de prochains événements :) Nisha & Flora, South Asian Events »"
+    }
   },
   {
     "citation": "Le déroulement du jeu était fluide, tant sur le plan logistique que sur celui de l’animation. La conception était très bien pensée. On aurait même dit que c’était un jeu télévisé.",
     "auteur": "Une personne invitée",
     "evenement": "Mariage de Majorie & Harri",
     "source": "Sondage mariage, ligne 17, colonne X",
-    "publie": true
+    "publie": true,
+    "onglet": "Mariage"
   },
   {
     "citation": "Ce qui m’a le plus surpris, c’est la facilité avec laquelle les jeux ont permis de créer des échanges et des liens avec des personnes que je ne connaissais pas.",
@@ -59,6 +66,19 @@
     "auteur": "Une personne invitée",
     "evenement": "Mariage de Majorie & Harri",
     "source": "Sondage mariage, ligne 16, colonne Z",
+    "publie": true
+  },
+  {
+    "citation": "Clairement, c’était génial (…) Avec le jeu, on capte vite les informations, et parler du sujet de notaire et de fiscalité à travers un jeu d’interaction comme celui que Team Up! propose, c’est juste incroyable.",
+    "complet": [
+      "Clairement, c’était génial, parce qu’en fait, avec le jeu, on capte vite les informations, et parler du sujet de notaire et de fiscalité à travers un jeu d’interaction comme celui que Team Up! propose, c’est juste incroyable. Et tout le monde est resté accroché, tout le monde a participé. Il y a eu du stress, le côté quiz, où on passe vraiment à l’action.",
+      "Merci pour ce partenariat aujourd’hui. J’ai vraiment apprécié cette soirée qui était soirée jeu sur le notaire et la fiscalité."
+    ],
+    "auteur": "Minnal",
+    "structure": "Prop28",
+    "evenement": "Soirée notaire et fiscalité",
+    "onglet": "Formation immo",
+    "source": "Vidéo tournée après la soirée Prop28 du 06/12/2026 (IMG_7502, de 0 à 41 s). Texte relevé sur ses sous-titres incrustés : hésitations orales (« bah », « euh ») et un « pour » répété retirés, coupes marquées (…). À vérifier à l’écoute : « cette soirée qui était soirée jeu », un « une » a pu tomber des sous-titres. Vidéo non publiée pour l’instant (accord des personnes filmées à obtenir) : préparée dans Prop28/Témoignage vidéo (site), hors dépôt.",
     "publie": true
   },
   {
