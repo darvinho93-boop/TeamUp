@@ -13,25 +13,18 @@
     "publie": true
   },
   {
-    "citation": "Les invités de tout âge se sont investis dans les jeux. Une vraie réussite",
+    "citation": "Le déroulement du jeu était fluide, tant sur le plan logistique que sur celui de l’animation. La conception était très bien pensée. On aurait même dit que c’était un jeu télévisé.",
     "auteur": "Une personne invitée",
     "evenement": "Mariage de Majorie & Harri",
-    "source": "Sondage mariage, ligne 4, colonne X",
-    "publie": false
-  },
-  {
-    "citation": "Que tout le monde jouait le jeu, moi aussi ! Ça a permis de briser la glace.",
-    "auteur": "Une personne invitée",
-    "evenement": "Mariage de Majorie & Harri",
-    "source": "Sondage mariage, ligne 19, colonne X",
-    "publie": false
+    "source": "Sondage mariage, ligne 17, colonne X",
+    "publie": true
   },
   {
     "citation": "Ce qui m’a le plus surpris, c’est la facilité avec laquelle les jeux ont permis de créer des échanges et des liens avec des personnes que je ne connaissais pas.",
     "auteur": "Une personne invitée",
     "evenement": "Mariage de Majorie & Harri",
     "source": "Sondage mariage, ligne 25, colonne X",
-    "publie": false
+    "publie": true
   },
   {
     "citation": "C'était super marrant et fédérateur! J'ai adoré les moments où les gens chantaient tous ensemble les chansons et les moments de mimes",
@@ -39,5 +32,40 @@
     "evenement": "Mariage de Majorie & Harri",
     "source": "Sondage mariage, ligne 32, colonne X",
     "publie": true
+  },
+  {
+    "citation": "Les invités de tout âge se sont investis dans les jeux. Une vraie réussite",
+    "auteur": "Une personne invitée",
+    "evenement": "Mariage de Majorie & Harri",
+    "source": "Sondage mariage, ligne 4, colonne X",
+    "publie": true
+  },
+  {
+    "citation": "Je suis très admirative de votre appli ! Je trouve que c'est vraiment une super idée. J'ai passé un super moment. Merci à vous !",
+    "auteur": "Une personne invitée",
+    "evenement": "Mariage de Majorie & Harri",
+    "source": "Sondage mariage, ligne 19, colonne Z",
+    "publie": true
+  },
+  {
+    "citation": "C’était très drôle et très original.",
+    "auteur": "Une personne invitée",
+    "evenement": "Mariage de Majorie & Harri",
+    "source": "Sondage mariage, ligne 11, colonne Z",
+    "publie": true
+  },
+  {
+    "citation": "Merci pour ce beau moment de partage",
+    "auteur": "Une personne invitée",
+    "evenement": "Mariage de Majorie & Harri",
+    "source": "Sondage mariage, ligne 16, colonne Z",
+    "publie": true
+  },
+  {
+    "citation": "Que tout le monde jouait le jeu, moi aussi ! Ça a permis de briser la glace.",
+    "auteur": "Une personne invitée",
+    "evenement": "Mariage de Majorie & Harri",
+    "source": "Sondage mariage, ligne 19, colonne X",
+    "publie": false
   }
 ]

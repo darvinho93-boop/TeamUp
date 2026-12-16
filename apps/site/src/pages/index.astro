@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import Button from '@teamup/ui/astro/Button.astro';
 import PageIntro from '../components/layout/PageIntro.astro';
 import Section from '../components/layout/Section.astro';
-import temoignages from '../data/temoignages.json';
+import Temoignages from '../components/layout/Temoignages.astro';
 import CtaBanner from '../components/layout/CtaBanner.astro';
 import Icon from '../components/Icon.astro';
 import VideoEcran from '../components/visuels/VideoEcran.astro';
@@ -124,66 +124,7 @@ const evenements = [
     </a>
   </Section>
 
-  {temoignages.some((avis) => avis.publie) && (
-    <Section
-      title="Ils ont joué. Ils racontent."
-      lead="Des retours d’invités et d’organisateurs, recueillis après nos événements."
-    >
-      <div class="quotes">
-        {temoignages
-          .filter((avis) => avis.publie)
-          .map((avis, rang) => (
-            <figure class="tu-panel quote" data-temoignage>
-              <blockquote class="quote__text" data-temoignage-extrait>
-                «&nbsp;{avis.citation}&nbsp;»
-              </blockquote>
-              {avis.complet && (
-                <>
-                  <blockquote
-                    class="quote__text quote__complet"
-                    id={`temoignage-${rang}`}
-                    data-temoignage-complet
-                    hidden
-                  >
-                    {/* Une seule expression : des sauts de ligne laisseraient une espace
-                        de plus à côté des guillemets. */}
-                    {avis.complet.map((paragraphe, i, liste) => (
-                      <p>{`${i === 0 ? '« ' : ''}${paragraphe}${i === liste.length - 1 ? ' »' : ''}`}</p>
-                    ))}
-                  </blockquote>
-                  <button
-                    type="button"
-                    class="tu-arrow-link quote__suite"
-                    aria-expanded="false"
-                    aria-controls={`temoignage-${rang}`}
-                    data-temoignage-bouton
-                    hidden
-                  >
-                    Lire tout le message
-                  </button>
-                </>
-              )}
-              <figcaption class="quote__author">
-                {avis.auteur}
-                {avis.structure && (
-                  <>
-                    ,{' '}
-                    {avis.lien ? (
-                      <a href={avis.lien} rel="noopener">
-                        {avis.structure}
-                      </a>
-                    ) : (
-                      avis.structure
-                    )}
-                  </>
-                )}{' '}
-                · {avis.evenement}
-              </figcaption>
-            </figure>
-          ))}
-      </div>
-    </Section>
-  )}
+  <Temoignages />
 
   <CtaBanner
     title="Et si on faisait jouer vos invités ?"
@@ -192,26 +133,6 @@ const evenements = [
     label="Demander un devis gratuit"
   />
 </Base>
-
-<script>
-  // Un témoignage long se lit d'abord en extrait ; le bouton déplie le message entier à sa
-  // place. Sans script, le bouton reste caché et l'extrait suffit.
-  for (const bouton of document.querySelectorAll<HTMLButtonElement>('[data-temoignage-bouton]')) {
-    const carte = bouton.closest<HTMLElement>('[data-temoignage]');
-    const extrait = carte?.querySelector<HTMLElement>('[data-temoignage-extrait]');
-    const complet = carte?.querySelector<HTMLElement>('[data-temoignage-complet]');
-    if (!carte || !extrait || !complet) continue;
-    bouton.hidden = false;
-    bouton.addEventListener('click', () => {
-      const ouvrir = bouton.getAttribute('aria-expanded') !== 'true';
-      bouton.setAttribute('aria-expanded', String(ouvrir));
-      bouton.textContent = ouvrir ? 'Réduire' : 'Lire tout le message';
-      extrait.hidden = ouvrir;
-      complet.hidden = !ouvrir;
-      carte.toggleAttribute('data-ouvert', ouvrir);
-    });
-  }
-</script>
 
 <style>
   .game-grid {
@@ -349,97 +270,10 @@ const evenements = [
     border-radius: var(--tu-radius-lg);
   }
 
-  .quotes {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--tu-space-5);
-  }
-
-  /* Deux cartes : deux colonnes, sans case vide. */
-  .quotes:has(> .quote:nth-child(2):last-child) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .quote:only-child {
-    grid-column: 1 / -1;
-    width: 100%;
-    max-width: 52rem;
-    justify-self: center;
-  }
-
-  .quote {
-    display: flex;
-    flex-direction: column;
-    gap: var(--tu-space-5);
-    margin: 0;
-    padding: var(--tu-space-10);
-  }
-
-  .quote__text {
-    margin: 0;
-    font-size: 1.375rem;
-    line-height: 1.5;
-  }
-
-  .quote__author {
-    font-size: var(--tu-btn-sm-font);
-    color: var(--tu-text-muted);
-  }
-
-  .quote__complet {
-    display: flex;
-    flex-direction: column;
-    gap: var(--tu-space-4);
-  }
-
-  .quote__complet p {
-    margin: 0;
-  }
-
-  .quote__suite {
-    padding: 0;
-    border: none;
-    background: none;
-    cursor: pointer;
-  }
-
-  /* Leur display l'emporterait sur l'attribut hidden. */
-  .quote__complet[hidden],
-  .quote__suite[hidden] {
-    display: none;
-  }
-
-  /* Une carte dépliée s'allonge seule : ses voisines gardent leur hauteur. */
-  .quotes:has(> [data-ouvert]) {
-    align-items: start;
-  }
-
   @media (max-width: 60rem) {
-    .quotes,
-    .quotes:has(> .quote:nth-child(2):last-child) {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .quotes {
-      gap: var(--tu-space-5);
-    }
-
     /* Téléphone : les mêmes cartes que sur ordinateur, en rangée à faire glisser (.tu-rail). */
     .porte {
       padding: var(--tu-space-6);
-    }
-
-    .quote {
-      gap: var(--tu-space-3);
-      padding: 1.625rem 1.375rem;
-    }
-
-    .quote__text {
-      font-size: 1.125rem;
-    }
-
-    .quote__author {
-      font-size: var(--tu-size-sm);
     }
   }
 </style>

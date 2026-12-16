@@ -1,0 +1,490 @@
+---
+/**
+ * « Ils ont joué. Ils racontent. » : une carte par événement (TEMOIGNAGES.md).
+ *
+ * - Un seul avis : la citation, et « Lire tout le message » quand l'avis a un texte `complet`.
+ * - Plusieurs avis du même événement : un carrousel vertical, chaque avis montant à la place du
+ *   précédent. Il s'arrête au survol, au clavier, hors de l'écran, et sur sa touche pause ;
+ *   il ne part pas seul sous `prefers-reduced-motion`. Sans script, les avis s'empilent.
+ */
+import Section from './Section.astro';
+import temoignages from '../../data/temoignages.json';
+
+type Avis = (typeof temoignages)[number];
+
+/** Les avis publiés, rangés par événement, dans l'ordre du fichier. */
+const cartes: { premier: Avis; avis: Avis[] }[] = [];
+for (const avis of temoignages) {
+  if (!avis.publie) continue;
+  const carte = cartes.find(
+    ({ premier }) => premier.evenement === avis.evenement && premier.structure === avis.structure,
+  );
+  if (carte) carte.avis.push(avis);
+  else cartes.push({ premier: avis, avis: [avis] });
+}
+
+const vues = cartes.map(({ premier, avis }, rang) => ({
+  id: `temoignage-${rang}`,
+  avis,
+  carrousel: avis.length > 1,
+  /** Le même auteur pour tous (« Une personne invitée ») : nommé une fois, sous la carte. */
+  auteur: avis.every((a) => a.auteur === premier.auteur) ? premier.auteur : undefined,
+  structure: premier.structure,
+  lien: premier.lien,
+  evenement: premier.evenement,
+  complet: avis.length === 1 ? premier.complet : undefined,
+}));
+---
+
+{vues.length > 0 && (
+  <Section
+    title="Ils ont joué. Ils racontent."
+    lead="Des retours d’invités et d’organisateurs, recueillis après nos événements."
+  >
+    <div class="quotes">
+      {vues.map((vue) => (
+        <figure
+          class:list={['tu-panel', 'quote', vue.carrousel && 'carrousel']}
+          data-temoignage
+          data-carrousel={vue.carrousel ? '' : undefined}
+          aria-roledescription={vue.carrousel ? 'carrousel' : undefined}
+          aria-label={vue.carrousel ? `Avis · ${vue.evenement}` : undefined}
+        >
+          {vue.carrousel ? (
+            <>
+              <div class="carrousel__fenetre" data-carrousel-fenetre>
+                {vue.avis.map((avis, i) => (
+                  <div
+                    class="carrousel__avis"
+                    data-carrousel-avis
+                    role="group"
+                    aria-roledescription="avis"
+                    aria-label={`${i + 1} sur ${vue.avis.length}`}
+                  >
+                    <blockquote class="quote__text">«&nbsp;{avis.citation}&nbsp;»</blockquote>
+                    {!vue.auteur && <p class="quote__author">{avis.auteur}</p>}
+                  </div>
+                ))}
+              </div>
+              <div class="carrousel__commandes" data-carrousel-commandes hidden>
+                <div class="carrousel__points">
+                  {vue.avis.map((_, i) => (
+                    <button
+                      type="button"
+                      class="carrousel__point"
+                      data-carrousel-point
+                      aria-label={`Avis ${i + 1} sur ${vue.avis.length}`}
+                      aria-current={i === 0 ? 'true' : 'false'}
+                    >
+                      <span class="carrousel__repere" aria-hidden="true" />
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  class="carrousel__pause"
+                  data-carrousel-pause
+                  aria-label="Mettre le défilement en pause"
+                >
+                  <svg
+                    class="carrousel__icone carrousel__icone--pause"
+                    viewBox="0 0 16 16"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="2" width="3.5" height="12" rx="1" />
+                    <rect x="9.5" y="2" width="3.5" height="12" rx="1" />
+                  </svg>
+                  <svg
+                    class="carrousel__icone carrousel__icone--lecture"
+                    viewBox="0 0 16 16"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 2.5v11a1 1 0 0 0 1.5.86l9-5.5a1 1 0 0 0 0-1.72l-9-5.5A1 1 0 0 0 4 2.5Z" />
+                  </svg>
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <blockquote class="quote__text" data-temoignage-extrait>
+                «&nbsp;{vue.avis[0]?.citation}&nbsp;»
+              </blockquote>
+              {vue.complet && (
+                <>
+                  <blockquote
+                    class="quote__text quote__complet"
+                    id={vue.id}
+                    data-temoignage-complet
+                    hidden
+                  >
+                    {/* Une seule expression : des sauts de ligne laisseraient une espace
+                        de plus à côté des guillemets. */}
+                    {vue.complet.map((paragraphe, i, liste) => (
+                      <p>{`${i === 0 ? '«\u00a0' : ''}${paragraphe}${i === liste.length - 1 ? '\u00a0»' : ''}`}</p>
+                    ))}
+                  </blockquote>
+                  <button
+                    type="button"
+                    class="tu-arrow-link quote__suite"
+                    aria-expanded="false"
+                    aria-controls={vue.id}
+                    data-temoignage-bouton
+                    hidden
+                  >
+                    Lire tout le message
+                  </button>
+                </>
+              )}
+            </>
+          )}
+          <figcaption class="quote__author">
+            {vue.auteur}
+            {vue.auteur && vue.structure && ', '}
+            {vue.structure &&
+              (vue.lien ? (
+                <a href={vue.lien} rel="noopener">
+                  {vue.structure}
+                </a>
+              ) : (
+                vue.structure
+              ))}
+            {(vue.auteur ?? vue.structure) && ' · '}
+            {vue.evenement}
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+  </Section>
+)}
+
+<script>
+  // Un avis long se lit d'abord en extrait ; le bouton déplie le message entier à sa place.
+  // Sans script, le bouton reste caché et l'extrait suffit.
+  for (const bouton of document.querySelectorAll<HTMLButtonElement>('[data-temoignage-bouton]')) {
+    const carte = bouton.closest<HTMLElement>('[data-temoignage]');
+    const extrait = carte?.querySelector<HTMLElement>('[data-temoignage-extrait]');
+    const complet = carte?.querySelector<HTMLElement>('[data-temoignage-complet]');
+    if (!carte || !extrait || !complet) continue;
+    bouton.hidden = false;
+    bouton.addEventListener('click', () => {
+      const ouvrir = bouton.getAttribute('aria-expanded') !== 'true';
+      bouton.setAttribute('aria-expanded', String(ouvrir));
+      bouton.textContent = ouvrir ? 'Réduire' : 'Lire tout le message';
+      extrait.hidden = ouvrir;
+      complet.hidden = !ouvrir;
+      carte.toggleAttribute('data-ouvert', ouvrir);
+    });
+  }
+
+  /** Le temps de lire un avis : 6 s au moins, davantage pour un long. */
+  const dureeDeLecture = (avis: HTMLElement) =>
+    Math.max(6000, (avis.textContent?.trim().length ?? 0) * 60);
+
+  const mouvementReduit = matchMedia('(prefers-reduced-motion: reduce)');
+
+  for (const carrousel of document.querySelectorAll<HTMLElement>('[data-carrousel]')) {
+    const fenetre = carrousel.querySelector<HTMLElement>('[data-carrousel-fenetre]');
+    const commandes = carrousel.querySelector<HTMLElement>('[data-carrousel-commandes]');
+    const pause = carrousel.querySelector<HTMLButtonElement>('[data-carrousel-pause]');
+    const avis = [...carrousel.querySelectorAll<HTMLElement>('[data-carrousel-avis]')];
+    const points = [...carrousel.querySelectorAll<HTMLButtonElement>('[data-carrousel-point]')];
+    if (!fenetre || !commandes || !pause || avis.length < 2 || points.length !== avis.length) {
+      continue;
+    }
+
+    let actuel = 0;
+    let minuteur: number | undefined;
+    // Arrêté par la touche pause, ou d'office sans animations.
+    let arrete = mouvementReduit.matches;
+    let survol = false;
+    let focus = false;
+    let visible = false;
+
+    const montrer = (cible: number) => {
+      const suivant = avis[cible];
+      if (!suivant || cible === actuel) return;
+      // Un avis déjà monté revient par le bas, comme les autres : on le replace sans transition.
+      if (suivant.dataset.etat === 'parti') {
+        suivant.style.transition = 'none';
+        suivant.dataset.etat = 'attente';
+        void suivant.offsetHeight;
+        suivant.style.transition = '';
+      }
+      avis.forEach((element, i) => {
+        element.dataset.etat = i === cible ? 'actif' : i === actuel ? 'parti' : 'attente';
+        element.setAttribute('aria-hidden', String(i !== cible));
+      });
+      points.forEach((point, i) => point.setAttribute('aria-current', String(i === cible)));
+      actuel = cible;
+    };
+
+    const planifier = () => {
+      window.clearTimeout(minuteur);
+      const courant = avis[actuel];
+      if (!courant || arrete || survol || focus || !visible || document.hidden) return;
+      minuteur = window.setTimeout(() => {
+        montrer((actuel + 1) % avis.length);
+        planifier();
+      }, dureeDeLecture(courant));
+    };
+
+    const majPause = () => {
+      pause.dataset.arrete = String(arrete);
+      pause.setAttribute(
+        'aria-label',
+        arrete ? 'Reprendre le défilement' : 'Mettre le défilement en pause',
+      );
+      // Qui fait défiler lui-même entend l'avis ; le défilement seul ne coupe pas la lecture.
+      fenetre.setAttribute('aria-live', arrete ? 'polite' : 'off');
+    };
+
+    avis.forEach((element, i) => {
+      element.dataset.etat = i === 0 ? 'actif' : 'attente';
+      element.setAttribute('aria-hidden', String(i !== 0));
+    });
+    carrousel.dataset.pret = '';
+    commandes.hidden = false;
+    majPause();
+
+    points.forEach((point, i) =>
+      point.addEventListener('click', () => {
+        montrer(i);
+        planifier();
+      }),
+    );
+    pause.addEventListener('click', () => {
+      arrete = !arrete;
+      majPause();
+      planifier();
+    });
+    carrousel.addEventListener('mouseenter', () => {
+      survol = true;
+      planifier();
+    });
+    carrousel.addEventListener('mouseleave', () => {
+      survol = false;
+      planifier();
+    });
+    carrousel.addEventListener('focusin', () => {
+      focus = true;
+      planifier();
+    });
+    carrousel.addEventListener('focusout', (evenement) => {
+      focus = carrousel.contains(evenement.relatedTarget as Node | null);
+      planifier();
+    });
+    document.addEventListener('visibilitychange', planifier);
+    mouvementReduit.addEventListener('change', () => {
+      if (mouvementReduit.matches) arrete = true;
+      majPause();
+      planifier();
+    });
+    new IntersectionObserver(
+      ([entree]) => {
+        visible = entree?.isIntersecting ?? false;
+        planifier();
+      },
+      { threshold: 0.5 },
+    ).observe(carrousel);
+  }
+</script>
+
+<style>
+  .quotes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--tu-space-5);
+  }
+
+  /* Deux cartes : deux colonnes, sans case vide. */
+  .quotes:has(> .quote:nth-child(2):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .quote:only-child {
+    grid-column: 1 / -1;
+    width: 100%;
+    max-width: 52rem;
+    justify-self: center;
+  }
+
+  .quote {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tu-space-5);
+    margin: 0;
+    padding: var(--tu-space-10);
+  }
+
+  .quote__text {
+    margin: 0;
+    font-size: 1.375rem;
+    line-height: 1.5;
+  }
+
+  .quote__author {
+    margin: 0;
+    font-size: var(--tu-btn-sm-font);
+    color: var(--tu-text-muted);
+  }
+
+  .quote__complet {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tu-space-4);
+  }
+
+  .quote__complet p {
+    margin: 0;
+  }
+
+  .quote__suite {
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+  }
+
+  /* Leur display l'emporterait sur l'attribut hidden. */
+  .quote__complet[hidden],
+  .quote__suite[hidden],
+  .carrousel__commandes[hidden] {
+    display: none;
+  }
+
+  /* Une carte dépliée s'allonge seule : ses voisines gardent leur hauteur. */
+  .quotes:has(> [data-ouvert]) {
+    align-items: start;
+  }
+
+  /* Carrousel. Sans script : les avis l'un sous l'autre. */
+  .carrousel__fenetre {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--tu-space-6);
+  }
+
+  .carrousel__avis {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tu-space-3);
+  }
+
+  /* Avec script : tous dans la même case, qui prend la hauteur du plus long (la carte ne
+     saute pas). L'avis suivant arrive par le bas, le précédent sort par le haut. */
+  .carrousel[data-pret] .carrousel__fenetre {
+    display: grid;
+    overflow: clip;
+  }
+
+  .carrousel[data-pret] .carrousel__avis {
+    grid-area: 1 / 1;
+    transform: translateY(100%);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      transform var(--tu-dur-reveal) var(--tu-ease),
+      opacity var(--tu-dur-reveal) var(--tu-ease),
+      visibility 0s linear var(--tu-dur-reveal);
+  }
+
+  .carrousel[data-pret] .carrousel__avis[data-etat='actif'] {
+    transform: none;
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
+  .carrousel[data-pret] .carrousel__avis[data-etat='parti'] {
+    transform: translateY(-100%);
+  }
+
+  .carrousel__commandes {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--tu-space-2);
+  }
+
+  .carrousel__points {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .carrousel__point,
+  .carrousel__pause {
+    display: grid;
+    place-items: center;
+    min-height: var(--tu-tap-compact);
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--tu-text);
+    cursor: pointer;
+  }
+
+  .carrousel__point {
+    min-width: var(--tu-space-8);
+  }
+
+  .carrousel__pause {
+    min-width: var(--tu-tap-compact);
+  }
+
+  .carrousel__repere {
+    width: var(--tu-space-2);
+    height: var(--tu-space-2);
+    border-radius: var(--tu-radius-pill);
+    background: var(--tu-text-muted);
+    transition:
+      width var(--tu-dur-base) var(--tu-ease),
+      background-color var(--tu-dur-base) var(--tu-ease);
+  }
+
+  .carrousel__point[aria-current='true'] .carrousel__repere {
+    width: var(--tu-space-6);
+    background: var(--tu-text);
+  }
+
+  @media (hover: hover) {
+    .carrousel__point:hover .carrousel__repere {
+      background: var(--tu-navy-500);
+    }
+
+    .carrousel__pause:hover {
+      color: var(--tu-navy-500);
+    }
+  }
+
+  .carrousel__icone {
+    width: var(--tu-space-4);
+    height: var(--tu-space-4);
+    fill: currentColor;
+  }
+
+  .carrousel__pause[data-arrete='true'] .carrousel__icone--pause,
+  .carrousel__pause:not([data-arrete='true']) .carrousel__icone--lecture {
+    display: none;
+  }
+
+  @media (max-width: 60rem) {
+    .quotes,
+    .quotes:has(> .quote:nth-child(2):last-child) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .quote {
+      gap: var(--tu-space-3);
+      padding: 1.625rem 1.375rem;
+    }
+
+    .quote__text {
+      font-size: 1.125rem;
+    }
+
+    .quote__author {
+      font-size: var(--tu-size-sm);
+    }
+  }
+</style>
