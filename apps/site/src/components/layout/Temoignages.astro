@@ -1,11 +1,14 @@
 ---
 /**
- * « Ils ont joué. Ils racontent. » : une carte par événement (TEMOIGNAGES.md).
+ * « Ils ont joué. Ils racontent. » : un carrousel d'événements, chacun portant le carrousel
+ * de ses avis (TEMOIGNAGES.md).
  *
- * - Un seul avis : la citation, et « Lire tout le message » quand l'avis a un texte `complet`.
- * - Plusieurs avis du même événement : un carrousel vertical, chaque avis montant à la place du
- *   précédent. Il s'arrête au survol, au clavier, hors de l'écran, et sur sa touche pause ;
- *   il ne part pas seul sous `prefers-reduced-motion`. Sans script, les avis s'empilent.
+ * - Un événement à la fois, qui arrive par la droite ; ses avis montent l'un après l'autre,
+ *   chacun le temps d'être lu. Après le dernier, l'événement suivant arrive, puis on reboucle.
+ * - Un onglet par événement, des points pour ses avis, une touche pause pour le tout ; le doigt
+ *   glissé de côté change d'événement. Arrêt au survol, au clavier, hors de l'écran et tant
+ *   qu'un message est déplié ; rien ne part seul sous `prefers-reduced-motion`.
+ * - Sans script : les cartes côte à côte, les avis d'un événement l'un sous l'autre.
  */
 import Section from './Section.astro';
 import temoignages from '../../data/temoignages.json';
@@ -24,7 +27,7 @@ for (const avis of temoignages) {
 }
 
 const vues = cartes.map(({ premier, avis }, rang) => ({
-  id: `temoignage-${rang}`,
+  id: `evenement-${rang}`,
   avis,
   carrousel: avis.length > 1,
   /** Le même auteur pour tous (« Une personne invitée ») : nommé une fois, sous la carte. */
@@ -41,33 +44,70 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
     title="Ils ont joué. Ils racontent."
     lead="Des retours d’invités et d’organisateurs, recueillis après nos événements."
   >
-    <div class="quotes">
-      {vues.map((vue) => (
-        <figure
-          class:list={['tu-panel', 'quote', vue.carrousel && 'carrousel']}
-          data-temoignage
-          data-carrousel={vue.carrousel ? '' : undefined}
-          aria-roledescription={vue.carrousel ? 'carrousel' : undefined}
-          aria-label={vue.carrousel ? `Avis · ${vue.evenement}` : undefined}
+    <div class="evenements" data-evenements>
+      <div class="evenements__commandes" data-evenements-commandes hidden>
+        <div class="evenements__onglets" data-evenements-onglets>
+          {vues.map((vue, i) => (
+            <button
+              type="button"
+              class="evenements__onglet"
+              data-evenements-onglet
+              aria-controls={vue.id}
+              aria-current={i === 0 ? 'true' : 'false'}
+            >
+              {vue.evenement}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          class="evenements__pause"
+          data-evenements-pause
+          aria-label="Mettre le défilement en pause"
         >
-          {vue.carrousel ? (
-            <>
-              <div class="carrousel__fenetre" data-carrousel-fenetre>
-                {vue.avis.map((avis, i) => (
-                  <div
-                    class="carrousel__avis"
-                    data-carrousel-avis
-                    role="group"
-                    aria-roledescription="avis"
-                    aria-label={`${i + 1} sur ${vue.avis.length}`}
-                  >
-                    <blockquote class="quote__text">«&nbsp;{avis.citation}&nbsp;»</blockquote>
-                    {!vue.auteur && <p class="quote__author">{avis.auteur}</p>}
-                  </div>
-                ))}
-              </div>
-              <div class="carrousel__commandes" data-carrousel-commandes hidden>
-                <div class="carrousel__points">
+          <svg
+            class="evenements__icone evenements__icone--pause"
+            viewBox="0 0 16 16"
+            aria-hidden="true"
+          >
+            <rect x="3" y="2" width="3.5" height="12" rx="1" />
+            <rect x="9.5" y="2" width="3.5" height="12" rx="1" />
+          </svg>
+          <svg
+            class="evenements__icone evenements__icone--lecture"
+            viewBox="0 0 16 16"
+            aria-hidden="true"
+          >
+            <path d="M4 2.5v11a1 1 0 0 0 1.5.86l9-5.5a1 1 0 0 0 0-1.72l-9-5.5A1 1 0 0 0 4 2.5Z" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="evenements__scene" data-evenements-scene>
+        {vues.map((vue) => (
+          <figure
+            id={vue.id}
+            class:list={['tu-panel', 'quote', vue.carrousel && 'carrousel']}
+            data-evenement
+            data-temoignage
+          >
+            {vue.carrousel ? (
+              <>
+                <div class="carrousel__fenetre">
+                  {vue.avis.map((avis, i) => (
+                    <div
+                      class="carrousel__avis"
+                      data-carrousel-avis
+                      role="group"
+                      aria-roledescription="avis"
+                      aria-label={`${i + 1} sur ${vue.avis.length}`}
+                    >
+                      <blockquote class="quote__text">«&nbsp;{avis.citation}&nbsp;»</blockquote>
+                      {!vue.auteur && <p class="quote__author">{avis.auteur}</p>}
+                    </div>
+                  ))}
+                </div>
+                <div class="carrousel__points" data-carrousel-points hidden>
                   {vue.avis.map((_, i) => (
                     <button
                       type="button"
@@ -80,128 +120,170 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
                     </button>
                   ))}
                 </div>
-                <button
-                  type="button"
-                  class="carrousel__pause"
-                  data-carrousel-pause
-                  aria-label="Mettre le défilement en pause"
-                >
-                  <svg
-                    class="carrousel__icone carrousel__icone--pause"
-                    viewBox="0 0 16 16"
-                    aria-hidden="true"
-                  >
-                    <rect x="3" y="2" width="3.5" height="12" rx="1" />
-                    <rect x="9.5" y="2" width="3.5" height="12" rx="1" />
-                  </svg>
-                  <svg
-                    class="carrousel__icone carrousel__icone--lecture"
-                    viewBox="0 0 16 16"
-                    aria-hidden="true"
-                  >
-                    <path d="M4 2.5v11a1 1 0 0 0 1.5.86l9-5.5a1 1 0 0 0 0-1.72l-9-5.5A1 1 0 0 0 4 2.5Z" />
-                  </svg>
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <blockquote class="quote__text" data-temoignage-extrait>
-                «&nbsp;{vue.avis[0]?.citation}&nbsp;»
-              </blockquote>
-              {vue.complet && (
-                <>
-                  <blockquote
-                    class="quote__text quote__complet"
-                    id={vue.id}
-                    data-temoignage-complet
-                    hidden
-                  >
-                    {/* Une seule expression : des sauts de ligne laisseraient une espace
-                        de plus à côté des guillemets. */}
-                    {vue.complet.map((paragraphe, i, liste) => (
-                      <p>{`${i === 0 ? '«\u00a0' : ''}${paragraphe}${i === liste.length - 1 ? '\u00a0»' : ''}`}</p>
-                    ))}
-                  </blockquote>
-                  <button
-                    type="button"
-                    class="tu-arrow-link quote__suite"
-                    aria-expanded="false"
-                    aria-controls={vue.id}
-                    data-temoignage-bouton
-                    hidden
-                  >
-                    Lire tout le message
-                  </button>
-                </>
-              )}
-            </>
-          )}
-          {/* Par morceaux insécables : la légende passe à la ligne entre l'auteur, la
-              structure et l'événement, jamais au milieu d'un nom. */}
-          <figcaption class="quote__author">
-            {vue.auteur && (
-              <span class="quote__morceau">
-                {vue.auteur}
-                {vue.structure ? ',' : '\u00a0·'}
-              </span>
-            )}{' '}
-            {vue.structure && (
-              <span class="quote__morceau">
-                {vue.lien ? (
-                  <a href={vue.lien} rel="noopener">
-                    {vue.structure}
-                  </a>
-                ) : (
-                  vue.structure
+              </>
+            ) : (
+              <>
+                <blockquote class="quote__text" data-temoignage-extrait>
+                  «&nbsp;{vue.avis[0]?.citation}&nbsp;»
+                </blockquote>
+                {vue.complet && (
+                  <>
+                    <blockquote
+                      class="quote__text quote__complet"
+                      id={`${vue.id}-complet`}
+                      data-temoignage-complet
+                      hidden
+                    >
+                      {/* Une seule expression : des sauts de ligne laisseraient une espace
+                          de plus à côté des guillemets. */}
+                      {vue.complet.map((paragraphe, i, liste) => (
+                        <p>{`${i === 0 ? '« ' : ''}${paragraphe}${i === liste.length - 1 ? ' »' : ''}`}</p>
+                      ))}
+                    </blockquote>
+                    <button
+                      type="button"
+                      class="tu-arrow-link quote__suite"
+                      aria-expanded="false"
+                      aria-controls={`${vue.id}-complet`}
+                      data-temoignage-bouton
+                      hidden
+                    >
+                      Lire tout le message
+                    </button>
+                  </>
                 )}
-                {'\u00a0·'}
-              </span>
-            )}{' '}
-            <span class="quote__morceau">{vue.evenement}</span>
-          </figcaption>
-        </figure>
-      ))}
+              </>
+            )}
+            {/* Par morceaux insécables : la légende passe à la ligne entre l'auteur, la
+                structure et l'événement, jamais au milieu d'un nom. */}
+            <figcaption class="quote__author">
+              {vue.auteur && (
+                <span class="quote__morceau">
+                  {vue.auteur}
+                  {vue.structure ? ',' : ' ·'}
+                </span>
+              )}{' '}
+              {vue.structure && (
+                <span class="quote__morceau">
+                  {vue.lien ? (
+                    <a href={vue.lien} rel="noopener">
+                      {vue.structure}
+                    </a>
+                  ) : (
+                    vue.structure
+                  )}
+                  {' ·'}
+                </span>
+              )}{' '}
+              <span class="quote__morceau">{vue.evenement}</span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
     </div>
   </Section>
 )}
 
 <script>
-  // Un avis long se lit d'abord en extrait ; le bouton déplie le message entier à sa place.
-  // Sans script, le bouton reste caché et l'extrait suffit.
-  for (const bouton of document.querySelectorAll<HTMLButtonElement>('[data-temoignage-bouton]')) {
-    const carte = bouton.closest<HTMLElement>('[data-temoignage]');
-    const extrait = carte?.querySelector<HTMLElement>('[data-temoignage-extrait]');
-    const complet = carte?.querySelector<HTMLElement>('[data-temoignage-complet]');
-    if (!carte || !extrait || !complet) continue;
-    bouton.hidden = false;
-    bouton.addEventListener('click', () => {
-      const ouvrir = bouton.getAttribute('aria-expanded') !== 'true';
-      bouton.setAttribute('aria-expanded', String(ouvrir));
-      bouton.textContent = ouvrir ? 'Réduire' : 'Lire tout le message';
-      extrait.hidden = ouvrir;
-      complet.hidden = !ouvrir;
-      carte.toggleAttribute('data-ouvert', ouvrir);
-    });
-  }
+  type Sens = 1 | -1;
 
   /** Le temps de lire un avis : 6 s au moins, davantage pour un long. */
-  const dureeDeLecture = (avis: HTMLElement) =>
-    Math.max(6000, (avis.textContent?.trim().length ?? 0) * 60);
+  const dureeDeLecture = (texte: Element | null | undefined) =>
+    Math.max(6000, (texte?.textContent?.trim().length ?? 0) * 60);
+
+  /** Un glissé de côté plus court que ça n'est pas un geste. */
+  const GLISSE_MIN = 48;
 
   const mouvementReduit = matchMedia('(prefers-reduced-motion: reduce)');
 
-  for (const carrousel of document.querySelectorAll<HTMLElement>('[data-carrousel]')) {
-    const fenetre = carrousel.querySelector<HTMLElement>('[data-carrousel-fenetre]');
-    const commandes = carrousel.querySelector<HTMLElement>('[data-carrousel-commandes]');
-    const pause = carrousel.querySelector<HTMLButtonElement>('[data-carrousel-pause]');
-    const avis = [...carrousel.querySelectorAll<HTMLElement>('[data-carrousel-avis]')];
-    const points = [...carrousel.querySelectorAll<HTMLButtonElement>('[data-carrousel-point]')];
-    if (!fenetre || !commandes || !pause || avis.length < 2 || points.length !== avis.length) {
-      continue;
-    }
-
+  /**
+   * Des vues empilées, une seule à l'écran. Les autres attendent « avant » (en haut, à gauche)
+   * ou « après » (en bas, à droite) ; `sens` 1 fait venir la suivante de l'après.
+   */
+  const pile = (vues: HTMLElement[]) => {
     let actuel = 0;
+    // Posée sans transition : la vue part du bon côté.
+    const poser = (vue: HTMLElement, etat: string) => {
+      vue.style.transition = 'none';
+      vue.dataset.etat = etat;
+      void vue.offsetHeight;
+      vue.style.transition = '';
+    };
+    const masquer = () =>
+      vues.forEach((vue, i) => vue.setAttribute('aria-hidden', String(i !== actuel)));
+    return {
+      taille: vues.length,
+      get actuel() {
+        return actuel;
+      },
+      get vue() {
+        return vues[actuel];
+      },
+      montrer(cible: number, sens: Sens) {
+        const entrante = vues[cible];
+        const sortante = vues[actuel];
+        if (!entrante || !sortante || cible === actuel) return;
+        poser(entrante, sens > 0 ? 'apres' : 'avant');
+        sortante.dataset.etat = sens > 0 ? 'avant' : 'apres';
+        entrante.dataset.etat = 'actif';
+        actuel = cible;
+        masquer();
+      },
+      /** Retour à la première vue, sans animation : la pile n'est pas à l'écran. */
+      remettre() {
+        vues.forEach((vue, i) => poser(vue, i === 0 ? 'actif' : 'apres'));
+        actuel = 0;
+        masquer();
+      },
+    };
+  };
+
+  /** Un avis long se lit d'abord en extrait ; le bouton déplie le message entier à sa place. */
+  const deplier = (carte: HTMLElement, ouvrir: boolean) => {
+    const bouton = carte.querySelector<HTMLButtonElement>('[data-temoignage-bouton]');
+    const extrait = carte.querySelector<HTMLElement>('[data-temoignage-extrait]');
+    const complet = carte.querySelector<HTMLElement>('[data-temoignage-complet]');
+    if (!bouton || !extrait || !complet) return;
+    bouton.setAttribute('aria-expanded', String(ouvrir));
+    bouton.textContent = ouvrir ? 'Réduire' : 'Lire tout le message';
+    extrait.hidden = ouvrir;
+    complet.hidden = !ouvrir;
+    carte.toggleAttribute('data-ouvert', ouvrir);
+  };
+
+  // Sans script, le bouton reste caché et l'extrait suffit.
+  for (const bouton of document.querySelectorAll<HTMLButtonElement>('[data-temoignage-bouton]')) {
+    const carte = bouton.closest<HTMLElement>('[data-temoignage]');
+    if (!carte) continue;
+    bouton.hidden = false;
+    bouton.addEventListener('click', () =>
+      deplier(carte, bouton.getAttribute('aria-expanded') !== 'true'),
+    );
+  }
+
+  const demarrer = (racine: HTMLElement) => {
+    const scene = racine.querySelector<HTMLElement>('[data-evenements-scene]');
+    const commandes = racine.querySelector<HTMLElement>('[data-evenements-commandes]');
+    const zoneOnglets = racine.querySelector<HTMLElement>('[data-evenements-onglets]');
+    const pause = racine.querySelector<HTMLButtonElement>('[data-evenements-pause]');
+    const cartes = [...racine.querySelectorAll<HTMLElement>('[data-evenement]')];
+    const onglets = [...racine.querySelectorAll<HTMLButtonElement>('[data-evenements-onglet]')];
+    if (!scene || !commandes || !zoneOnglets || !pause || onglets.length !== cartes.length) return;
+
+    const avisDes = cartes.map((carte) => {
+      const avis = [...carte.querySelectorAll<HTMLElement>('[data-carrousel-avis]')];
+      const points = [...carte.querySelectorAll<HTMLButtonElement>('[data-carrousel-point]')];
+      const zone = carte.querySelector<HTMLElement>('[data-carrousel-points]');
+      return avis.length > 1 && points.length === avis.length && zone
+        ? { avis, points, zone }
+        : null;
+    });
+    // Un seul avis en tout : rien ne défile, la carte reste telle quelle.
+    if (avisDes.reduce((n, a) => n + (a?.avis.length ?? 1), 0) < 2) return;
+
+    const evenements = pile(cartes);
+    const piles = avisDes.map((a) => (a ? { ...a, pile: pile(a.avis) } : null));
+
     let minuteur: number | undefined;
     // Arrêté par la touche pause, ou d'office sans animations.
     let arrete = mouvementReduit.matches;
@@ -209,32 +291,50 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
     let focus = false;
     let visible = false;
 
-    const montrer = (cible: number) => {
-      const suivant = avis[cible];
-      if (!suivant || cible === actuel) return;
-      // Un avis déjà monté revient par le bas, comme les autres : on le replace sans transition.
-      if (suivant.dataset.etat === 'parti') {
-        suivant.style.transition = 'none';
-        suivant.dataset.etat = 'attente';
-        void suivant.offsetHeight;
-        suivant.style.transition = '';
-      }
-      avis.forEach((element, i) => {
-        element.dataset.etat = i === cible ? 'actif' : i === actuel ? 'parti' : 'attente';
-        element.setAttribute('aria-hidden', String(i !== cible));
-      });
-      points.forEach((point, i) => point.setAttribute('aria-current', String(i === cible)));
-      actuel = cible;
+    const marquerPoints = (rang: number) => {
+      const p = piles[rang];
+      p?.points.forEach((point, i) =>
+        point.setAttribute('aria-current', String(i === p.pile.actuel)),
+      );
     };
+
+    const montrerAvis = (cible: number, sens: Sens) => {
+      piles[evenements.actuel]?.pile.montrer(cible, sens);
+      marquerPoints(evenements.actuel);
+    };
+
+    const montrerEvenement = (cible: number, sens: Sens) => {
+      const sortante = evenements.vue;
+      if (cible === evenements.actuel || !sortante) return;
+      // Un message déplié se replie en partant : la scène reprend sa hauteur.
+      deplier(sortante, false);
+      piles[cible]?.pile.remettre();
+      marquerPoints(cible);
+      evenements.montrer(cible, sens);
+      onglets.forEach((onglet, i) => onglet.setAttribute('aria-current', String(i === cible)));
+    };
+
+    /** L'avis suivant de l'événement ; après son dernier, l'événement suivant. */
+    const avancer = () => {
+      const p = piles[evenements.actuel];
+      if (p && p.pile.actuel < p.pile.taille - 1) montrerAvis(p.pile.actuel + 1, 1);
+      else if (cartes.length > 1) montrerEvenement((evenements.actuel + 1) % cartes.length, 1);
+      else if (p) montrerAvis(0, 1);
+    };
+
+    /** Ce qu'on lit en ce moment : l'avis à l'écran, ou l'extrait d'une carte seule. */
+    const texteCourant = () =>
+      piles[evenements.actuel]?.pile.vue ??
+      evenements.vue?.querySelector('.quote__text:not([hidden])');
 
     const planifier = () => {
       window.clearTimeout(minuteur);
-      const courant = avis[actuel];
-      if (!courant || arrete || survol || focus || !visible || document.hidden) return;
+      const deplie = evenements.vue?.hasAttribute('data-ouvert');
+      if (arrete || survol || focus || deplie || !visible || document.hidden) return;
       minuteur = window.setTimeout(() => {
-        montrer((actuel + 1) % avis.length);
+        avancer();
         planifier();
-      }, dureeDeLecture(courant));
+      }, dureeDeLecture(texteCourant()));
     };
 
     const majPause = () => {
@@ -244,42 +344,92 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
         arrete ? 'Reprendre le défilement' : 'Mettre le défilement en pause',
       );
       // Qui fait défiler lui-même entend l'avis ; le défilement seul ne coupe pas la lecture.
-      fenetre.setAttribute('aria-live', arrete ? 'polite' : 'off');
+      scene.setAttribute('aria-live', arrete ? 'polite' : 'off');
     };
 
-    avis.forEach((element, i) => {
-      element.dataset.etat = i === 0 ? 'actif' : 'attente';
-      element.setAttribute('aria-hidden', String(i !== 0));
+    // Rôles du carrousel, posés seulement quand il défile.
+    racine.setAttribute('role', 'region');
+    racine.setAttribute('aria-roledescription', 'carrousel');
+    racine.setAttribute('aria-label', 'Avis par événement');
+    cartes.forEach((carte, i) => {
+      carte.setAttribute('role', 'group');
+      carte.setAttribute('aria-roledescription', 'événement');
+      carte.setAttribute(
+        'aria-label',
+        `${i + 1} sur ${cartes.length} : ${onglets[i]?.textContent?.trim() ?? ''}`,
+      );
     });
-    carrousel.dataset.pret = '';
+    evenements.remettre();
+    piles.forEach((p, i) => {
+      p?.pile.remettre();
+      if (p) p.zone.hidden = false;
+      marquerPoints(i);
+    });
+    zoneOnglets.hidden = cartes.length < 2;
     commandes.hidden = false;
+    racine.dataset.pret = '';
     majPause();
 
-    points.forEach((point, i) =>
-      point.addEventListener('click', () => {
-        montrer(i);
+    onglets.forEach((onglet, i) =>
+      onglet.addEventListener('click', () => {
+        montrerEvenement(i, i > evenements.actuel ? 1 : -1);
         planifier();
       }),
     );
+    piles.forEach((p) =>
+      p?.points.forEach((point, i) =>
+        point.addEventListener('click', () => {
+          montrerAvis(i, i > p.pile.actuel ? 1 : -1);
+          planifier();
+        }),
+      ),
+    );
+    for (const bouton of racine.querySelectorAll('[data-temoignage-bouton]')) {
+      bouton.addEventListener('click', planifier);
+    }
     pause.addEventListener('click', () => {
       arrete = !arrete;
       majPause();
       planifier();
     });
-    carrousel.addEventListener('mouseenter', () => {
+
+    // Au doigt, un glissé de côté change d'événement.
+    let depart: { x: number; y: number; id: number } | undefined;
+    scene.addEventListener('pointerdown', (e) => {
+      depart =
+        e.pointerType === 'mouse' ? undefined : { x: e.clientX, y: e.clientY, id: e.pointerId };
+    });
+    scene.addEventListener('pointercancel', () => (depart = undefined));
+    scene.addEventListener('pointerup', (e) => {
+      if (!depart || e.pointerId !== depart.id) return;
+      const dx = e.clientX - depart.x;
+      const dy = e.clientY - depart.y;
+      depart = undefined;
+      if (cartes.length < 2 || Math.abs(dx) < GLISSE_MIN || Math.abs(dx) < Math.abs(dy) * 1.5) {
+        return;
+      }
+      const sens: Sens = dx < 0 ? 1 : -1;
+      montrerEvenement((evenements.actuel + sens + cartes.length) % cartes.length, sens);
+      planifier();
+    });
+
+    // Le survol ne compte qu'à la souris : un doigt posé ne doit pas tout figer.
+    racine.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse') return;
       survol = true;
       planifier();
     });
-    carrousel.addEventListener('mouseleave', () => {
+    racine.addEventListener('pointerleave', (e) => {
+      if (e.pointerType !== 'mouse') return;
       survol = false;
       planifier();
     });
-    carrousel.addEventListener('focusin', () => {
+    racine.addEventListener('focusin', () => {
       focus = true;
       planifier();
     });
-    carrousel.addEventListener('focusout', (evenement) => {
-      focus = carrousel.contains(evenement.relatedTarget as Node | null);
+    racine.addEventListener('focusout', (e) => {
+      focus = racine.contains(e.relatedTarget as Node | null);
       planifier();
     });
     document.addEventListener('visibilitychange', planifier);
@@ -294,23 +444,27 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
         planifier();
       },
       { threshold: 0.5 },
-    ).observe(carrousel);
-  }
+    ).observe(racine);
+  };
+
+  const racine = document.querySelector<HTMLElement>('[data-evenements]');
+  if (racine) demarrer(racine);
 </script>
 
 <style>
-  .quotes {
+  /* Sans script : une carte par événement, côte à côte. */
+  .evenements:not([data-pret]) .evenements__scene {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--tu-space-5);
   }
 
   /* Deux cartes : deux colonnes, sans case vide. */
-  .quotes:has(> .quote:nth-child(2):last-child) {
+  .evenements:not([data-pret]) .evenements__scene:has(> .quote:nth-child(2):last-child) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .quote:only-child {
+  .evenements:not([data-pret]) .quote:only-child {
     grid-column: 1 / -1;
     width: 100%;
     max-width: 52rem;
@@ -326,8 +480,8 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
     container-type: inline-size;
   }
 
-  /* La taille suit la largeur de la carte : une quarantaine de signes par ligne, entre le texte
-     courant du téléphone et la taille pleine d'une carte large. */
+  /* La taille suit la largeur de la carte : de quarante à soixante signes par ligne, entre le
+     texte courant du téléphone et la taille pleine d'une carte large. */
   .quote__text {
     margin: 0;
     font-size: 1.25rem;
@@ -366,16 +520,13 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
   /* Leur display l'emporterait sur l'attribut hidden. */
   .quote__complet[hidden],
   .quote__suite[hidden],
-  .carrousel__commandes[hidden] {
+  .carrousel__points[hidden],
+  .evenements__commandes[hidden],
+  .evenements__onglets[hidden] {
     display: none;
   }
 
-  /* Une carte dépliée s'allonge seule : ses voisines gardent leur hauteur. */
-  .quotes:has(> [data-ouvert]) {
-    align-items: start;
-  }
-
-  /* Carrousel. Sans script : les avis l'un sous l'autre. */
+  /* Les avis d'un événement, sans script : l'un sous l'autre. */
   .carrousel__fenetre {
     display: flex;
     flex: 1;
@@ -389,16 +540,31 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
     gap: var(--tu-space-3);
   }
 
-  /* Avec script : tous dans la même case, qui prend la hauteur du plus long (la carte ne
-     saute pas). L'avis suivant arrive par le bas, le précédent sort par le haut. */
-  .carrousel[data-pret] .carrousel__fenetre {
+  /* Avec script : une colonne de lecture, un événement à la fois. */
+  .evenements[data-pret] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tu-space-4);
+    width: 100%;
+    max-width: 44rem;
+    margin-inline: auto;
+  }
+
+  /* Événements et avis empilés dans la même case, qui prend la hauteur du plus long : rien ne
+     saute. Les événements passent de droite à gauche, les avis de bas en haut. */
+  .evenements[data-pret] .evenements__scene {
+    display: grid;
+    overflow: clip;
+    touch-action: pan-y;
+  }
+
+  .evenements[data-pret] .carrousel__fenetre {
     display: grid;
     overflow: clip;
   }
 
-  .carrousel[data-pret] .carrousel__avis {
+  .evenements[data-pret] :is(.evenements__scene > .quote, .carrousel__avis) {
     grid-area: 1 / 1;
-    transform: translateY(100%);
     opacity: 0;
     visibility: hidden;
     transition:
@@ -407,33 +573,78 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
       visibility 0s linear var(--tu-dur-reveal);
   }
 
-  .carrousel[data-pret] .carrousel__avis[data-etat='actif'] {
+  /* `inherit` : l'avis à l'écran d'un événement caché reste caché avec lui. */
+  .evenements[data-pret] :is(.evenements__scene > .quote, .carrousel__avis)[data-etat='actif'] {
     transform: none;
     opacity: 1;
-    visibility: visible;
+    visibility: inherit;
     transition-delay: 0s;
   }
 
-  .carrousel[data-pret] .carrousel__avis[data-etat='parti'] {
+  .evenements[data-pret] .evenements__scene > [data-etat='avant'] {
+    transform: translateX(-100%);
+  }
+
+  .evenements[data-pret] .evenements__scene > [data-etat='apres'] {
+    transform: translateX(100%);
+  }
+
+  .evenements[data-pret] .carrousel__avis[data-etat='avant'] {
     transform: translateY(-100%);
   }
 
-  .carrousel__commandes {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--tu-space-2);
+  .evenements[data-pret] .carrousel__avis[data-etat='apres'] {
+    transform: translateY(100%);
   }
 
-  /* Les points se resserrent sur un écran étroit plutôt que de passer sur deux lignes. */
-  .carrousel__points {
+  /* La légende au pied de la carte, même quand une autre est plus haute. */
+  .evenements[data-pret] .quote > figcaption {
+    margin-top: auto;
+  }
+
+  /* Onglets des événements et touche pause, celle-ci au bout de la dernière rangée. */
+  .evenements__commandes {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--tu-space-3);
+  }
+
+  .evenements__onglets {
     display: flex;
     flex: 1;
+    flex-wrap: wrap;
+    gap: var(--tu-space-2);
+    min-width: 0;
+  }
+
+  .evenements__onglet {
+    min-height: var(--tu-tap-compact);
+    padding: 0 var(--tu-space-4);
+    border: var(--tu-border-width) solid var(--tu-border);
+    border-radius: var(--tu-radius-pill);
+    background: none;
+    color: var(--tu-text-muted);
+    font-family: var(--tu-font-display);
+    font-size: var(--tu-btn-sm-font);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .evenements__onglet[aria-current='true'] {
+    border-color: var(--tu-text);
+    background: var(--tu-surface);
+    color: var(--tu-text);
+  }
+
+  /* Points des avis : ils se resserrent sur un écran étroit plutôt que de passer sur deux
+     lignes. */
+  .carrousel__points {
+    display: flex;
     min-width: 0;
   }
 
   .carrousel__point,
-  .carrousel__pause {
+  .evenements__pause {
     display: grid;
     place-items: center;
     min-height: var(--tu-tap-compact);
@@ -449,7 +660,7 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
     min-width: var(--tu-space-6);
   }
 
-  .carrousel__pause {
+  .evenements__pause {
     flex-shrink: 0;
     min-width: var(--tu-tap-compact);
   }
@@ -470,39 +681,43 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
   }
 
   @media (hover: hover) {
+    .evenements__onglet:hover,
+    .evenements__pause:hover {
+      color: var(--tu-navy-500);
+    }
+
     .carrousel__point:hover .carrousel__repere {
       background: var(--tu-navy-500);
     }
-
-    .carrousel__pause:hover {
-      color: var(--tu-navy-500);
-    }
   }
 
-  .carrousel__icone {
+  .evenements__icone {
     width: var(--tu-space-4);
     height: var(--tu-space-4);
     fill: currentColor;
   }
 
-  .carrousel__pause[data-arrete='true'] .carrousel__icone--pause,
-  .carrousel__pause:not([data-arrete='true']) .carrousel__icone--lecture {
+  .evenements__pause[data-arrete='true'] .evenements__icone--pause,
+  .evenements__pause:not([data-arrete='true']) .evenements__icone--lecture {
     display: none;
   }
 
   @media (max-width: 60rem) {
-    .quotes,
-    .quotes:has(> .quote:nth-child(2):last-child) {
+    .evenements:not([data-pret]) .evenements__scene,
+    .evenements:not([data-pret]) .evenements__scene:has(> .quote:nth-child(2):last-child) {
       grid-template-columns: minmax(0, 1fr);
     }
 
-    /* Une carte seule par ligne : bornée, sinon les lignes s'allongent trop sur tablette. */
-    .quote,
-    .quote:only-child {
-      /* Sa largeur ne vient pas de son contenu (container-type) : on la donne. */
+    /* Une carte seule par ligne : bornée, sinon les lignes s'allongent trop sur tablette.
+           Sa largeur ne vient pas de son contenu (container-type) : on la donne. */
+    .evenements:not([data-pret]) .quote,
+    .evenements:not([data-pret]) .quote:only-child {
       width: 100%;
       max-width: 40rem;
       justify-self: start;
+    }
+
+    .quote {
       gap: var(--tu-space-3);
       padding: 1.625rem 1.375rem;
     }
