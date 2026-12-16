@@ -127,16 +127,29 @@ const evenements = [
   {temoignages.some((avis) => avis.publie) && (
     <Section
       title="Ils ont joué. Ils racontent."
-      lead="Des témoignages anonymes recueillis après nos événements."
+      lead="Des retours d’invités et d’organisateurs, recueillis après nos événements."
     >
       <div class="quotes">
         {temoignages
           .filter((avis) => avis.publie)
           .map((avis) => (
             <figure class="tu-panel quote">
-              <blockquote class="quote__text">« {avis.citation} »</blockquote>
+              <blockquote class="quote__text">«&nbsp;{avis.citation}&nbsp;»</blockquote>
               <figcaption class="quote__author">
-                {avis.auteur} · {avis.evenement}
+                {avis.auteur}
+                {avis.structure && (
+                  <>
+                    ,{' '}
+                    {avis.lien ? (
+                      <a href={avis.lien} rel="noopener">
+                        {avis.structure}
+                      </a>
+                    ) : (
+                      avis.structure
+                    )}
+                  </>
+                )}{' '}
+                · {avis.evenement}
               </figcaption>
             </figure>
           ))}
@@ -294,6 +307,11 @@ const evenements = [
     gap: var(--tu-space-5);
   }
 
+  /* Deux cartes : deux colonnes, sans case vide. */
+  .quotes:has(> .quote:nth-child(2):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .quote:only-child {
     grid-column: 1 / -1;
     width: 100%;
@@ -321,7 +339,8 @@ const evenements = [
   }
 
   @media (max-width: 60rem) {
-    .quotes {
+    .quotes,
+    .quotes:has(> .quote:nth-child(2):last-child) {
       grid-template-columns: minmax(0, 1fr);
     }
 

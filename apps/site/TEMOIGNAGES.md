@@ -9,3 +9,7 @@ Les trois premiers extraits proviennent du sondage Excel dans `Majorie & Harri/T
 Déposer un fichier dans le dossier ne modifie pas automatiquement le site : sélectionner les extraits dans le JSON, puis reconstruire et déployer selon le processus habituel. Le classeur brut n’est pas publié.
 
 Le témoignage affiché pour ce mariage provient de la ligne 32, colonne X. Les trois précédents sont conservés en brouillon (`publie: false`).
+
+Champs facultatifs : `structure` (l’organisation de l’auteur, affichée après son nom) et `lien` (adresse vers laquelle ce nom renvoie).
+
+Le témoignage de South Asian Events vient du message de Nisha & Flora reçu après le Bar à jeux du 14 novembre 2026. Seuls ses passages les plus forts sont cités, mot pour mot, les coupes marquées « (…) ». Leur nom renvoie à leur compte Instagram.
