@@ -137,19 +137,28 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
               )}
             </>
           )}
+          {/* Par morceaux insécables : la légende passe à la ligne entre l'auteur, la
+              structure et l'événement, jamais au milieu d'un nom. */}
           <figcaption class="quote__author">
-            {vue.auteur}
-            {vue.auteur && vue.structure && ', '}
-            {vue.structure &&
-              (vue.lien ? (
-                <a href={vue.lien} rel="noopener">
-                  {vue.structure}
-                </a>
-              ) : (
-                vue.structure
-              ))}
-            {(vue.auteur ?? vue.structure) && ' · '}
-            {vue.evenement}
+            {vue.auteur && (
+              <span class="quote__morceau">
+                {vue.auteur}
+                {vue.structure ? ',' : '\u00a0·'}
+              </span>
+            )}{' '}
+            {vue.structure && (
+              <span class="quote__morceau">
+                {vue.lien ? (
+                  <a href={vue.lien} rel="noopener">
+                    {vue.structure}
+                  </a>
+                ) : (
+                  vue.structure
+                )}
+                {'\u00a0·'}
+              </span>
+            )}{' '}
+            <span class="quote__morceau">{vue.evenement}</span>
           </figcaption>
         </figure>
       ))}
@@ -314,11 +323,15 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
     gap: var(--tu-space-5);
     margin: 0;
     padding: var(--tu-space-10);
+    container-type: inline-size;
   }
 
+  /* La taille suit la largeur de la carte : une quarantaine de signes par ligne, entre le texte
+     courant du téléphone et la taille pleine d'une carte large. */
   .quote__text {
     margin: 0;
-    font-size: 1.375rem;
+    font-size: 1.25rem;
+    font-size: clamp(1.125rem, 4.75cqi, 1.375rem);
     line-height: 1.5;
   }
 
@@ -326,6 +339,11 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
     margin: 0;
     font-size: var(--tu-btn-sm-font);
     color: var(--tu-text-muted);
+  }
+
+  /* Un morceau trop long pour la ligne se coupe quand même : rien ne déborde. */
+  .quote__morceau {
+    display: inline-block;
   }
 
   .quote__complet {
@@ -407,9 +425,11 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
     gap: var(--tu-space-2);
   }
 
+  /* Les points se resserrent sur un écran étroit plutôt que de passer sur deux lignes. */
   .carrousel__points {
     display: flex;
-    flex-wrap: wrap;
+    flex: 1;
+    min-width: 0;
   }
 
   .carrousel__point,
@@ -425,10 +445,12 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
   }
 
   .carrousel__point {
-    min-width: var(--tu-space-8);
+    flex: 0 1 var(--tu-space-8);
+    min-width: var(--tu-space-6);
   }
 
   .carrousel__pause {
+    flex-shrink: 0;
     min-width: var(--tu-tap-compact);
   }
 
@@ -474,13 +496,15 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .quote {
+    /* Une carte seule par ligne : bornée, sinon les lignes s'allongent trop sur tablette. */
+    .quote,
+    .quote:only-child {
+      /* Sa largeur ne vient pas de son contenu (container-type) : on la donne. */
+      width: 100%;
+      max-width: 40rem;
+      justify-self: start;
       gap: var(--tu-space-3);
       padding: 1.625rem 1.375rem;
-    }
-
-    .quote__text {
-      font-size: 1.125rem;
     }
 
     .quote__author {
