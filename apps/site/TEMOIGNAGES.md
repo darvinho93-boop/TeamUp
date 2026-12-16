@@ -10,6 +10,6 @@ Déposer un fichier dans le dossier ne modifie pas automatiquement le site : sé
 
 Le témoignage affiché pour ce mariage provient de la ligne 32, colonne X. Les trois précédents sont conservés en brouillon (`publie: false`).
 
-Champs facultatifs : `structure` (l’organisation de l’auteur, affichée après son nom) et `lien` (adresse vers laquelle ce nom renvoie).
+Champs facultatifs : `structure` (l’organisation de l’auteur, affichée après son nom), `lien` (adresse vers laquelle ce nom renvoie) et `complet` (le message entier, un texte par paragraphe : la carte montre `citation`, et « Lire tout le message » déplie `complet` à sa place).
 
-Le témoignage de South Asian Events vient du message de Nisha & Flora reçu après le Bar à jeux du 14 novembre 2026. Seuls ses passages les plus forts sont cités, mot pour mot, les coupes marquées « (…) ». Leur nom renvoie à leur compte Instagram.
+Le témoignage de South Asian Events vient du message de Nisha & Flora reçu après le Bar à jeux du 14 novembre 2026. La carte n’en montre que les passages les plus forts, mot pour mot, les coupes marquées « (…) » ; « Lire tout le message » déplie ses deux paragraphes en entier (sans la salutation, le « Encore merci » ni la signature). Leur nom renvoie à leur compte Instagram.
