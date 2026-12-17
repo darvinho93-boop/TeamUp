@@ -5,9 +5,10 @@
  *
  * - Un événement à la fois, qui arrive par la droite ; ses avis montent l'un après l'autre,
  *   chacun le temps d'être lu. Après le dernier, l'événement suivant arrive, puis on reboucle.
- * - Un onglet par événement, des points pour ses avis, une touche pause pour le tout ; le doigt
- *   glissé de côté change d'événement. Arrêt au survol, au clavier, hors de l'écran et tant
- *   qu'un message est déplié ; rien ne part seul sous `prefers-reduced-motion`.
+ * - Une rangée de commandes : l'événement et son rang (« 2 / 10 »), ses flèches, une pause pour
+ *   le tout ; des points pour les avis (sept au plus à la fois). Le doigt glissé de côté change
+ *   d'événement. Arrêt au survol, au clavier, hors de l'écran et tant qu'un message est déplié ;
+ *   rien ne part seul sous `prefers-reduced-motion`.
  * - Sans script : les cartes côte à côte, les avis d'un événement l'un sous l'autre.
  */
 import Section from './Section.astro';
@@ -57,7 +58,7 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
   structure: premier.structure,
   lien: premier.lien,
   evenement: premier.evenement,
-  /** Le nom court de l'onglet : plusieurs doivent tenir sur une ligne de téléphone. */
+  /** Le nom court, au-dessus de la carte : il tient sur une ligne de téléphone avec les flèches. */
   onglet: premier.onglet ?? premier.evenement,
   complet: avis.length === 1 ? premier.complet : undefined,
   /** La preuve, montrée à la demande : la vidéo du témoignage, ou le message reçu. */
@@ -72,42 +73,63 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
     lead="Des retours d’invités et d’organisateurs, recueillis après nos événements."
   >
     <div class="evenements" data-evenements>
+      {/* Une seule rangée, quel que soit le nombre d'événements : où l'on en est, puis les
+          flèches et la pause. */}
       <div class="evenements__commandes" data-evenements-commandes hidden>
-        <div class="evenements__onglets" data-evenements-onglets>
+        {/* Chaque nom avec son rang, tous empilés, un seul visible : la rangée garde la largeur du
+            plus long et ne bouge pas quand le carrousel tourne. */}
+        <p class="evenements__position" data-evenements-position aria-hidden="true">
           {vues.map((vue, i) => (
-            <button
-              type="button"
-              class="evenements__onglet"
-              data-evenements-onglet
-              aria-controls={vue.id}
-              aria-current={i === 0 ? 'true' : 'false'}
-            >
-              {vue.onglet}
-            </button>
+            <span class="evenements__etiquette" data-evenements-nom>
+              <span class="evenements__nom">{vue.onglet}</span>
+              <span class="evenements__rang">{`${i + 1} / ${vues.length}`}</span>
+            </span>
           ))}
+        </p>
+        <div class="evenements__boutons">
+          <button
+            type="button"
+            class="evenements__bouton"
+            data-evenements-precedent
+            aria-label="Événement précédent"
+          >
+            <svg class="evenements__fleche" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M10 3 5 8l5 5" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="evenements__bouton"
+            data-evenements-suivant
+            aria-label="Événement suivant"
+          >
+            <svg class="evenements__fleche" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="m6 3 5 5-5 5" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="evenements__bouton"
+            data-evenements-pause
+            aria-label="Mettre le défilement en pause"
+          >
+            <svg
+              class="evenements__icone evenements__icone--pause"
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+            >
+              <rect x="3" y="2" width="3.5" height="12" rx="1" />
+              <rect x="9.5" y="2" width="3.5" height="12" rx="1" />
+            </svg>
+            <svg
+              class="evenements__icone evenements__icone--lecture"
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+            >
+              <path d="M4 2.5v11a1 1 0 0 0 1.5.86l9-5.5a1 1 0 0 0 0-1.72l-9-5.5A1 1 0 0 0 4 2.5Z" />
+            </svg>
+          </button>
         </div>
-        <button
-          type="button"
-          class="evenements__pause"
-          data-evenements-pause
-          aria-label="Mettre le défilement en pause"
-        >
-          <svg
-            class="evenements__icone evenements__icone--pause"
-            viewBox="0 0 16 16"
-            aria-hidden="true"
-          >
-            <rect x="3" y="2" width="3.5" height="12" rx="1" />
-            <rect x="9.5" y="2" width="3.5" height="12" rx="1" />
-          </svg>
-          <svg
-            class="evenements__icone evenements__icone--lecture"
-            viewBox="0 0 16 16"
-            aria-hidden="true"
-          >
-            <path d="M4 2.5v11a1 1 0 0 0 1.5.86l9-5.5a1 1 0 0 0 0-1.72l-9-5.5A1 1 0 0 0 4 2.5Z" />
-          </svg>
-        </button>
       </div>
 
       <div class="evenements__scene" data-evenements-scene>
@@ -298,6 +320,9 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
   const dureeDeLecture = (texte: Element | null | undefined) =>
     Math.max(6000, (texte?.textContent?.trim().length ?? 0) * 60);
 
+  /** Points des avis visibles à la fois. */
+  const POINTS_MAX = 7;
+
   /** Un glissé de côté plus court que ça n'est pas un geste. */
   const GLISSE_MIN = 48;
 
@@ -397,11 +422,15 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
   const demarrer = (racine: HTMLElement) => {
     const scene = racine.querySelector<HTMLElement>('[data-evenements-scene]');
     const commandes = racine.querySelector<HTMLElement>('[data-evenements-commandes]');
-    const zoneOnglets = racine.querySelector<HTMLElement>('[data-evenements-onglets]');
+    const position = racine.querySelector<HTMLElement>('[data-evenements-position]');
+    const noms = [...racine.querySelectorAll<HTMLElement>('[data-evenements-nom]')];
+    const precedent = racine.querySelector<HTMLButtonElement>('[data-evenements-precedent]');
+    const suivant = racine.querySelector<HTMLButtonElement>('[data-evenements-suivant]');
     const pause = racine.querySelector<HTMLButtonElement>('[data-evenements-pause]');
     const cartes = [...racine.querySelectorAll<HTMLElement>('[data-evenement]')];
-    const onglets = [...racine.querySelectorAll<HTMLButtonElement>('[data-evenements-onglet]')];
-    if (!scene || !commandes || !zoneOnglets || !pause || onglets.length !== cartes.length) return;
+    if (!scene || !commandes || !position || !precedent || !suivant || !pause) {
+      return;
+    }
 
     const avisDes = cartes.map((carte) => {
       const avis = [...carte.querySelectorAll<HTMLElement>('[data-carrousel-avis]')];
@@ -424,11 +453,26 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
     let focus = false;
     let visible = false;
 
-    const marquerPoints = (rang: number) => {
-      const p = piles[rang];
-      p?.points.forEach((point, i) =>
-        point.setAttribute('aria-current', String(i === p.pile.actuel)),
-      );
+    /**
+     * Au plus sept points à la fois, autour de l'avis lu : au-delà, ils glissent avec lui, et
+     * un point réduit au bord dit qu'il y en a d'autres.
+     */
+    const marquerPoints = (n: number) => {
+      const p = piles[n];
+      if (!p) return;
+      const total = p.points.length;
+      const lu = p.pile.actuel;
+      const debut = Math.min(Math.max(lu - 3, 0), Math.max(total - POINTS_MAX, 0));
+      const fin = debut + POINTS_MAX - 1;
+      p.points.forEach((point, i) => {
+        point.setAttribute('aria-current', String(i === lu));
+        point.hidden = i < debut || i > fin;
+        point.toggleAttribute('data-bord', (i === debut && i > 0) || (i === fin && i < total - 1));
+      });
+    };
+
+    const marquerPosition = (n: number) => {
+      noms.forEach((nom, i) => nom.toggleAttribute('data-actif', i === n));
     };
 
     const montrerAvis = (cible: number, sens: Sens) => {
@@ -444,7 +488,12 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
       piles[cible]?.pile.remettre();
       marquerPoints(cible);
       evenements.montrer(cible, sens);
-      onglets.forEach((onglet, i) => onglet.setAttribute('aria-current', String(i === cible)));
+      marquerPosition(cible);
+    };
+
+    const voisin = (sens: Sens) => {
+      montrerEvenement((evenements.actuel + sens + cartes.length) % cartes.length, sens);
+      planifier();
     };
 
     /** L'avis suivant de l'événement ; après son dernier, l'événement suivant. */
@@ -499,17 +548,15 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
       if (p) p.zone.hidden = false;
       marquerPoints(i);
     });
-    zoneOnglets.hidden = cartes.length < 2;
+    // Un seul événement : ni position ni flèches, la pause seule.
+    position.hidden = precedent.hidden = suivant.hidden = cartes.length < 2;
+    marquerPosition(0);
     commandes.hidden = false;
     racine.dataset.pret = '';
     majPause();
 
-    onglets.forEach((onglet, i) =>
-      onglet.addEventListener('click', () => {
-        montrerEvenement(i, i > evenements.actuel ? 1 : -1);
-        planifier();
-      }),
-    );
+    precedent.addEventListener('click', () => voisin(-1));
+    suivant.addEventListener('click', () => voisin(1));
     piles.forEach((p) =>
       p?.points.forEach((point, i) =>
         point.addEventListener('click', () => {
@@ -546,9 +593,7 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
       if (cartes.length < 2 || Math.abs(dx) < GLISSE_MIN || Math.abs(dx) < Math.abs(dy) * 1.5) {
         return;
       }
-      const sens: Sens = dx < 0 ? 1 : -1;
-      montrerEvenement((evenements.actuel + sens + cartes.length) % cartes.length, sens);
-      planifier();
+      voisin(dx < 0 ? 1 : -1);
     });
 
     // Le survol ne compte qu'à la souris : un doigt posé ne doit pas tout figer.
@@ -730,7 +775,9 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
   .quote__suite[hidden],
   .carrousel__points[hidden],
   .evenements__commandes[hidden],
-  .evenements__onglets[hidden] {
+  .evenements__position[hidden],
+  .evenements__bouton[hidden],
+  .carrousel__point[hidden] {
     display: none;
   }
 
@@ -810,49 +857,88 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
     margin-top: auto;
   }
 
-  /* Onglets des événements et touche pause, celle-ci au bout de la dernière rangée. */
+  /* Nom et rang, puis flèches et pause. La position a la largeur du plus long nom : si tout ne tient pas sur une ligne, les boutons passent dessous, pour tous les événements. */
   .evenements__commandes {
     display: flex;
-    align-items: flex-end;
-    gap: var(--tu-space-3);
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--tu-space-2);
   }
 
-  .evenements__onglets {
+  .evenements__position {
+    display: grid;
+    flex: 1 0 auto;
+    max-width: 100%;
+    margin: 0;
+    font-family: var(--tu-font-display);
+    font-size: var(--tu-btn-sm-font);
+    font-weight: 600;
+  }
+
+  .evenements__etiquette {
     display: flex;
-    flex: 1;
-    flex-wrap: wrap;
+    grid-area: 1 / 1;
+    align-items: baseline;
     gap: var(--tu-space-2);
     min-width: 0;
   }
 
-  .evenements__onglet {
-    min-height: var(--tu-tap-compact);
-    padding: 0 var(--tu-space-4);
+  .evenements__etiquette:not([data-actif]) {
+    visibility: hidden;
+  }
+
+  /* Un nom plus long que la rangée entière, seul cas où il se coupe. */
+  .evenements__nom {
+    overflow: hidden;
+    color: var(--tu-text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .evenements__rang {
+    flex-shrink: 0;
+    color: var(--tu-text-muted);
+    font-size: var(--tu-size-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .evenements__boutons {
+    display: flex;
+    flex-shrink: 0;
+    gap: var(--tu-space-1);
+    margin-inline-start: auto;
+  }
+
+  .evenements__bouton {
+    display: grid;
+    place-items: center;
+    width: var(--tu-tap-compact);
+    height: var(--tu-tap-compact);
+    padding: 0;
     border: var(--tu-border-width) solid var(--tu-border);
     border-radius: var(--tu-radius-pill);
-    background: none;
-    color: var(--tu-text-muted);
-    font-family: var(--tu-font-display);
-    font-size: var(--tu-btn-sm-font);
-    font-weight: 600;
+    background: var(--tu-surface);
+    color: var(--tu-text);
     cursor: pointer;
   }
 
-  .evenements__onglet[aria-current='true'] {
-    border-color: var(--tu-text);
-    background: var(--tu-surface);
-    color: var(--tu-text);
+  .evenements__fleche {
+    width: var(--tu-space-4);
+    height: var(--tu-space-4);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
-  /* Points des avis : ils se resserrent sur un écran étroit plutôt que de passer sur deux
-     lignes. */
+  /* Points des avis : sept au plus (le script cache les autres), resserrés sur un écran étroit. */
   .carrousel__points {
     display: flex;
     min-width: 0;
   }
 
-  .carrousel__point,
-  .evenements__pause {
+  .carrousel__point {
     display: grid;
     place-items: center;
     min-height: var(--tu-tap-compact);
@@ -866,11 +952,6 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
   .carrousel__point {
     flex: 0 1 var(--tu-space-8);
     min-width: var(--tu-space-6);
-  }
-
-  .evenements__pause {
-    flex-shrink: 0;
-    min-width: var(--tu-tap-compact);
   }
 
   .carrousel__repere {
@@ -888,9 +969,13 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
     background: var(--tu-text);
   }
 
+  .carrousel__point[data-bord] .carrousel__repere {
+    scale: 0.6;
+  }
+
   @media (hover: hover) {
-    .evenements__onglet:hover,
-    .evenements__pause:hover {
+    .evenements__bouton:hover {
+      border-color: var(--tu-text);
       color: var(--tu-navy-500);
     }
 
@@ -905,8 +990,8 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
     fill: currentColor;
   }
 
-  .evenements__pause[data-arrete='true'] .evenements__icone--pause,
-  .evenements__pause:not([data-arrete='true']) .evenements__icone--lecture {
+  [data-evenements-pause][data-arrete='true'] .evenements__icone--pause,
+  [data-evenements-pause]:not([data-arrete='true']) .evenements__icone--lecture {
     display: none;
   }
 
