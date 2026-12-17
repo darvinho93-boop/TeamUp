@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { clientService, creerEvenementJetable, supprimerEvenements } from '../tests/base';
+import { ouvrirRepli } from './regie';
 
 let evenement: { id: string; code: string };
 
@@ -42,12 +43,15 @@ test('l’ouverture mène à la page du QR code par le logo Team Up!', async ({ 
   // une dernière fois, puis la page du QR. Sur un portable, sans faire défiler la page.
   await regie.setViewportSize({ width: 1366, height: 768 });
   await regie.goto(`/regie/${evenement.code}/pilotage`);
+  const ouvrir = regie.getByTestId('ouvrir-inscriptions');
+  await expect(ouvrir).toBeInViewport();
+  // Les scènes libres sont repliées depuis le lot B : on les ouvre (la page défile jusqu'à elles)
+  // pour lire la scène en cours.
+  await ouvrirRepli(regie, 'scenes');
   await expect(regie.getByRole('button', { name: 'Ouverture' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  const ouvrir = regie.getByTestId('ouvrir-inscriptions');
-  await expect(ouvrir).toBeInViewport();
   await ouvrir.click();
   await expect(regie.getByTestId('qr-a-l-ecran')).toBeVisible();
 
