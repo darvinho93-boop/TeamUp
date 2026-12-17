@@ -5,8 +5,8 @@
  *
  * - Un événement à la fois, qui arrive par la droite ; ses avis montent l'un après l'autre,
  *   chacun le temps d'être lu. Après le dernier, l'événement suivant arrive, puis on reboucle.
- * - Une rangée de commandes : l'événement et son rang (« 2 / 10 »), ses flèches, une pause pour
- *   le tout ; des points pour les avis (sept au plus à la fois). Le doigt glissé de côté change
+ * - Au-dessus de la carte : le titre de l'événement, sa date et son rang (« 2 / 10 »), ses
+ *   flèches, une pause pour le tout ; des points pour les avis (sept au plus à la fois). Le doigt glissé de côté change
  *   d'événement. Arrêt au survol, au clavier, hors de l'écran et tant qu'un message est déplié ;
  *   rien ne part seul sous `prefers-reduced-motion`.
  * - Sans script : les cartes côte à côte, les avis d'un événement l'un sous l'autre.
@@ -23,7 +23,8 @@ interface Avis {
   publie: boolean;
   structure?: string;
   lien?: string;
-  onglet?: string;
+  titre?: string;
+  date?: string;
   complet?: string[];
   capture?: { src: string; largeur: number; hauteur: number; texte: string };
   video?: {
@@ -49,6 +50,16 @@ for (const avis of fichier) {
   else cartes.push({ premier: avis, avis: [avis] });
 }
 
+const enFrancais = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** « 2026-11-14 » → « 14 novembre 2026 » ; le premier du mois s'écrit « 1er ». */
+const dateEnClair = (iso: string) => enFrancais.format(new Date(iso)).replace(/^1 /, '1er ');
+
 const vues = cartes.map(({ premier, avis }, rang) => ({
   id: `evenement-${rang}`,
   avis,
@@ -58,8 +69,9 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
   structure: premier.structure,
   lien: premier.lien,
   evenement: premier.evenement,
-  /** Le nom court, au-dessus de la carte : il tient sur une ligne de téléphone avec les flèches. */
-  onglet: premier.onglet ?? premier.evenement,
+  /** Au-dessus de la carte : quel événement, pour qui, et quand. */
+  titre: premier.titre ?? premier.evenement,
+  date: premier.date ? dateEnClair(premier.date) : undefined,
   complet: avis.length === 1 ? premier.complet : undefined,
   /** La preuve, montrée à la demande : la vidéo du témoignage, ou le message reçu. */
   video: avis.length === 1 ? premier.video : undefined,
@@ -73,16 +85,19 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
     lead="Des retours d’invités et d’organisateurs, recueillis après nos événements."
   >
     <div class="evenements" data-evenements>
-      {/* Une seule rangée, quel que soit le nombre d'événements : où l'on en est, puis les
-          flèches et la pause. */}
+      {/* Au-dessus de la carte, quel que soit le nombre d'événements : le titre, la date et le
+          rang, puis les flèches et la pause. Titres et dates sont tous empilés, un seul visible :
+          la place est celle du plus long, rien ne bouge quand le carrousel tourne. */}
       <div class="evenements__commandes" data-evenements-commandes hidden>
-        {/* Chaque nom avec son rang, tous empilés, un seul visible : la rangée garde la largeur du
-            plus long et ne bouge pas quand le carrousel tourne. */}
-        <p class="evenements__position" data-evenements-position aria-hidden="true">
+        <p class="evenements__titres" data-evenements-position aria-hidden="true">
+          {vues.map((vue) => (
+            <span>{vue.titre}</span>
+          ))}
+        </p>
+        <p class="evenements__infos" data-evenements-position aria-hidden="true">
           {vues.map((vue, i) => (
-            <span class="evenements__etiquette" data-evenements-nom>
-              <span class="evenements__nom">{vue.onglet}</span>
-              <span class="evenements__rang">{`${i + 1} / ${vues.length}`}</span>
+            <span>
+              {`${vue.date ? `${vue.date}\u00a0· ` : ''}${i + 1}\u00a0/\u00a0${vues.length}`}
             </span>
           ))}
         </p>
@@ -137,7 +152,7 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
           <figure
             id={vue.id}
             class:list={['tu-panel', 'quote', vue.carrousel && 'carrousel']}
-            data-evenement={vue.evenement}
+            data-evenement={vue.date ? `${vue.titre}, ${vue.date}` : vue.titre}
             data-temoignage
           >
             {vue.carrousel ? (
@@ -289,7 +304,7 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
               {vue.auteur && (
                 <span class="quote__morceau">
                   {vue.auteur}
-                  {vue.structure ? ',' : ' ·'}
+                  {vue.structure ? ',' : <span class="quote__vers-evenement">&nbsp;·</span>}
                 </span>
               )}{' '}
               {vue.structure && (
@@ -301,10 +316,12 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
                   ) : (
                     vue.structure
                   )}
-                  {' ·'}
+                  <span class="quote__vers-evenement">&nbsp;·</span>
                 </span>
               )}{' '}
-              <span class="quote__morceau">{vue.evenement}</span>
+              {/* Le carrousel nomme l'événement au-dessus de la carte : la légende ne garde alors
+                  que l'auteur. Sans script, elle dit tout. */}
+              <span class="quote__morceau quote__evenement">{vue.evenement}</span>
             </figcaption>
           </figure>
         ))}
@@ -422,13 +439,12 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
   const demarrer = (racine: HTMLElement) => {
     const scene = racine.querySelector<HTMLElement>('[data-evenements-scene]');
     const commandes = racine.querySelector<HTMLElement>('[data-evenements-commandes]');
-    const position = racine.querySelector<HTMLElement>('[data-evenements-position]');
-    const noms = [...racine.querySelectorAll<HTMLElement>('[data-evenements-nom]')];
+    const positions = [...racine.querySelectorAll<HTMLElement>('[data-evenements-position]')];
     const precedent = racine.querySelector<HTMLButtonElement>('[data-evenements-precedent]');
     const suivant = racine.querySelector<HTMLButtonElement>('[data-evenements-suivant]');
     const pause = racine.querySelector<HTMLButtonElement>('[data-evenements-pause]');
     const cartes = [...racine.querySelectorAll<HTMLElement>('[data-evenement]')];
-    if (!scene || !commandes || !position || !precedent || !suivant || !pause) {
+    if (!scene || !commandes || !precedent || !suivant || !pause) {
       return;
     }
 
@@ -472,7 +488,9 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
     };
 
     const marquerPosition = (n: number) => {
-      noms.forEach((nom, i) => nom.toggleAttribute('data-actif', i === n));
+      for (const liste of positions) {
+        [...liste.children].forEach((e, i) => e.toggleAttribute('data-actif', i === n));
+      }
     };
 
     const montrerAvis = (cible: number, sens: Sens) => {
@@ -548,8 +566,10 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
       if (p) p.zone.hidden = false;
       marquerPoints(i);
     });
-    // Un seul événement : ni position ni flèches, la pause seule.
-    position.hidden = precedent.hidden = suivant.hidden = cartes.length < 2;
+    // Un seul événement : ni titre ni flèches, la pause seule.
+    const seul = cartes.length < 2;
+    positions.forEach((liste) => (liste.hidden = seul));
+    precedent.hidden = suivant.hidden = seul;
     marquerPosition(0);
     commandes.hidden = false;
     racine.dataset.pret = '';
@@ -775,7 +795,8 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
   .quote__suite[hidden],
   .carrousel__points[hidden],
   .evenements__commandes[hidden],
-  .evenements__position[hidden],
+  .evenements__titres[hidden],
+  .evenements__infos[hidden],
   .evenements__bouton[hidden],
   .carrousel__point[hidden] {
     display: none;
@@ -852,51 +873,65 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
     transform: translateY(100%);
   }
 
+  .evenements[data-pret] :is(.quote__evenement, .quote__vers-evenement) {
+    display: none;
+  }
+
   /* La légende au pied de la carte, même quand une autre est plus haute. */
   .evenements[data-pret] .quote > figcaption {
     margin-top: auto;
   }
 
-  /* Nom et rang, puis flèches et pause. La position a la largeur du plus long nom : si tout ne tient pas sur une ligne, les boutons passent dessous, pour tous les événements. */
+  /* Large : titre et date à gauche, boutons à droite. Étroit : le titre sur toute la largeur, puis date et boutons. */
+  .evenements[data-pret] {
+    container: tu-temoignages / inline-size;
+  }
+
   .evenements__commandes {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--tu-space-2);
-  }
-
-  .evenements__position {
     display: grid;
-    flex: 1 0 auto;
-    max-width: 100%;
+    grid-template-areas: 'titre boutons' 'infos boutons';
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--tu-space-1) var(--tu-space-4);
+  }
+
+  @container tu-temoignages (width < 30rem) {
+    .evenements__commandes {
+      grid-template-areas: 'titre titre' 'infos boutons';
+      row-gap: var(--tu-space-2);
+    }
+  }
+
+  .evenements__titres,
+  .evenements__infos {
+    display: grid;
     margin: 0;
-    font-family: var(--tu-font-display);
-    font-size: var(--tu-btn-sm-font);
-    font-weight: 600;
   }
 
-  .evenements__etiquette {
-    display: flex;
+  .evenements__titres > *,
+  .evenements__infos > * {
     grid-area: 1 / 1;
-    align-items: baseline;
-    gap: var(--tu-space-2);
-    min-width: 0;
   }
 
-  .evenements__etiquette:not([data-actif]) {
+  .evenements__titres > :not([data-actif]),
+  .evenements__infos > :not([data-actif]) {
     visibility: hidden;
   }
 
-  /* Un nom plus long que la rangée entière, seul cas où il se coupe. */
-  .evenements__nom {
-    overflow: hidden;
+  /* Un titre court se pose en bas de la place du plus long, contre sa date. */
+  .evenements__titres {
+    grid-area: titre;
+    align-items: end;
     color: var(--tu-text);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-family: var(--tu-font-display);
+    font-size: var(--tu-size-lg);
+    font-weight: 600;
+    line-height: var(--tu-leading-tight);
+    text-wrap: balance;
   }
 
-  .evenements__rang {
-    flex-shrink: 0;
+  .evenements__infos {
+    grid-area: infos;
     color: var(--tu-text-muted);
     font-size: var(--tu-size-sm);
     font-variant-numeric: tabular-nums;
@@ -904,9 +939,8 @@ const vues = cartes.map(({ premier, avis }, rang) => ({
 
   .evenements__boutons {
     display: flex;
-    flex-shrink: 0;
+    grid-area: boutons;
     gap: var(--tu-space-1);
-    margin-inline-start: auto;
   }
 
   .evenements__bouton {

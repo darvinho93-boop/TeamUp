@@ -9,6 +9,8 @@
     "structure": "South Asian Events",
     "lien": "https://www.instagram.com/southasian_events/",
     "evenement": "Bar à jeux",
+    "titre": "Bar à jeux de South Asian Events",
+    "date": "2026-11-14",
     "source": "Message de Nisha & Flora (South Asian Events) après le Bar à jeux du 14/11/2026 : citation = trois extraits, coupes marquées (…) ; complet = 2e et 3e paragraphes en entier ; capture = le message reçu sur Instagram, rogné à la bulle (sans l’en-tête de la conversation ni le message suivant)",
     "publie": true,
     "capture": {
@@ -22,9 +24,9 @@
     "citation": "Le déroulement du jeu était fluide, tant sur le plan logistique que sur celui de l’animation. La conception était très bien pensée. On aurait même dit que c’était un jeu télévisé.",
     "auteur": "Une personne invitée",
     "evenement": "Mariage de Majorie & Harri",
+    "date": "2026-12-05",
     "source": "Sondage mariage, ligne 17, colonne X",
-    "publie": true,
-    "onglet": "Mariage"
+    "publie": true
   },
   {
     "citation": "Ce qui m’a le plus surpris, c’est la facilité avec laquelle les jeux ont permis de créer des échanges et des liens avec des personnes que je ne connaissais pas.",
@@ -77,7 +79,8 @@
     "auteur": "Minnal",
     "structure": "Prop28",
     "evenement": "Soirée notaire et fiscalité",
-    "onglet": "Formation immo",
+    "titre": "Formation Prop28 : notaire et fiscalité",
+    "date": "2026-12-06",
     "source": "Vidéo tournée après la soirée Prop28 du 06/12/2026 (IMG_7502, de 0 à 41 s). Texte relevé sur ses sous-titres incrustés : hésitations orales (« bah », « euh ») et un « pour » répété retirés, coupes marquées (…). À vérifier à l’écoute : « cette soirée qui était soirée jeu », un « une » a pu tomber des sous-titres. Vidéo non publiée pour l’instant (accord des personnes filmées à obtenir) : préparée dans Prop28/Témoignage vidéo (site), hors dépôt.",
     "publie": true
   },
