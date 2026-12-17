@@ -33,13 +33,13 @@ test('la régie clôture la soirée, puis la rouvre', async ({ browser, request 
   await regie.goto(`/regie/${evenement.code}/scores`);
 
   // Une correction se lit avant d'être enregistrée, et la touche dit ce qu'elle fait (lot B).
-  await regie.getByLabel('Points', { exact: true }).fill('-20');
+  await regie.getByRole('spinbutton', { name: 'Points', exact: true }).fill('-20');
   await expect(regie.getByTestId('apercu-correction')).toHaveText(/^Équipe 1 · 0 → [-−]20 points$/);
   await expect(regie.getByTestId('enregistrer-correction')).toHaveText('Retirer 20 points');
-  await regie.getByLabel('Motif', { exact: true }).fill('Essai de correction');
+  await regie.getByRole('textbox', { name: 'Motif', exact: true }).fill('Essai de correction');
   await regie.getByTestId('enregistrer-correction').click();
   await expect(regie.getByTestId('total-1')).toHaveText('-20');
-  await expect(regie.getByLabel('Points', { exact: true })).toHaveValue('');
+  await expect(regie.getByRole('spinbutton', { name: 'Points', exact: true })).toHaveValue('');
   await expect(regie.getByTestId('enregistrer-correction')).toHaveText('Enregistrer la correction');
 
   // Un premier appui arme, le second clôture.
