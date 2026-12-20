@@ -2648,3 +2648,21 @@ barèmes inchangés. « Réponses verrouillées ! » et « Hors jeu ! » sont ga
   classement et la régie demandent une base : leurs contrôles sont dans les e2e
   (`plateau.spec`, `cloture.spec`).
 - Textes fr, en, ta ; le tamoul reste à faire relire.
+
+## Conventions posées le 2026-12-20 (exemple d'un jeu)
+
+Demandé le 2026-12-20 pour une soirée : au Blind test et au Quiz, le **premier passage peut être un
+exemple**, joué comme les autres, qui **ne compte pas**. Aucune migration.
+
+- `manches.options.exemple` (case à la préparation, avant le lancement, à partir de deux passages).
+  `src/lib/exemple.ts` (pur, testé) dit si c'est l'exemple et numérote les autres sans lui
+  (« Titre 1 sur 10 ») : `placeDuTitre` et `placeDeLaQuestion` à la régie et à l'écran,
+  `placeSansExemple` au téléphone, qui reçoit déjà les options de la manche.
+- Blind test : « bonne » n'écrit ni score ni points sur l'exemple ; karaoké et fête restent.
+- Quiz : l'exemple se révèle et s'explique normalement ; « Fin de l'exemple : jouer la question 1 »
+  pose `resultat.annulee` (comme une question annulée, lot 7), donc la base rend les jetons et ne
+  compte ni élimination ni points. Quitté par une scène libre une fois révélé, il sort du compte à
+  la reprise. « Terminer le quiz ici » n'y est pas proposé.
+- Karaoké : les paroles d'une soirée se préparent hors du dépôt (`.lrc` fournis par l'utilisateur,
+  jamais recopiés) ; leur calage se mesure sur le son (énergie de la voix au début des lignes) :
+  jusqu'à 0,9 s d'avance, c'est l'ordinaire de ce qui a été validé.
