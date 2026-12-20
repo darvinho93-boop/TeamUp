@@ -480,6 +480,29 @@ export async function reglerBonusBlind(code: string, mancheId: string, donnees: 
   rafraichir();
 }
 
+/**
+ * Blind test et quiz : le premier titre, ou la première question, est un exemple qui ne compte pas
+ * (2026-12-20, `lib/exemple.ts`) ; avant le lancement.
+ */
+export async function reglerExemple(code: string, mancheId: string, donnees: FormData) {
+  const { supabase, evenement, rafraichir } = await contexte(code);
+  const { data: manche } = await supabase
+    .from('manches')
+    .select('jeu, options')
+    .eq('id', mancheId)
+    .eq('evenement_id', evenement.id)
+    .eq('statut', 'a_venir')
+    .maybeSingle();
+  if (manche?.jeu !== 'blind' && manche?.jeu !== 'qcm2') return;
+  const options = (manche.options ?? {}) as { [cle: string]: Json };
+  await supabase
+    .from('manches')
+    .update({ options: { ...options, exemple: donnees.get('exemple') === 'on' } })
+    .eq('id', mancheId)
+    .eq('statut', 'a_venir');
+  rafraichir();
+}
+
 const Surenchere = z.object({
   themes: z.coerce.number().int().min(1).max(6).catch(3),
   chrono: z.coerce.number().int().min(10).max(300).catch(CHRONO_SURENCHERE_DEFAUT_S),

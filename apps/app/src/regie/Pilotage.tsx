@@ -39,6 +39,7 @@ import {
   chronoQuiz,
   chronoSurenchere,
   extraitBlind,
+  placeDeLaQuestion,
   placeDuTitre,
   titresBlind,
   jeuParEquipe,
@@ -1512,7 +1513,11 @@ function PanneauBlind({ etat, manche, decalageMs, agir }: PanneauProps) {
   return (
     <section className="tu-regie__section" aria-label={tb('titre')} data-testid="panneau-blind">
       <p className="tu-regie__muted">
-        {place.bonus ? tb('titreBonus') : tb('numero', { n: place.n, total: place.total })}
+        {place.bonus
+          ? tb('titreBonus')
+          : place.exemple
+            ? t('exemple')
+            : tb('numero', { n: place.n, total: place.total })}
       </p>
       <div className="tu-regie-secret">
         <p className="tu-regie__muted">{tb('reponse')}</p>
@@ -1586,7 +1591,7 @@ function PanneauBlind({ etat, manche, decalageMs, agir }: PanneauProps) {
               size="lg"
               onClick={() => agir({ type: 'blind', action: { type: 'bonne' } })}
             >
-              {tb('bonne', { equipe: nom(resultat.buzz) })}
+              {tb(place.exemple ? 'bonneExemple' : 'bonne', { equipe: nom(resultat.buzz) })}
             </Button>
             <Button size="lg" onClick={() => agir({ type: 'blind', action: { type: 'mauvaise' } })}>
               {tb('mauvaise')}
@@ -1642,7 +1647,7 @@ function PanneauBlind({ etat, manche, decalageMs, agir }: PanneauProps) {
                 className="tu-regie-keys__wide"
                 onClick={() => agir({ type: 'suivant' })}
               >
-                {bonusSuit ? tb('jouerBonus') : tb('suivant')}
+                {bonusSuit ? tb('jouerBonus') : tb(place.exemple ? 'suivantExemple' : 'suivant')}
               </Button>
               {bonusSuit && sansBonus}
             </>
@@ -1978,11 +1983,12 @@ function PanneauQuiz({
   }
 
   if (!passage) return null;
+  const place = placeDeLaQuestion(manche, passage);
 
   return (
     <section className="tu-regie__section" aria-label={tq('titre')}>
       <p className="tu-regie__muted">
-        {tq('numero', { n: passage.ordre, total: manche.passages.length })}
+        {place.exemple ? t('exemple') : tq('numero', { n: place.n, total: place.total })}
         {' · '}
         {tq(
           parQuestion
@@ -2112,11 +2118,12 @@ function PanneauQuiz({
           </BoutonConfirme>
         )}
         {permises.includes('expliquer') && touche('expliquer', tq('expliquer'))}
-        {permises.includes('suivante') && touche('suivante', tq('suivante'))}
+        {permises.includes('suivante') &&
+          touche('suivante', tq(place.exemple ? 'suivanteExemple' : 'suivante'))}
         {permises.includes('fin') &&
           !reste &&
           touche('fin', tq(telephone || jetons ? 'finPoints' : 'finSurvivants'))}
-        {permises.includes('fin') && reste && (
+        {permises.includes('fin') && reste && !place.exemple && (
           // Avant la dernière question : les questions restantes ne seront pas jouées.
           <BoutonConfirme
             variant="ghost"

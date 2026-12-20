@@ -74,11 +74,19 @@ export function BlindTest({
   const numero = (
     // Le titre bonus s'annonce : c'est une manche de plus (2026-11-29).
     <p
-      className={cx(place.bonus ? 'tu-stage__xl' : 'tu-stage__m', 'tu-stage-blind__numero')}
+      className={cx(
+        place.bonus || place.exemple ? 'tu-stage__xl' : 'tu-stage__m',
+        'tu-stage-blind__numero',
+      )}
       data-bonus={place.bonus || undefined}
+      data-exemple={place.exemple || undefined}
     >
       {theme && !place.bonus && `${tJeux('blind')} · `}
-      {place.bonus ? t('titreBonus') : t('titre', { n: place.n, total: place.total })}
+      {place.bonus
+        ? t('titreBonus')
+        : place.exemple
+          ? tEcran('exemple')
+          : t('titre', { n: place.n, total: place.total })}
     </p>
   );
 
@@ -167,7 +175,7 @@ export function BlindTest({
         artiste={musique?.artiste ?? null}
         equipe={equipe(resultat.trouvePar)}
         prenom={resultat.trouvePrenom}
-        points={points}
+        points={place.exemple ? null : points}
         sansGagnant={resultat.trouvePar === null}
         fete={fete}
         paroles={(titre?.musique && paroles.get(titre.musique)) || AUCUNE_PAROLE}
@@ -203,7 +211,14 @@ export function BlindTest({
               : t('trouvePar', { equipe: gagnante.nom })
             : t('personne')}
         </p>
-        {gagnante && <p className="tu-verdict__points">{tEcran('points', { points })}</p>}
+        {gagnante && !place.exemple && (
+          <p className="tu-verdict__points">{tEcran('points', { points })}</p>
+        )}
+        {place.exemple && (
+          <p className="tu-stage__l" data-testid="fin-exemple">
+            {tEcran('exempleFini')}
+          </p>
+        )}
         {fete && karaokeVu !== passage.id && <Celebration force={2} />}
       </div>
     );

@@ -299,6 +299,7 @@ function VueDuJeu({
       <Quiz
         code={code}
         quiz={etat.quiz}
+        options={etat.manche?.jeu === 'qcm2' ? etat.manche.options : null}
         decalageMs={decalageMs}
         remplacer={remplacer}
         relire={relire}
@@ -321,6 +322,7 @@ function VueDuJeu({
       <BlindTest
         code={code}
         blind={etat.blind}
+        options={etat.manche?.jeu === 'blind' ? etat.manche.options : null}
         decalageMs={decalageMs}
         remplacer={remplacer}
         relire={relire}

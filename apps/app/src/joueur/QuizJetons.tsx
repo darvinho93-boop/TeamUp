@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button, cx } from '@teamup/ui/react';
 import { moyenneParQuestion, totalMise, type Repartition } from '@teamup/game';
+import { placeSansExemple } from '@/lib/exemple';
 import type { EtatJoueur, QuizJetons as Quiz, RefusMise } from '@/lib/partie';
-import { ChronoQuestion, LETTRES, QuestionSeule } from './quizCommun';
+import { ChronoQuestion, LETTRES, NumeroQuestion, QuestionSeule } from './quizCommun';
 import {
   useApresSuspense,
   useVibration,
@@ -34,12 +35,15 @@ interface Brouillon {
 export function QuizJetons({
   code,
   quiz,
+  options = null,
   decalageMs,
   remplacer,
   relire,
 }: {
   code: string;
   quiz: Quiz;
+  /** Les réglages de la manche : la première question peut être un exemple (2026-12-20). */
+  options?: Record<string, unknown> | null | undefined;
   decalageMs: number;
   remplacer: (etat: EtatJoueur) => void;
   relire: () => void;
@@ -144,6 +148,7 @@ export function QuizJetons({
   // Variante « 10 par question » (2026-12-05) : des jetons neufs à chaque question, la moyenne
   // de l'équipe à la fin, jamais « plus de jetons ».
   const parQuestion = quiz.par_question === true;
+  const { exemple } = placeSansExemple(options, quiz.numero ?? 1, quiz.total);
 
   if (quiz.etape === 'survivants' || quiz.etape === 'resultat') {
     if (parQuestion) {
@@ -182,6 +187,7 @@ export function QuizJetons({
             ? t('jetons.parQuestion', { n: quiz.jetons })
             : t('jetons.equipe', { n: quiz.jetons })}
         </p>
+        {exemple && <p className="tu-player__lead">{t('exempleAide')}</p>}
         <p className="tu-player__lead">
           {quiz.jetons === 0
             ? t('jetons.plusDeJetons')
@@ -194,7 +200,7 @@ export function QuizJetons({
   }
 
   if (quiz.etape === 'question' && !ouverte) {
-    return <QuestionSeule quiz={quiz} />;
+    return <QuestionSeule quiz={quiz} options={options} />;
   }
 
   const statut = revelee
@@ -218,9 +224,7 @@ export function QuizJetons({
   return (
     <div className="tu-quiz">
       <div className="tu-quiz__tete">
-        <span className="tu-quiz__numero">
-          {t('numero', { n: quiz.numero ?? 1, total: quiz.total })}
-        </span>
+        <NumeroQuestion quiz={quiz} options={options} />
         {quiz.etape === 'question' &&
           quiz.chrono_depart_ms !== null &&
           quiz.chrono_duree_s !== null && (
@@ -306,6 +310,12 @@ export function QuizJetons({
       >
         {statut}
       </p>
+      {/* La perte se lit, puis se rend : la question suivante est la première qui compte. */}
+      {revelee && exemple && (
+        <p className="tu-player__lead" data-testid="fin-exemple">
+          {t('jetons.exempleFini')}
+        </p>
+      )}
 
       {peutMiser && (
         <Button

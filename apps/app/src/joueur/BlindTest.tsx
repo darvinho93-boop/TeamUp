@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { cx, teamModifier } from '@teamup/ui/react';
+import { placeSansExemple } from '@/lib/exemple';
 import type { BlindJoueur, EtatJoueur, RefusBuzz } from '@/lib/partie';
 import { useVibration, VIBRATION_JUSTE } from './useApresSuspense';
 
@@ -27,12 +28,15 @@ const ETAPES_DU_BOUTON: readonly (string | null)[] = ['pret', 'ecoute', 'buzz', 
 export function BlindTest({
   code,
   blind: b,
+  options = null,
   decalageMs = 0,
   remplacer,
   relire,
 }: {
   code: string;
   blind: BlindJoueur;
+  /** Les réglages de la manche : le premier titre peut être un exemple (2026-12-20). */
+  options?: Record<string, unknown> | null | undefined;
   /** L'écart entre l'horloge du téléphone et celle de la base. */
   decalageMs?: number;
   remplacer: (etat: EtatJoueur) => void;
@@ -104,11 +108,14 @@ export function BlindTest({
   const aLaMain = b.etape === 'buzz' && b.buzz === b.equipe;
   const moi = aLaMain && b.moi === true;
   const prenom = b.buzz_prenom ?? null;
+  const place = placeSansExemple(options, b.titre ?? 0, b.titres);
   const statut = revele
     ? b.trouve_par === b.equipe
-      ? b.trouve_prenom
-        ? t('trouvePar', { prenom: b.trouve_prenom })
-        : t('trouve')
+      ? place.exemple
+        ? t('trouveExemple')
+        : b.trouve_prenom
+          ? t('trouvePar', { prenom: b.trouve_prenom })
+          : t('trouve')
       : t('revele')
     : moi
       ? t('aVous')
@@ -137,7 +144,11 @@ export function BlindTest({
       {b.titre !== null && (
         <div className="tu-quiz__tete">
           <span className="tu-quiz__numero">
-            {b.bonus ? t('titreBonus') : t('titre', { n: b.titre, total: b.titres })}
+            {b.bonus
+              ? t('titreBonus')
+              : place.exemple
+                ? t('exemple')
+                : t('titre', { n: place.n, total: place.total })}
           </span>
         </div>
       )}

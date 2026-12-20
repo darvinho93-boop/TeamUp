@@ -154,6 +154,8 @@
   },
   "quiz": {
     "numero": "Question {n} sur {total}",
+    "exemple": "Exemple",
+    "exempleAide": "On commence par un exemple : il ne compte pas !",
     "choix": "Réponse {lettre} : {texte}",
     "envoyee": "Réponse envoyée ! Les yeux sur le grand écran.",
     "tropTard": "Trop tard : la question est close !",
@@ -177,6 +179,7 @@
       "validee": "Mise validée ! Les yeux sur le grand écran.",
       "fige": "Temps écoulé ! Faites signe à l'animateur.",
       "restants": "{n, plural, =0 {Plus aucun jeton} one {Il vous reste # jeton} other {Il vous reste # jetons}}",
+      "exempleFini": "C’était l’exemple : vos jetons vous sont rendus !",
       "parQuestion": "{n, plural, one {# jeton à chaque question} other {# jetons à chaque question}}",
       "bienPlaces": "{n, plural, =0 {Aucun jeton sur la bonne réponse} one {# jeton bien placé !} other {# jetons bien placés !}}",
       "moyenne": "Votre équipe : {moyenne, number} sur {max} en moyenne",
@@ -215,6 +218,7 @@
   "blind": {
     "titre": "Titre {n} sur {total}",
     "titreBonus": "Titre bonus",
+    "exemple": "Exemple",
     "pret": "Préparez-vous : la musique arrive sur le grand écran !",
     "buzz": "BUZZ",
     "aide": "Vous reconnaissez la musique ? Buzzez !",
@@ -227,6 +231,7 @@
     "ouvreDans": "Les buzzers s’ouvrent dans {s} s",
     "fini": "L’extrait est terminé !",
     "trouve": "Bravo, titre trouvé : +100 !",
+    "trouveExemple": "Bravo, titre trouvé ! C’était l’exemple : maintenant, ça compte.",
     "revele": "Les yeux sur le grand écran !",
     "sansEquipe": "Vous n’avez pas d’équipe pour ce jeu : suivez-le sur le grand écran.",
     "equipeALaMain": "Votre équipe a la main : donnez le titre à voix haute !",
@@ -488,6 +493,7 @@
         "extrait": "écoute de {secondes} s par titre",
         "bonus": "Le dernier titre est un bonus",
         "bonusEnregistrer": "Enregistrer",
+        "exemple": "Le premier titre est un exemple : il ne rapporte aucun point",
         "enregistrer": "Enregistrer"
       },
       "portrait": {
@@ -515,7 +521,10 @@
       },
       "cinemime": {
         "chronoChamp": "Chrono de la chaîne (s)"
-      }
+      },
+      "exemple": "Exemple",
+      "exempleQuiz": "La première question est un exemple : elle ne compte pas",
+      "exempleEnregistrer": "Enregistrer"
     },
     "pilotage": {
       "enDirect": "Régie connectée",
@@ -603,6 +612,7 @@
       "confirmer": "Confirmer : {action}",
       "suivant": "Passage suivant : {equipe}",
       "terminer": "Terminer la manche",
+      "exemple": "Exemple (ne compte pas)",
       "devoiler": "Dévoiler",
       "joue": "joué",
       "adjuger": "Adjugé ! Lancer le chrono ({secondes} s)",
@@ -644,6 +654,7 @@
         "afficher": "Afficher la question",
         "reveler": "Révéler la bonne réponse",
         "suivante": "Question suivante",
+        "suivanteExemple": "Fin de l’exemple : jouer la question 1",
         "finPoints": "Terminer le quiz et donner les points",
         "finSurvivants": "Terminer le quiz et compter les survivants",
         "terminerIci": "Terminer le quiz ici",
@@ -832,12 +843,14 @@
         "relancer": "Relancer la musique pour les autres équipes",
         "reveler": "Révéler le titre",
         "bonne": "Titre trouvé · +100 pour {equipe}",
+        "bonneExemple": "Titre trouvé par {equipe} · exemple, aucun point",
         "mauvaise": "Réponse incorrecte",
         "aLaMain": "{equipe} a la main : 7 s pour répondre",
         "bloquees": "Plus de buzz sur ce titre : {equipes}",
         "secours": "Buzzer pour une équipe (invité sans téléphone, téléphone en panne)",
         "buzzerPour": "Buzz {equipe}",
         "suivant": "Titre suivant",
+        "suivantExemple": "Fin de l’exemple : jouer le titre 1",
         "trouvePar": "Trouvé par {equipe}",
         "personne": "Personne n’a trouvé",
         "extraitFini": "Extrait terminé : révèle le titre, ou lance le karaoké.",
@@ -1178,6 +1191,10 @@
     "cloture": "Merci à toutes et à tous pour cette soirée !",
     "uneSoiree": "Une soirée Team Up!",
     "question": "Question {n} sur {total}",
+    "exemple": "Exemple",
+    "exempleAide": "On essaie une fois, sans compter les points !",
+    "exempleFini": "C’était l’exemple : maintenant, ça compte !",
+    "exempleJetons": "C’était l’exemple : vos jetons vous sont rendus !",
     "croix": "Rejoignez la zone A, B, C ou D !",
     "consigneTelephone": "Joueurs en lice, répondez sur votre téléphone !",
     "consigneJetons": "Équipes, concertez-vous. Capitaines, validez votre mise !",

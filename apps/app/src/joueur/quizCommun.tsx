@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { cx } from '@teamup/ui/react';
 import { formatChrono, phaseDuChrono, tempsRestant } from '@teamup/game';
+import { placeSansExemple } from '@/lib/exemple';
 import type { QuizJoueur } from '@/lib/partie';
 import { useMaintenant } from '@/ecran/Chrono';
 
@@ -34,15 +35,26 @@ export function ChronoQuestion({
   );
 }
 
+type Options = Record<string, unknown> | null | undefined;
+
+/** « Question 2 sur 5 », ou « Exemple » quand la première question ne compte pas (2026-12-20). */
+export function NumeroQuestion({ quiz, options }: { quiz: QuizJoueur; options: Options }) {
+  const t = useTranslations('quiz');
+  const place = placeSansExemple(options, quiz.numero ?? 1, quiz.total);
+  return (
+    <span className="tu-quiz__numero">
+      {place.exemple ? t('exemple') : t('numero', { n: place.n, total: place.total })}
+    </span>
+  );
+}
+
 /** Avant le chrono : la question seule, les réponses arrivent une à une sur l'écran. */
-export function QuestionSeule({ quiz }: { quiz: QuizJoueur }) {
+export function QuestionSeule({ quiz, options }: { quiz: QuizJoueur; options: Options }) {
   const t = useTranslations('quiz');
   return (
     <div className="tu-quiz">
       <div className="tu-quiz__tete">
-        <span className="tu-quiz__numero">
-          {t('numero', { n: quiz.numero ?? 1, total: quiz.total })}
-        </span>
+        <NumeroQuestion quiz={quiz} options={options} />
       </div>
       {quiz.question && <h1 className="tu-quiz__question">{quiz.question.question}</h1>}
       <p className="tu-quiz__statut" role="status" data-testid="statut-quiz">

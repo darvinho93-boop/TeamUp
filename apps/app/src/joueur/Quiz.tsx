@@ -3,8 +3,9 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { cx } from '@teamup/ui/react';
+import { placeSansExemple } from '@/lib/exemple';
 import type { EtatJoueur, QuizJoueur, QuizTelephone, RefusQuiz } from '@/lib/partie';
-import { ChronoQuestion, LETTRES, QuestionSeule } from './quizCommun';
+import { ChronoQuestion, LETTRES, NumeroQuestion, QuestionSeule } from './quizCommun';
 import { QuizJetons } from './QuizJetons';
 import {
   useApresSuspense,
@@ -16,6 +17,8 @@ import {
 interface Proprietes<Q> {
   code: string;
   quiz: Q;
+  /** Les réglages de la manche : la première question peut être un exemple (2026-12-20). */
+  options?: Record<string, unknown> | null | undefined;
   decalageMs: number;
   remplacer: (etat: EtatJoueur) => void;
   relire: () => void;
@@ -38,6 +41,7 @@ export function Quiz({ quiz, ...props }: Proprietes<QuizJoueur>) {
 function QuizEnModeTelephone({
   code,
   quiz,
+  options = null,
   decalageMs,
   remplacer,
   relire,
@@ -80,6 +84,8 @@ function QuizEnModeTelephone({
     }
   };
 
+  const place = placeSansExemple(options, quiz.numero ?? 1, quiz.total);
+
   if (!quiz.participant) {
     return <p className="tu-quiz__statut">{t('spectateur')}</p>;
   }
@@ -114,7 +120,9 @@ function QuizEnModeTelephone({
         {/* Avant la première question, il n'y a pas encore de « suivante ». */}
         {!quiz.elimine && (
           <p className="tu-player__lead">
-            {t((quiz.numero ?? 1) <= 1 && quiz.etape === 'pret' ? 'premiere' : 'prochaine')}
+            {place.exemple
+              ? t('exempleAide')
+              : t(place.n <= 1 && quiz.etape === 'pret' ? 'premiere' : 'prochaine')}
           </p>
         )}
       </div>
@@ -124,15 +132,13 @@ function QuizEnModeTelephone({
   const choisie = quiz.ma_reponse ?? envoiEnCours;
 
   if (quiz.etape === 'question' && !ouverte) {
-    return <QuestionSeule quiz={quiz} />;
+    return <QuestionSeule quiz={quiz} options={options} />;
   }
 
   return (
     <div className="tu-quiz">
       <div className="tu-quiz__tete">
-        <span className="tu-quiz__numero">
-          {t('numero', { n: quiz.numero ?? 1, total: quiz.total })}
-        </span>
+        <NumeroQuestion quiz={quiz} options={options} />
         {ouverte && quiz.chrono_depart_ms !== null && quiz.chrono_duree_s !== null && (
           <ChronoQuestion
             departMs={quiz.chrono_depart_ms}

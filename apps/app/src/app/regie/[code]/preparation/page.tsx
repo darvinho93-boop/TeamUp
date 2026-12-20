@@ -40,7 +40,14 @@ import { etiquettesDe, libelleContenu, proposable } from '@/lib/contenus';
 import { MAX_GROUPES } from '@/lib/groupes';
 import { estCheminFond } from '@/lib/fonds';
 import { musiquesDe } from '@/lib/musiques';
-import { extraitBlind, jeuParEquipe, titresBlind } from '@/lib/pilotage';
+import { exempleDemande } from '@/lib/exemple';
+import {
+  extraitBlind,
+  jeuParEquipe,
+  placeDeLaQuestion,
+  placeDuTitre,
+  titresBlind,
+} from '@/lib/pilotage';
 import { urlLogo } from '@/lib/logo';
 import { elementDuProgramme } from '@/lib/programme';
 import { estTournoi } from '@/lib/tournoi';
@@ -65,6 +72,7 @@ import {
   choisirNoirePortrait,
   choisirTitreBlind,
   reglerBonusBlind,
+  reglerExemple,
   deplacerManche,
   enregistrerCarte,
   enregistrerEquipesPrevues,
@@ -522,59 +530,83 @@ export default async function Preparation({
                         className="tu-regie-list tu-regie-titres"
                         data-testid={`titres-${m.ordre}`}
                       >
-                        {titresBlind(m).map((titre, index) => (
-                          <li key={index}>
-                            <form
-                              action={choisirTitreBlind.bind(null, code, m.id, index)}
-                              className="tu-regie-titre-blind"
-                            >
-                              <span className="tu-regie-passage__nom">
-                                {t('blind.titre', { numero: index + 1 })}
-                              </span>
-                              <label className="tu-field tu-regie-item__grow">
-                                <span className="tu-visually-hidden">
-                                  {t('blind.titre', { numero: index + 1 })}
-                                </span>
-                                <select
-                                  className="tu-field__control"
-                                  name="musique"
-                                  defaultValue={titre.musique ?? ''}
-                                  disabled={!modifiable}
-                                >
-                                  <option value="">{t('blind.aChoisir')}</option>
-                                  {musiques
-                                    .filter((x) => x.actif || x.id === titre.musique)
-                                    .map((x) => (
-                                      <option key={x.id} value={x.id}>
-                                        {x.artiste ? `${x.titre} — ${x.artiste}` : x.titre}
-                                      </option>
-                                    ))}
-                                </select>
-                              </label>
-                              <label className="tu-field tu-regie-titre-blind__debut">
-                                <span className="tu-visually-hidden">
-                                  {t('blind.debutDe', { numero: index + 1 })}
-                                </span>
-                                <input
-                                  className="tu-field__control"
-                                  name="debut"
-                                  type="number"
-                                  min={0}
-                                  max={3600}
-                                  defaultValue={titre.debutS}
-                                  placeholder={t('blind.debut')}
-                                  disabled={!modifiable}
-                                />
-                              </label>
-                              {modifiable && (
-                                <Button type="submit" variant="ghost">
-                                  {t('blind.enregistrer')}
-                                </Button>
-                              )}
-                            </form>
-                          </li>
-                        ))}
+                        {titresBlind(m).map((titre, index) => {
+                          // Numéroté comme à l'écran : l'exemple, puis 1, 2, 3…
+                          const place = placeDuTitre(m, { ordre: index + 1 });
+                          const nom = place.exemple
+                            ? t('exemple')
+                            : t('blind.titre', { numero: place.n });
+                          return (
+                            <li key={index}>
+                              <form
+                                action={choisirTitreBlind.bind(null, code, m.id, index)}
+                                className="tu-regie-titre-blind"
+                              >
+                                <span className="tu-regie-passage__nom">{nom}</span>
+                                <label className="tu-field tu-regie-item__grow">
+                                  <span className="tu-visually-hidden">{nom}</span>
+                                  <select
+                                    className="tu-field__control"
+                                    name="musique"
+                                    defaultValue={titre.musique ?? ''}
+                                    disabled={!modifiable}
+                                  >
+                                    <option value="">{t('blind.aChoisir')}</option>
+                                    {musiques
+                                      .filter((x) => x.actif || x.id === titre.musique)
+                                      .map((x) => (
+                                        <option key={x.id} value={x.id}>
+                                          {x.artiste ? `${x.titre} — ${x.artiste}` : x.titre}
+                                        </option>
+                                      ))}
+                                  </select>
+                                </label>
+                                <label className="tu-field tu-regie-titre-blind__debut">
+                                  <span className="tu-visually-hidden">
+                                    {place.exemple
+                                      ? `${t('exemple')} · ${t('blind.debut')}`
+                                      : t('blind.debutDe', { numero: place.n })}
+                                  </span>
+                                  <input
+                                    className="tu-field__control"
+                                    name="debut"
+                                    type="number"
+                                    min={0}
+                                    max={3600}
+                                    defaultValue={titre.debutS}
+                                    placeholder={t('blind.debut')}
+                                    disabled={!modifiable}
+                                  />
+                                </label>
+                                {modifiable && (
+                                  <Button type="submit" variant="ghost">
+                                    {t('blind.enregistrer')}
+                                  </Button>
+                                )}
+                              </form>
+                            </li>
+                          );
+                        })}
                       </ul>
+                    )}
+                    {/* L'exemple (2026-12-20) : le premier passage montre comment on joue. */}
+                    {(m.jeu === 'blind' || m.jeu === 'qcm2') && m.passages.length > 1 && (
+                      <form action={reglerExemple.bind(null, code, m.id)} className="tu-cluster">
+                        <label className="tu-regie__choices">
+                          <input
+                            type="checkbox"
+                            name="exemple"
+                            defaultChecked={exempleDemande(m.options)}
+                            disabled={!modifiable}
+                          />
+                          {t(m.jeu === 'blind' ? 'blind.exemple' : 'exempleQuiz')}
+                        </label>
+                        {modifiable && (
+                          <Button type="submit" variant="ghost">
+                            {t('exempleEnregistrer')}
+                          </Button>
+                        )}
+                      </form>
                     )}
                     {/* Le titre bonus (2026-11-29) : le dernier, que la régie peut ne pas jouer. */}
                     {m.jeu === 'blind' && m.passages.length > 1 && (
@@ -603,7 +635,9 @@ export default async function Preparation({
                               {parEquipe
                                 ? (nomEquipe.get(p.equipe_id ?? '')?.nom ?? '—')
                                 : m.jeu === 'qcm2'
-                                  ? t('question', { numero: p.ordre })
+                                  ? placeDeLaQuestion(m, p).exemple
+                                    ? t('exemple')
+                                    : t('question', { numero: placeDeLaQuestion(m, p).n })
                                   : m.jeu === 'portrait'
                                     ? t('portrait.cible', { numero: p.ordre })
                                     : t('theme', { numero: p.ordre })}

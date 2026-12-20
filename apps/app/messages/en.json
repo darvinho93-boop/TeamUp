@@ -154,6 +154,8 @@
   },
   "quiz": {
     "numero": "Question {n} of {total}",
+    "exemple": "Example",
+    "exempleAide": "We start with an example: it doesn’t count!",
     "choix": "Answer {lettre}: {texte}",
     "envoyee": "Answer sent! Eyes on the big screen.",
     "tropTard": "Too late: the question is closed!",
@@ -177,6 +179,7 @@
       "validee": "Bet confirmed! Eyes on the big screen.",
       "fige": "Time's up! Let the host know.",
       "restants": "{n, plural, =0 {No tokens left} one {You have # token left} other {You have # tokens left}}",
+      "exempleFini": "That was the example: you get your tokens back!",
       "parQuestion": "{n, plural, one {# token for each question} other {# tokens for each question}}",
       "bienPlaces": "{n, plural, =0 {No tokens on the right answer} one {# token well placed!} other {# tokens well placed!}}",
       "moyenne": "Your team: {moyenne, number} out of {max} on average",
@@ -215,6 +218,7 @@
   "blind": {
     "titre": "Song {n} of {total}",
     "titreBonus": "Bonus song",
+    "exemple": "Example",
     "pret": "Get ready: the music is coming on the big screen!",
     "buzz": "BUZZ",
     "aide": "Know the song? Buzz!",
@@ -227,6 +231,7 @@
     "ouvreDans": "Buzzers open in {s} s",
     "fini": "The excerpt is over!",
     "trouve": "Well done, song found: +100!",
+    "trouveExemple": "Well done, song found! That was the example: now it counts.",
     "revele": "Eyes on the big screen!",
     "sansEquipe": "You don’t have a team for this game: follow it on the big screen.",
     "equipeALaMain": "Your team has the floor: say the song title out loud!",
@@ -488,6 +493,7 @@
         "extrait": "{secondes} s of listening per song",
         "bonus": "The last song is a bonus",
         "bonusEnregistrer": "Save",
+        "exemple": "The first song is an example: it gives no points",
         "enregistrer": "Save"
       },
       "portrait": {
@@ -515,7 +521,10 @@
       },
       "cinemime": {
         "chronoChamp": "Chain timer (s)"
-      }
+      },
+      "exemple": "Example",
+      "exempleQuiz": "The first question is an example: it doesn’t count",
+      "exempleEnregistrer": "Save"
     },
     "pilotage": {
       "enDirect": "Control connected",
@@ -603,6 +612,7 @@
       "confirmer": "Confirm: {action}",
       "suivant": "Next turn: {equipe}",
       "terminer": "End the round",
+      "exemple": "Example (doesn’t count)",
       "devoiler": "Reveal",
       "joue": "played",
       "adjuger": "Sold! Start the timer ({secondes} s)",
@@ -644,6 +654,7 @@
         "afficher": "Show the question",
         "reveler": "Reveal the right answer",
         "suivante": "Next question",
+        "suivanteExemple": "End of the example: play question 1",
         "finPoints": "End the quiz and award the points",
         "finSurvivants": "End the quiz and count the survivors",
         "terminerIci": "End the quiz here",
@@ -832,12 +843,14 @@
         "relancer": "Resume the music for the other teams",
         "reveler": "Reveal the song",
         "bonne": "Song found · +100 for {equipe}",
+        "bonneExemple": "Song found by {equipe} · example, no points",
         "mauvaise": "Wrong answer",
         "aLaMain": "{equipe} has the floor: 7 s to answer",
         "bloquees": "No more buzzing on this song: {equipes}",
         "secours": "Buzz for a team (guest without a phone, phone down)",
         "buzzerPour": "Buzz {equipe}",
         "suivant": "Next song",
+        "suivantExemple": "End of the example: play song 1",
         "trouvePar": "Found by {equipe}",
         "personne": "Nobody found it",
         "extraitFini": "Excerpt over: reveal the song, or start the karaoke.",
@@ -1178,6 +1191,10 @@
     "cloture": "Thank you all for this evening!",
     "uneSoiree": "A Team Up! evening",
     "question": "Question {n} of {total}",
+    "exemple": "Example",
+    "exempleAide": "Let’s try it once: no points at stake!",
+    "exempleFini": "That was the example: now it counts!",
+    "exempleJetons": "That was the example: you get your tokens back!",
     "croix": "Go to zone A, B, C or D!",
     "consigneTelephone": "Players still in, answer on your phone!",
     "consigneJetons": "Teams, talk it over. Captains, confirm your bet!",

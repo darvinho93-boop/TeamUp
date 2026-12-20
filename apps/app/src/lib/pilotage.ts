@@ -74,6 +74,7 @@ import {
 import { CONNAISSANCE_DUREE_S } from './cartes';
 import { CLE_GROUPES } from './cinemime';
 import { DUREE_DEVOILEMENT_MS } from './devoilement';
+import { placeSansExemple } from './exemple';
 import { extraitDe } from './extraits';
 import { capitainesManquants, jetonsDeDepartDe, jetonsParQuestion } from './jetons';
 import {
@@ -403,22 +404,45 @@ export function titresBlind(
   });
 }
 
+/** Ce qu'il faut d'une manche pour numéroter ses passages (la préparation n'en lit pas plus). */
+type MancheNumerotee = Pick<MancheSalle, 'options'> & {
+  passages: readonly Pick<PassageSalle, 'ordre'>[];
+};
+
 /**
  * La place d'un titre du blind test. Le titre bonus (2026-11-29) est le dernier, quand la
  * préparation le dit (`options.bonus`) : il se joue comme les autres, qui se comptent sans lui.
+ * L'exemple (2026-12-20, `lib/exemple.ts`) est le premier : lui ne rapporte rien.
  */
 export function placeDuTitre(
-  manche: Pick<MancheSalle, 'options' | 'passages'>,
+  manche: MancheNumerotee,
   passage: Pick<PassageSalle, 'ordre'>,
-): { bonus: boolean; n: number; total: number } {
+): { bonus: boolean; exemple: boolean; n: number; total: number } {
   const aUnBonus = manche.options['bonus'] === true && manche.passages.length > 1;
   const dernier = Math.max(...manche.passages.map((p) => p.ordre));
   return {
     bonus: aUnBonus && passage.ordre === dernier,
-    n: passage.ordre,
-    total: manche.passages.length - (aUnBonus ? 1 : 0),
+    ...placeSansExemple(manche.options, passage.ordre, manche.passages.length - (aUnBonus ? 1 : 0)),
   };
 }
+
+/** La place d'une question du quiz : l'exemple d'abord s'il y en a un, puis 1, 2, 3… */
+export function placeDeLaQuestion(
+  manche: MancheNumerotee,
+  passage: Pick<PassageSalle, 'ordre'>,
+): { exemple: boolean; n: number; total: number } {
+  return placeSansExemple(manche.options, passage.ordre, manche.passages.length);
+}
+
+/**
+ * La question d'exemple du quiz, rayée du compte une fois montrée : la même écriture que
+ * « Annuler la question », que la base ignore partout (jetons rendus, personne d'éliminé).
+ */
+const rayerExemple = (passage: PassageSalle): NonNullable<Ecriture['passage']> => ({
+  id: passage.id,
+  statut: 'termine',
+  resultat: { annulee: true },
+});
 
 /** Les mots non rayés de chaque équipe sur ce thème, par numéro (Surenchère en mode téléphones). */
 export function comptesDesMots(passage: PassageSalle): Record<number, number> {
@@ -639,6 +663,13 @@ export function calculerEtape(
           const finDemandee = manche.options['fin'] === true;
           if (premiere && !finDemandee) {
             ecriture.pilotage = { ...base, passage_id: premiere.id, etape: 'pret' };
+            // Quitté sur l'exemple révélé (les scores, par exemple) : il ne compte pas plus.
+            const exemple = manche.passages.find(
+              (x) => x.statut === 'termine' && placeDeLaQuestion(manche, x).exemple,
+            );
+            if (exemple && exemple.resultat['annulee'] !== true) {
+              ecriture.passage = rayerExemple(exemple);
+            }
           } else if (modeFixe && derniereJouee) {
             // Quitté après sa dernière question, avant la validation : on revient aux
             // survivants, sans quoi les points du quiz seraient perdus.
@@ -824,6 +855,9 @@ export function calculerEtape(
       case 'quiz':
       case 'survivants': {
         if (manche?.jeu !== 'qcm2' || !passage) return null;
+        const { exemple } = placeDeLaQuestion(manche, passage);
+        // L'exemple ne finit pas un quiz : les vraies questions attendent.
+        if (exemple && commande.type === 'quiz' && commande.action === 'fin') return null;
         const suivante = manche.passages
           .filter((x) => x.id !== passage.id && x.statut !== 'termine')
           .sort((a, b) => a.ordre - b.ordre)[0];
@@ -873,6 +907,7 @@ export function calculerEtape(
           case 'suivante':
             if (!suivante) return null;
             ecriture.pilotage.passage_id = suivante.id;
+            if (exemple) ecriture.passage = rayerExemple(passage);
             break;
           case 'fin':
           case 'valider': {
@@ -1058,7 +1093,10 @@ export function calculerEtape(
           commande.action,
         );
         Object.assign(ecriture.pilotage, { etape: suite.etape, ...chronoDe(suite.chrono) });
-        const gagnes = Object.values(suite.points ?? {}).reduce((a, b) => a + b, 0);
+        // L'exemple se joue comme un vrai titre, sans aucun point (2026-12-20).
+        const place = placeDuTitre(manche, passage);
+        const pointsDuTitre = place.exemple ? {} : (suite.points ?? {});
+        const gagnes = Object.values(pointsDuTitre).reduce((a, b) => a + b, 0);
         // Le titre est joué dès la bonne réponse (2026-11-23) : le karaoké n'est que sa fête.
         const fini = suite.etape === 'revele' || suite.etape === 'karaoke';
         ecriture.passage = {
@@ -1068,13 +1106,13 @@ export function calculerEtape(
           // « Couper » ne porte aucun point : ceux de la bonne réponse restent.
           ...(fini && commande.action.type !== 'couper' ? { points: gagnes } : {}),
         };
-        for (const [numero, points] of Object.entries(suite.points ?? {})) {
+        for (const [numero, points] of Object.entries(pointsDuTitre)) {
           const equipe = etat.equipes.find((e) => e.numero === Number(numero));
           if (!equipe || points <= 0) continue;
           ecriture.scores.push({
             equipe_id: equipe.id,
             points,
-            motif: motifs.blind(passage.ordre),
+            motif: motifs.blind(place.n),
             manche_id: manche.id,
           });
         }

@@ -44,6 +44,7 @@ import {
   ETAPE_FORMATION,
   ETAPE_TIRAGE_ORDRE,
   modeDeLaSurenchere,
+  placeDeLaQuestion,
   scriptEnCours,
 } from '@/lib/pilotage';
 import { enTeteDuTheme } from '@/lib/mots';
@@ -1643,12 +1644,15 @@ function Quiz({ etat, decalageMs, manche }: Props & { manche: MancheSalle }) {
   }
 
   if (!passage) return null;
-  const numero = t('question', { n: passage.ordre, total: manche.passages.length });
+  // L'exemple d'abord (2026-12-20), puis les questions, numérotées sans lui.
+  const place = placeDeLaQuestion(manche, passage);
+  const numero = place.exemple ? t('exemple') : t('question', { n: place.n, total: place.total });
 
   if (etape === 'pret') {
     return (
       <div className="tu-stage__body tu-stage-centre" data-scene="qcm2" data-etape="pret">
         <p className="tu-stage__giant">{numero}</p>
+        {place.exemple && <p className="tu-stage__xl">{t('exempleAide')}</p>}
       </div>
     );
   }
@@ -1727,6 +1731,8 @@ function Quiz({ etat, decalageMs, manche }: Props & { manche: MancheSalle }) {
                 (verrouillees
                   ? ` · ${t('verrouillees')}`
                   : ` · ${t(jetons ? 'consigneJetons' : telephone ? 'consigneTelephone' : 'croix')}`)}
+              {/* Les jetons perdus sur l'exemple reviennent à la question suivante. */}
+              {revelee && place.exemple && ` · ${t(jetons ? 'exempleJetons' : 'exempleFini')}`}
             </>
           )}
         </p>
