@@ -46,6 +46,11 @@
   border-radius: var(--tu-radius-pill);
 }
 
+/* Les autres langues de la bonne réponse restent lisibles sur le vert. */
+.tu-reponse-expliquee__bonne .tu-stage-multi__autre {
+  color: inherit;
+}
+
 .tu-reponse-expliquee__lettre {
   display: grid;
   flex: none;

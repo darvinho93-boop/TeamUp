@@ -843,7 +843,7 @@
         "relancer": "Relancer la musique pour les autres équipes",
         "reveler": "Révéler le titre",
         "bonne": "Titre trouvé · +100 pour {equipe}",
-        "bonneExemple": "Titre trouvé par {equipe} · exemple, aucun point",
+        "bonneExemple": "Titre trouvé · aucun point",
         "mauvaise": "Réponse incorrecte",
         "aLaMain": "{equipe} a la main : 7 s pour répondre",
         "bloquees": "Plus de buzz sur ce titre : {equipes}",

@@ -1591,7 +1591,7 @@ function PanneauBlind({ etat, manche, decalageMs, agir }: PanneauProps) {
               size="lg"
               onClick={() => agir({ type: 'blind', action: { type: 'bonne' } })}
             >
-              {tb(place.exemple ? 'bonneExemple' : 'bonne', { equipe: nom(resultat.buzz) })}
+              {place.exemple ? tb('bonneExemple') : tb('bonne', { equipe: nom(resultat.buzz) })}
             </Button>
             <Button size="lg" onClick={() => agir({ type: 'blind', action: { type: 'mauvaise' } })}>
               {tb('mauvaise')}

@@ -260,7 +260,14 @@ export function BlindTest({
           />
         </>
       ) : (
-        <p className="tu-stage__xl">{t('pret')}</p>
+        <>
+          <p className="tu-stage__xl">{t('pret')}</p>
+          {place.exemple && (
+            <p className="tu-stage__l" data-testid="aide-exemple">
+              {tEcran('exempleAide')}
+            </p>
+          )}
+        </>
       )}
       {resultat.bloquees.length > 0 && (
         <div className="tu-stage-blind__equipes" data-testid="blind-bloquees">

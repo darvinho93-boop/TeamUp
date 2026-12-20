@@ -843,7 +843,7 @@
         "relancer": "Resume the music for the other teams",
         "reveler": "Reveal the song",
         "bonne": "Song found · +100 for {equipe}",
-        "bonneExemple": "Song found by {equipe} · example, no points",
+        "bonneExemple": "Song found · no points",
         "mauvaise": "Wrong answer",
         "aLaMain": "{equipe} has the floor: 7 s to answer",
         "bloquees": "No more buzzing on this song: {equipes}",

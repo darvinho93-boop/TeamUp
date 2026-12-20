@@ -2663,6 +2663,9 @@ exemple**, joué comme les autres, qui **ne compte pas**. Aucune migration.
   pose `resultat.annulee` (comme une question annulée, lot 7), donc la base rend les jetons et ne
   compte ni élimination ni points. Quitté par une scène libre une fois révélé, il sort du compte à
   la reprise. « Terminer le quiz ici » n'y est pas proposé.
+- Le téléphone lit les options de la **première manche en cours** (`etat_joueur.manche`) : un jeu
+  d'avant quitté sans « Terminer la manche » lui fait afficher « Question 1 sur 6 » au lieu
+  d'« Exemple ». L'écran, la régie et le compte restent justes.
 - Karaoké : les paroles d'une soirée se préparent hors du dépôt (`.lrc` fournis par l'utilisateur,
   jamais recopiés) ; leur calage se mesure sur le son (énergie de la voix au début des lignes) :
   jusqu'à 0,9 s d'avance, c'est l'ordinaire de ce qui a été validé.
