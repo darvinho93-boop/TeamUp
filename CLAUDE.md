@@ -2685,3 +2685,7 @@ Pour la soirée du 24/12 (trame de l'utilisateur) : 3 min 30 par passage de Mime
 - Musiques du Blind test : l'écran les télécharge toutes quand le jeu est présenté (94 Mo pour 12
   titres). Pendant ce temps, ses lectures prennent jusqu'à 11 s (mesuré) ; ensuite, 0,4 s. Présenter
   le jeu une fois avant l'arrivée des invités, puis garder l'écran ouvert.
+- Karaoké : la couleur ne s'étire plus jusqu'à la ligne suivante (`dureeChantee`, `src/lib/paroles.ts`).
+  Elle suit les syllabes de la ligne au rythme médian de la chanson, 85 % de l'écart au plus, puis
+  attend. Réglé sur les fins de voix de sept chansons (écart médian 0,70 → 0,36 s). Un `.lrc` ne cale
+  que les lignes : ce n'est pas un suivi mot à mot.

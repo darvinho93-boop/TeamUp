@@ -4,6 +4,10 @@ import {
   DUREE_DERNIERE_LIGNE_MS,
   debutCale,
   DUREE_LIGNE_MAX_MS,
+  MARGE_RYTHME,
+  PART_CHANTEE,
+  dureeChantee,
+  syllabes,
   garderInstants,
   horodatage,
   lireParoles,
@@ -223,18 +227,39 @@ describe('ce que montre l’écran', () => {
     });
   });
 
-  it('remplit la ligne chantée jusqu’à la suivante', () => {
-    expect(vueKaraoke(lignes, 12_000)).toEqual({
+  it('remplit la ligne chantée avant la suivante : la voix s’arrête plus tôt', () => {
+    const duree = PART_CHANTEE * 4_000;
+    expect(vueKaraoke(lignes, 10_000 + duree / 2)).toEqual({
       index: 0,
       precedente: null,
       courante: 'Une',
       suivante: 'Deux',
       avancement: 0.5,
     });
+    expect(vueKaraoke(lignes, 13_900).avancement).toBe(1);
+  });
+
+  it('suit la longueur de la ligne au rythme de la chanson, pas l’écart', () => {
+    // Des lignes de quatre syllabes toutes les deux secondes, puis une pause de six secondes.
+    const chanson = [0, 2_000, 4_000, 6_000, 12_000, 14_000].map((t_ms) => ({
+      t_ms,
+      texte: 'la la la la',
+    }));
+    expect(dureeChantee(chanson, 0)).toBeCloseTo(PART_CHANTEE * 2_000);
+    expect(dureeChantee(chanson, 3)).toBeCloseTo(MARGE_RYTHME * 2_000);
+    // La dernière ligne n'a pas de suivante : le rythme seul dit quand elle finit.
+    expect(dureeChantee(chanson, 5)).toBeCloseTo(MARGE_RYTHME * 2_000);
+  });
+
+  it('compte à peu près les syllabes', () => {
+    expect(syllabes('la la la la')).toBe(4);
+    expect(syllabes('été')).toBe(2);
+    expect(syllabes('வணக்கம்')).toBe(3);
+    expect(syllabes('…')).toBe(1);
   });
 
   it('ne s’étire pas sur un pont musical : la ligne reste pleine en attendant', () => {
-    expect(vueKaraoke(lignes, 14_000 + DUREE_LIGNE_MAX_MS / 2).avancement).toBe(0.5);
+    expect(dureeChantee(lignes, 1)).toBeLessThanOrEqual(DUREE_LIGNE_MAX_MS);
     const pont = vueKaraoke(lignes, 30_000);
     expect(pont).toMatchObject({
       index: 1,
@@ -246,12 +271,15 @@ describe('ce que montre l’écran', () => {
   });
 
   it('finit sur la dernière ligne', () => {
-    expect(vueKaraoke(lignes, 40_000 + DUREE_DERNIERE_LIGNE_MS / 2)).toMatchObject({
+    expect(vueKaraoke(lignes, 40_000 + dureeChantee(lignes, 2) / 2)).toMatchObject({
       index: 2,
       suivante: null,
       avancement: 0.5,
     });
     expect(vueKaraoke(lignes, 300_000).avancement).toBe(1);
+    // Une seule ligne : pas de rythme, une durée fixe.
+    const seule = [{ t_ms: 0, texte: 'Une' }];
+    expect(vueKaraoke(seule, DUREE_DERNIERE_LIGNE_MS / 2).avancement).toBe(0.5);
   });
 
   it('sans paroles, rien à montrer', () => {

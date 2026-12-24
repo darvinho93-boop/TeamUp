@@ -9,8 +9,15 @@ export const PAROLES_MAX_LIGNES = 400;
 export const LIGNE_MAX = 120;
 /** Une ligne ne se remplit pas plus lentement : au-delà, c'est un pont musical. */
 export const DUREE_LIGNE_MAX_MS = 8000;
-/** La dernière ligne n'a pas de suivante pour dire quand elle finit. */
+/** Une chanson d'une seule ligne n'a pas de rythme pour dire quand elle finit. */
 export const DUREE_DERNIERE_LIGNE_MS = 4000;
+/**
+ * La voix s'arrête avant la ligne suivante (2026-12-24) : le remplissage prend au plus cette part
+ * de l'écart, et au plus cette marge sur le rythme de la chanson. Réglé sur les fins de voix de
+ * 185 lignes de sept chansons : écart médian de 0,70 à 0,36 s.
+ */
+export const PART_CHANTEE = 0.85;
+export const MARGE_RYTHME = 1.35;
 
 export interface LigneParoles {
   t_ms: number;
@@ -178,6 +185,53 @@ export function parolesDe(brut: unknown): LigneParoles[] {
   });
 }
 
+/** Les syllabes d'une ligne, à peu près : ce qui se chante au même pas dans toute la chanson. */
+export function syllabes(texte: string): number {
+  // En tamoul, une lettre vaut une syllabe, sauf une consonne muette (marquée d'un point).
+  const n = contientTamoul(texte)
+    ? (texte.match(/\p{Lo}/gu)?.length ?? 0) - (texte.match(/\u0BCD/g)?.length ?? 0)
+    : (texte
+        .normalize('NFD')
+        .replace(/\p{M}/gu, '')
+        .match(/[aeiouyœæ]+/gi)?.length ?? 0);
+  return Math.max(1, n);
+}
+
+/** Le pas de chaque chanson, calculé une fois : l'écran le relit à chaque image. */
+const rythmes = new WeakMap<readonly LigneParoles[], number | null>();
+
+/** Le temps médian d'une syllabe dans la chanson (ms), ou `null` avec une seule ligne. */
+function rythmeDe(lignes: readonly LigneParoles[]): number | null {
+  const connu = rythmes.get(lignes);
+  if (connu !== undefined) return connu;
+  const pas = lignes
+    .slice(1)
+    .map((l, i) => (l.t_ms - lignes[i]!.t_ms) / syllabes(lignes[i]!.texte))
+    .sort((a, b) => a - b);
+  const milieu = pas.length >> 1;
+  const rythme =
+    pas.length === 0 ? null : pas.length % 2 ? pas[milieu]! : (pas[milieu - 1]! + pas[milieu]!) / 2;
+  rythmes.set(lignes, rythme);
+  return rythme;
+}
+
+/**
+ * Le temps que met la ligne à se remplir. Un `.lrc` ne donne que le début des lignes : étirer la
+ * couleur jusqu'à la suivante la faisait traîner derrière la voix. Elle suit donc la longueur de
+ * la ligne au rythme de la chanson, puis attend, pleine.
+ */
+export function dureeChantee(lignes: readonly LigneParoles[], index: number): number {
+  const rythme = rythmeDe(lignes);
+  if (rythme === null) return DUREE_DERNIERE_LIGNE_MS;
+  const ligne = lignes[index]!;
+  const suivante = lignes[index + 1];
+  return Math.min(
+    DUREE_LIGNE_MAX_MS,
+    MARGE_RYTHME * rythme * syllabes(ligne.texte),
+    suivante ? PART_CHANTEE * (suivante.t_ms - ligne.t_ms) : Infinity,
+  );
+}
+
 export interface VueKaraoke {
   /** La ligne chantée (son rang), -1 avant la première. */
   index: number;
@@ -204,11 +258,7 @@ export function vueKaraoke(lignes: readonly LigneParoles[], positionMs: number):
   }
   const courante = index >= 0 ? lignes[index]! : null;
   const suivante = lignes[index + 1] ?? null;
-  const duree = courante
-    ? suivante
-      ? Math.min(suivante.t_ms - courante.t_ms, DUREE_LIGNE_MAX_MS)
-      : DUREE_DERNIERE_LIGNE_MS
-    : 1;
+  const duree = courante ? dureeChantee(lignes, index) : 1;
   return {
     index,
     precedente: index > 0 ? lignes[index - 1]!.texte : null,
