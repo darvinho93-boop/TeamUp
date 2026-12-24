@@ -2669,3 +2669,19 @@ exemple**, joué comme les autres, qui **ne compte pas**. Aucune migration.
 - Karaoké : les paroles d'une soirée se préparent hors du dépôt (`.lrc` fournis par l'utilisateur,
   jamais recopiés) ; leur calage se mesure sur le son (énergie de la voix au début des lignes) :
   jusqu'à 0,9 s d'avance, c'est l'ordinaire de ce qui a été validé.
+
+## Conventions posées le 2026-12-24 (chrono du Mime, jeu bonus caché)
+
+Pour la soirée du 24/12 (trame de l'utilisateur) : 3 min 30 par passage de Mime, et un jeu bonus
+« à cacher », joué si le temps le permet. Aucune migration.
+
+- `manches.options.chrono_s` règle aussi le Mime (`chronoMimeS`, 60 à 300 s, 150 par défaut). L'écran
+  lit la durée posée au pilotage. La préparation l'affiche ; elle ne se saisit pas encore.
+- `manches.options.bonus_cache` : tant que le jeu est `a_venir`, il manque au programme de l'écran, à
+  la numérotation des jeux et à la fin prévue ; la régie le marque « bonus caché ». Présenté puis
+  lancé, il redevient un jeu comme les autres (`bonusCache`, `programmeVisible`,
+  `src/lib/programme.ts`). Posé par script.
+- Au-delà de 20 réponses attendues, la régie les replie dans un `<details>`.
+- Musiques du Blind test : l'écran les télécharge toutes quand le jeu est présenté (94 Mo pour 12
+  titres). Pendant ce temps, ses lectures prennent jusqu'à 11 s (mesuré) ; ensuite, 0,4 s. Présenter
+  le jeu une fois avant l'arrivée des invités, puis garder l'écran ouvert.
