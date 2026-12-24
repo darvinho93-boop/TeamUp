@@ -5,7 +5,7 @@
  *                                          └──raté───▶ rate
  *
  * `secret` : la régie montre le mot à J1, sur son propre écran seulement ; la salle ne voit
- * que l'équipe en jeu. `lance` : la chaîne part, chrono de 2 min 30. Le dernier maillon annonce,
+ * que l'équipe en jeu. `lance` : la chaîne part, chrono de 2 min 30 (réglable, 2026-12-24). Le dernier maillon annonce,
  * la régie révèle : l'écran passe au vert si le mot est trouvé, au rouge sinon.
  */
 
@@ -14,6 +14,14 @@ import { scoreMime } from '../mime';
 import type { Chrono } from './transition';
 
 export const CHRONO_MIME_S = FICHES.mime2.chronoPassageS;
+export const CHRONO_MIME_MIN_S = 60;
+export const CHRONO_MIME_MAX_S = 300;
+
+/** Le chrono d'un passage (`manches.options.chrono_s`), ramené dans ses bornes ; 2 min 30 sinon. */
+export function chronoMimeS(valeur: unknown): number {
+  if (typeof valeur !== 'number' || !Number.isFinite(valeur)) return CHRONO_MIME_S;
+  return Math.min(CHRONO_MIME_MAX_S, Math.max(CHRONO_MIME_MIN_S, Math.round(valeur)));
+}
 
 export type EtapeMime = 'pret' | 'secret' | 'lance' | 'trouve' | 'rate';
 export type ActionMime = 'montrer' | 'lancer' | 'trouve' | 'rate';
@@ -42,6 +50,7 @@ export function appliquerMime(
   etape: EtapeMime,
   action: ActionMime,
   ecouleMs: number,
+  chronoS: number = CHRONO_MIME_S,
 ): TransitionMime {
   if (!actionsMime(etape).includes(action)) {
     throw new Error(`Mime : « ${action} » impossible à l'étape « ${etape} ».`);
@@ -50,7 +59,7 @@ export function appliquerMime(
     case 'montrer':
       return { etape: 'secret', chrono: 'garder' };
     case 'lancer':
-      return { etape: 'lance', chrono: { demarrer: CHRONO_MIME_S } };
+      return { etape: 'lance', chrono: { demarrer: chronoMimeS(chronoS) } };
     case 'trouve':
     case 'rate': {
       const trouve = action === 'trouve';

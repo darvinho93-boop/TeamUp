@@ -560,6 +560,7 @@
         "terminee": "finished",
         "annulee": "cancelled"
       },
+      "bonusCache": "hidden bonus",
       "presenter": "Present",
       "commencer": "Start: {jeu}",
       "reprendre": "Resume: {jeu}",

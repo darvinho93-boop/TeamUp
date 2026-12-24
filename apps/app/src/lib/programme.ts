@@ -9,6 +9,22 @@ export interface MancheAChiffrer {
   joueursPrevus?: number;
 }
 
+/**
+ * Un jeu bonus gardé caché (`options.bonus_cache`, 2026-12-24) : l'animateur le joue s'il reste du
+ * temps. Tant qu'il n'est pas lancé, la salle ne le voit pas au programme et la fin prévue ne le
+ * compte pas ; la régie, elle, le montre toujours. Posé par script, pas encore à la préparation.
+ */
+export function bonusCache(m: { statut: string; options: Record<string, unknown> }): boolean {
+  return m.options['bonus_cache'] === true && m.statut === 'a_venir';
+}
+
+/** Les jeux que la salle voit au programme : ni annulés, ni bonus encore caché. */
+export function programmeVisible<M extends { statut: string; options: Record<string, unknown> }>(
+  manches: readonly M[],
+): M[] {
+  return manches.filter((m) => m.statut !== 'annulee' && !bonusCache(m));
+}
+
 /** Sans invités annoncés ni inscrits, un tournoi se chiffre sur quatre équipes de quatre. */
 const JOUEURS_TOURNOI_DEFAUT = 16;
 
@@ -29,6 +45,7 @@ export function chronoDeLaManche(
 ): number | undefined {
   switch (jeu) {
     case 'qcm2':
+    case 'mime2':
     case 'cinemime':
       return positif(options['chrono_s']);
     case 'enchere2':

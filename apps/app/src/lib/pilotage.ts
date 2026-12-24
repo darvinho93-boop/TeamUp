@@ -28,6 +28,7 @@ import {
   appliquerTournoi,
   CHRONO_QUESTION_S,
   chronoCinemimeS,
+  chronoMimeS,
   CHRONO_SURENCHERE_DEFAUT_S,
   CHRONO_SURENCHERE_TELEPHONES_DEFAUT_S,
   dureeExplicationS,
@@ -275,6 +276,11 @@ export const ETAPE_FORMATION = 'formation';
 /** Les jeux qui se jouent une équipe à la fois : leur ordre de passage se tire. */
 export const jeuParEquipe = (jeu: string | undefined): boolean =>
   jeu === 'list2' || jeu === 'mime2' || jeu === 'cinemime';
+
+/** Le chrono d'un passage de Mime : `options.chrono_s` s'il est posé, 2 min 30 sinon. */
+export function chronoMime(manche: Pick<MancheSalle, 'options'>): number {
+  return chronoMimeS(manche.options['chrono_s']);
+}
 
 /** Le chrono de la chaîne d'un Ciné-mime, réglé à la préparation. */
 export function chronoCinemime(manche: Pick<MancheSalle, 'options'>): number {
@@ -944,7 +950,12 @@ export function calculerEtape(
 
       case 'mime': {
         if (manche?.jeu !== 'mime2' || !passage) return null;
-        const suite = appliquerMime(p.etape as EtapeMime, commande.action, ecouleMs);
+        const suite = appliquerMime(
+          p.etape as EtapeMime,
+          commande.action,
+          ecouleMs,
+          chronoMime(manche),
+        );
         Object.assign(ecriture.pilotage, { etape: suite.etape, ...chronoDe(suite.chrono) });
         if (suite.points !== undefined && suite.resultat) {
           ecriture.passage = {

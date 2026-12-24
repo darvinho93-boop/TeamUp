@@ -560,6 +560,7 @@
         "terminee": "முடிந்தது",
         "annulee": "ரத்து"
       },
+      "bonusCache": "மறைக்கப்பட்ட போனஸ்",
       "presenter": "அறிமுகப்படுத்து",
       "commencer": "தொடங்கு: {jeu}",
       "reprendre": "தொடர்: {jeu}",

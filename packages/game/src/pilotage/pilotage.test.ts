@@ -22,7 +22,7 @@ import {
   QUESTIONS_QUIZ_DEFAUT,
   type EtatQuiz,
 } from './quiz';
-import { actionsMime, appliquerMime, CHRONO_MIME_S } from './mime';
+import { actionsMime, appliquerMime, CHRONO_MIME_S, chronoMimeS } from './mime';
 import { actionsPhoto, appliquerPhoto } from './photo';
 
 const s = (secondes: number) => secondes * 1000;
@@ -401,6 +401,14 @@ describe('pilotage du Mime', () => {
     expect(rate.points).toBe(0);
     expect(rate.resultat?.trouve).toBe(false);
     expect(actionsMime('trouve')).toEqual([]);
+  });
+
+  it('suit le chrono réglé pour la manche, dans ses bornes', () => {
+    expect(appliquerMime('secret', 'lancer', 0, 210).chrono).toEqual({ demarrer: 210 });
+    expect(chronoMimeS(undefined)).toBe(150);
+    expect(chronoMimeS('210')).toBe(150);
+    expect(chronoMimeS(5)).toBe(60);
+    expect(chronoMimeS(9_999)).toBe(300);
   });
 
   it('refuse de lancer avant d’avoir montré le mot', () => {

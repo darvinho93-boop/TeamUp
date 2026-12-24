@@ -12,7 +12,6 @@ import {
   actionsPointsCommuns,
   actionsQuiz,
   actionsSurenchere,
-  CHRONO_MIME_S,
   chronoExtraitS,
   CHRONO_POINTS_COMMUNS_S,
   CHRONO_QUESTION_S,
@@ -52,7 +51,9 @@ import {
   scriptEnCours,
   survivantsComptes,
   type Commande,
+  chronoMime,
 } from '@/lib/pilotage';
+import { bonusCache } from '@/lib/programme';
 import {
   capitainesManquants,
   jetonsDeDepartDe,
@@ -828,6 +829,7 @@ export function Pilotage({
                 {[
                   `${m.ordre}. ${tJeux(m.jeu)}`,
                   ...[libelleMode(m)].flatMap((mode) => (mode ? [t(mode)] : [])),
+                  ...(bonusCache(m) ? [t('bonusCache')] : []),
                   t(`statut.${m.statut}`),
                 ].join(' · ')}
               </span>
@@ -1687,6 +1689,9 @@ function PanneauBlind({ etat, manche, decalageMs, agir }: PanneauProps) {
   );
 }
 
+/** Au-delà, les réponses attendues d'un thème se replient. */
+const ATTENDUES_OUVERTES_MAX = 20;
+
 /**
  * Surenchère en mode téléphones (2026-11-08), un thème : « Lancer le chrono », puis les mots de
  * chaque équipe en étiquettes, à toucher pour rayer un mot hors sujet (rayé pendant le chrono, il
@@ -1728,9 +1733,17 @@ function PanneauMots({
         <p className="tu-regie__muted">{theme}</p>
         <p className="tu-regie-item__title">{sujet}</p>
         {attendues.length > 0 && (
-          <p className="tu-regie__muted" data-testid="regie-attendues">
-            <strong>{ts('attendues')}</strong> {attendues.map((a) => a.libelle).join(' · ')}
-          </p>
+          // Une longue liste (les pays d'un continent) se replie : elle chasserait les touches.
+          <details
+            className="tu-regie__muted"
+            data-testid="regie-attendues"
+            open={attendues.length <= ATTENDUES_OUVERTES_MAX}
+          >
+            <summary>
+              <strong>{ts('attendues')}</strong> ({attendues.length})
+            </summary>
+            {attendues.map((a) => a.libelle).join(' · ')}
+          </details>
         )}
         {explication && (
           <p className="tu-regie__muted">
@@ -2206,7 +2219,7 @@ function PanneauMime({ etat, manche, decalageMs, agir }: PanneauProps) {
 
       <Chrono
         departMs={etat.pilotage.chrono_depart_ms}
-        dureeS={CHRONO_MIME_S}
+        dureeS={chronoMime(manche)}
         decalageMs={decalageMs}
         className="tu-regie-timer"
         {...(etape === 'lance'

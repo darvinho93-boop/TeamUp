@@ -14,7 +14,7 @@ import {
   type StatutManche,
   type StatutPassage,
 } from '@teamup/game';
-import { elementDuProgramme } from './programme';
+import { bonusCache, elementDuProgramme } from './programme';
 import { jeuParEquipe } from './pilotage';
 
 export interface MancheMesuree {
@@ -99,7 +99,7 @@ export interface MancheARestante {
 /**
  * Le temps de jeu qui reste (2026-12-13), en secondes : les manches à venir entières, ouverture
  * comprise, et, pour celle en cours, ses passages pas encore terminés. Une manche annulée ou
- * terminée ne compte plus. Avant la formation des équipes, un jeu joué une équipe à la fois compte
+ * terminée ne compte plus, un jeu bonus caché pas encore. Avant la formation des équipes, un jeu joué une équipe à la fois compte
  * `equipesPrevues` passages par équipe.
  */
 export function resteDuProgramme(
@@ -108,7 +108,7 @@ export function resteDuProgramme(
 ): number {
   let reste = 0;
   for (const m of manches) {
-    if (m.statut === 'terminee' || m.statut === 'annulee') continue;
+    if (m.statut === 'terminee' || m.statut === 'annulee' || bonusCache(m)) continue;
     const passages =
       m.passages.length > 0 || !jeuParEquipe(m.jeu)
         ? m.passages.length

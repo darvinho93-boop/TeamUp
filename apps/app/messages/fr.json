@@ -560,6 +560,7 @@
         "terminee": "terminée",
         "annulee": "annulée"
       },
+      "bonusCache": "bonus caché",
       "presenter": "Présenter",
       "commencer": "Commencer : {jeu}",
       "reprendre": "Reprendre : {jeu}",

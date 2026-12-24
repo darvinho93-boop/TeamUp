@@ -8,6 +8,7 @@ import {
   tauxConnexion,
   type MancheMesuree,
 } from '../src/lib/mesure';
+import { programmeVisible } from '../src/lib/programme';
 
 const manche = (
   jeu: MancheMesuree['jeu'],
@@ -96,6 +97,26 @@ describe('ce qui reste du programme', () => {
         4,
       ),
     ).toBe(0);
+  });
+
+  it('oublie un jeu bonus caché, jusqu’à son lancement ; la salle ne le voit pas non plus', () => {
+    const bonus = {
+      jeu: 'enchere2' as const,
+      statut: 'a_venir' as const,
+      options: { bonus_cache: true },
+      passages: [p('a_venir')],
+    };
+    const lance = { ...bonus, statut: 'en_cours' as const };
+    expect(resteDuProgramme([bonus], 4)).toBe(0);
+    expect(resteDuProgramme([lance], 4)).toBeGreaterThan(0);
+    expect(programmeVisible([bonus])).toEqual([]);
+    expect(programmeVisible([lance])).toEqual([lance]);
+  });
+
+  it('compte le chrono réglé d’un Mime', () => {
+    const mime = (options: Record<string, unknown>) =>
+      dureePrevueS(manche('mime2', 1, null, null, options));
+    expect(mime({ chrono_s: 210 }) - mime({})).toBe(60);
   });
 
   it('compte, avant la formation, un passage par équipe prévue', () => {

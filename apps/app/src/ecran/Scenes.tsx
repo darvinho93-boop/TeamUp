@@ -82,6 +82,7 @@ import { SurenchereTelephones } from './SurenchereTelephones';
 import { Tournoi } from './Tournoi';
 import { estTournoi } from '@/lib/tournoi';
 import { chapitreDe } from '@/lib/chapitres';
+import { programmeVisible } from '@/lib/programme';
 import {
   explicationDe,
   explicationMontreeQuiz,
@@ -588,7 +589,7 @@ function Equipes({
 
 function Programme({ etat }: { etat: EtatSalle }) {
   const t = useTranslations();
-  const jeux = etat.programme.filter((m) => m.statut !== 'annulee');
+  const jeux = programmeVisible(etat.programme);
   // Le classement à côté du programme, dès qu'une équipe a des points (2026-12-13) : au mariage du
   // 5/12, la salle ne savait pas où elle en était entre deux jeux.
   const rangs = classement(etat);
@@ -705,8 +706,8 @@ function Intro({ etat, decalageMs }: { etat: EtatSalle; decalageMs: number }) {
     );
   }
   // Sa place au programme, numérotée comme sur la scène Programme.
-  const place =
-    etat.programme.filter((m) => m.statut !== 'annulee').findIndex((m) => m.id === manche.id) + 1;
+  // Un jeu bonus caché n'y est pas encore : présenté avant d'être lancé, il n'a pas de numéro.
+  const place = programmeVisible(etat.programme).findIndex((m) => m.id === manche.id) + 1;
   // La règle encadrée en haut, dans toutes les langues de la soirée (2026-10-22), puis le nom.
   // Au thème (T2), la feuille de style la range sous le nom, sans cadre.
   return (
@@ -1883,7 +1884,7 @@ function Mime({ etat, decalageMs }: Props) {
         <div className="tu-stage-jeu">
           <Chrono
             departMs={depart}
-            dureeS={CHRONO_MIME_S}
+            dureeS={etat.pilotage.chrono_duree_s ?? CHRONO_MIME_S}
             decalageMs={decalageMs}
             className="tu-stage__giant"
           />

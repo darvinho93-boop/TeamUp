@@ -42,6 +42,7 @@ import { estCheminFond } from '@/lib/fonds';
 import { musiquesDe } from '@/lib/musiques';
 import { exempleDemande } from '@/lib/exemple';
 import {
+  chronoMime,
   extraitBlind,
   jeuParEquipe,
   placeDeLaQuestion,
@@ -433,6 +434,7 @@ export default async function Preparation({
                         ` · ${t('blind.extrait', { secondes: extraitBlind(m) })} · ${t('blind.ecouteMin', { secondes: ecouteMinDe(m.options) })}`}
                       {m.jeu === 'portrait' &&
                         ` · ${t('portrait.meta', { cibles: m.passages.length, secondes: chronoTourPortrait(m) })}`}
+                      {m.jeu === 'mime2' && ` · ${t('chrono', { secondes: chronoMime(m) })}`}
                       {m.jeu === 'cinemime' &&
                         ` · ${t('chrono', { secondes: chronoCinemimeS(m.options['chrono_s']) })}`}
                       {m.jeu === 'enchere2' &&
