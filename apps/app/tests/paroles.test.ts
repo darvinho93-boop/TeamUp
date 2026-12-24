@@ -251,6 +251,20 @@ describe('ce que montre l’écran', () => {
     expect(dureeChantee(chanson, 5)).toBeCloseTo(MARGE_RYTHME * 2_000);
   });
 
+  it('s’arrête où la voix s’arrête, quand on l’a mesuré (2026-12-24)', () => {
+    const lignes = parolesDe([
+      { t_ms: 1_000, texte: 'ligne tenue', fin_ms: 3_400 },
+      { t_ms: 4_000, texte: 'fin après la suivante', fin_ms: 9_000 },
+      { t_ms: 6_000, texte: 'fin absurde', fin_ms: 5_000 },
+      { t_ms: 8_000, texte: 'sans mesure' },
+    ]);
+    expect(dureeChantee(lignes, 0)).toBe(2_400);
+    expect(dureeChantee(lignes, 1)).toBe(2_000);
+    expect(lignes[2]).toEqual({ t_ms: 6_000, texte: 'fin absurde' });
+    expect(dureeChantee(lignes, 2)).toBeLessThanOrEqual(PART_CHANTEE * 2_000);
+    expect(vueKaraoke(lignes, 2_200).avancement).toBeCloseTo(0.5);
+  });
+
   it('compte à peu près les syllabes', () => {
     expect(syllabes('la la la la')).toBe(4);
     expect(syllabes('été')).toBe(2);

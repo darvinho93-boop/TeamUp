@@ -2694,3 +2694,6 @@ Pour la soirée du 24/12 (trame de l'utilisateur) : 3 min 30 par passage de Mime
   `bonusAvantSonTour`), puis les titres restants reprennent. « Garder le bonus pour la fin » le
   remet à sa place tant qu'il n'est pas lancé. Sans la touche, il reste le dernier ; « Terminer
   sans le bonus » n'est proposé que s'il ne reste que lui.
+- Paroles du karaoké : une ligne peut porter `fin_ms`, l'instant où la voix la finit (sans migration,
+  `paroles_bien_formees` ignore les autres clés). `dureeChantee` le préfère au rythme estimé. Posé
+  par script, mesuré sur la voix ; réenregistrer les paroles au back-office le retire.

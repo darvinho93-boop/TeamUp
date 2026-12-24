@@ -24,6 +24,8 @@ export interface LigneParoles {
   texte: string;
   /** La même ligne en lettres latines, sous l'écriture tamoule. */
   latin?: string | undefined;
+  /** Où la voix finit cette ligne, quand on l'a mesuré (2026-12-24) ; sinon, le rythme l'estime. */
+  fin_ms?: number | undefined;
 }
 
 /** Une ligne en cours de calage : pas encore d'instant tant qu'on n'a pas tapé dessus. */
@@ -175,12 +177,22 @@ export function versLatin(lignes: readonly LigneBrouillon[]): string {
 export function parolesDe(brut: unknown): LigneParoles[] {
   if (!Array.isArray(brut)) return [];
   return brut.flatMap((l: unknown) => {
-    const ligne = l as { t_ms?: unknown; texte?: unknown; latin?: unknown } | null;
+    const ligne = l as {
+      t_ms?: unknown;
+      texte?: unknown;
+      latin?: unknown;
+      fin_ms?: unknown;
+    } | null;
     if (typeof ligne?.t_ms !== 'number' || typeof ligne.texte !== 'string') return [];
     return [
-      typeof ligne.latin === 'string' && ligne.latin.trim()
-        ? { t_ms: ligne.t_ms, texte: ligne.texte, latin: ligne.latin }
-        : { t_ms: ligne.t_ms, texte: ligne.texte },
+      {
+        t_ms: ligne.t_ms,
+        texte: ligne.texte,
+        ...(typeof ligne.latin === 'string' && ligne.latin.trim() ? { latin: ligne.latin } : {}),
+        ...(typeof ligne.fin_ms === 'number' && ligne.fin_ms > ligne.t_ms
+          ? { fin_ms: ligne.fin_ms }
+          : {}),
+      },
     ];
   });
 }
@@ -218,13 +230,16 @@ function rythmeDe(lignes: readonly LigneParoles[]): number | null {
 /**
  * Le temps que met la ligne à se remplir. Un `.lrc` ne donne que le début des lignes : étirer la
  * couleur jusqu'à la suivante la faisait traîner derrière la voix. Elle suit donc la longueur de
- * la ligne au rythme de la chanson, puis attend, pleine.
+ * la ligne au rythme de la chanson, puis attend, pleine. Une fin mesurée sur la voix l'emporte.
  */
 export function dureeChantee(lignes: readonly LigneParoles[], index: number): number {
-  const rythme = rythmeDe(lignes);
-  if (rythme === null) return DUREE_DERNIERE_LIGNE_MS;
   const ligne = lignes[index]!;
   const suivante = lignes[index + 1];
+  if (ligne.fin_ms !== undefined && ligne.fin_ms > ligne.t_ms) {
+    return Math.min(ligne.fin_ms, suivante?.t_ms ?? Infinity) - ligne.t_ms;
+  }
+  const rythme = rythmeDe(lignes);
+  if (rythme === null) return DUREE_DERNIERE_LIGNE_MS;
   return Math.min(
     DUREE_LIGNE_MAX_MS,
     MARGE_RYTHME * rythme * syllabes(ligne.texte),
