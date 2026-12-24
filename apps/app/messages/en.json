@@ -861,6 +861,8 @@
         "revelerEtChanter": "Reveal and start the karaoke",
         "chanter": "Start the karaoke",
         "jouerBonus": "Play the bonus song",
+        "bonusMaintenant": "Play the bonus song now",
+        "bonusPlusTard": "Keep the bonus for the end",
         "sansBonus": "Finish without the bonus",
         "sansBonusAction": "finish without the bonus",
         "aLaMainJoueur": "{prenom} ({equipe}) has the floor: 7 s to answer",

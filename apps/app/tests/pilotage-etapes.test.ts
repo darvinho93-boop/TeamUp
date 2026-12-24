@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { KARAOKE_MAX_S } from '@teamup/game';
 import {
   calculerEtape,
+  bonusAvantSonTour,
   mancheATerminer,
   placeDeLaQuestion,
   placeDuTitre,
@@ -1430,6 +1431,47 @@ describe('le blind test, touche par touche', () => {
     expect(etape(vrai, { type: 'blind', action: { type: 'bonne' } })?.scores).toEqual([
       { equipe_id: 'e2', points: 100, motif: 'Blind 1', manche_id: 'bt' },
     ]);
+  });
+
+  it('le titre bonus se joue avant son tour, puis les titres restants reprennent (2026-12-24)', () => {
+    const jeu = (surLe: string, enCours: string, finis: string[]) => {
+      const e = enJeu(enCours, {}, surLe);
+      const manche = e.programme[0]!;
+      manche.options['bonus'] = true;
+      manche.passages.push({ ...manche.passages[1]!, id: 'b3', ordre: 3, statut: 'a_venir' });
+      for (const p of manche.passages) if (finis.includes(p.id)) p.statut = 'termine';
+      return e;
+    };
+    const maintenant = { type: 'suivant', bonus: true } as const;
+    const versB3 = {
+      pilotage: { passage_id: 'b3', etape: 'pret', chrono: 'arreter' },
+      passage: { id: 'b3', statut: 'en_cours' },
+      scores: [],
+    };
+    // Avant un titre pas encore lancé, ou après un titre révélé.
+    expect(etape(jeu('b1', 'pret', []), maintenant)).toMatchObject(versB3);
+    expect(etape(jeu('b1', 'revele', ['b1']), maintenant)).toMatchObject(versB3);
+    // Sans la touche, l'ordre prévu : le bonus en dernier.
+    expect(etape(jeu('b1', 'revele', ['b1']), { type: 'suivant' })?.pilotage.passage_id).toBe('b2');
+    // Jamais au milieu d'un titre.
+    for (const e of ['ecoute', 'buzz', 'pause', 'karaoke']) {
+      expect(etape(jeu('b1', e, []), maintenant)).toBeNull();
+    }
+    // Appelé puis remis à la fin ; un titre ordinaire, lui, ne se saute pas.
+    expect(etape(jeu('b3', 'pret', ['b1']), { type: 'suivant' })?.pilotage.passage_id).toBe('b2');
+    expect(etape(jeu('b3', 'pret', ['b1']), maintenant)).toBeNull();
+    expect(etape(jeu('b2', 'pret', ['b1']), { type: 'suivant' })).toBeNull();
+    // Joué, il ne revient pas ; le jeu continue, et ne finit qu'une fois tout joué.
+    const apres = jeu('b3', 'revele', ['b1', 'b3']);
+    expect(etape(apres, maintenant)).toBeNull();
+    expect(bonusAvantSonTour(apres.programme[0]!)).toBeNull();
+    expect(etape(apres, { type: 'suivant' })?.pilotage.passage_id).toBe('b2');
+    expect(placeDuTitre(apres.programme[0]!, { ordre: 2 })).toMatchObject({ n: 2, total: 2 });
+    expect(mancheATerminer(apres.programme[0]!)).toBe(false);
+    expect(mancheATerminer(jeu('b2', 'revele', ['b1', 'b2', 'b3']).programme[0]!)).toBe(true);
+    // Son tour venu, plus rien à avancer ; sans bonus au réglage, la touche ne fait rien.
+    expect(bonusAvantSonTour(jeu('b2', 'revele', ['b1', 'b2']).programme[0]!)).toBeNull();
+    expect(etape(enJeu('pret'), maintenant)).toBeNull();
   });
 
   it('le titre bonus rapporte 100 points ; on peut aussi finir sans le jouer', () => {

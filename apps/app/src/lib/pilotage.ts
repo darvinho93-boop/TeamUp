@@ -147,7 +147,8 @@ export type Commande =
       action:
         Omit<Extract<ActionPhoto, { type: 'gagnante' }>, 'equipesAvecPhoto'> | { type: 'aucune' };
     }
-  | { type: 'suivant' }
+  /** `bonus` : le titre bonus du Blind test tout de suite, avant les titres restants (2026-12-24). */
+  | { type: 'suivant'; bonus?: true }
   /** Un passage de Points communs ou de Mime resté sans équipe (panne du 2026-10-31) : 0 point. */
   | { type: 'passer' }
   | { type: 'devoiler'; passageId: string }
@@ -430,6 +431,16 @@ export function placeDuTitre(
     bonus: aUnBonus && passage.ordre === dernier,
     ...placeSansExemple(manche.options, passage.ordre, manche.passages.length - (aUnBonus ? 1 : 0)),
   };
+}
+
+/**
+ * Le titre bonus, tant qu'il peut se jouer avant son tour (2026-12-24) : pas encore joué, et d'autres
+ * titres attendent. `null` quand il vient de toute façon ensuite.
+ */
+export function bonusAvantSonTour(manche: MancheSalle): PassageSalle | null {
+  const bonus = manche.passages.find((p) => placeDuTitre(manche, p).bonus);
+  if (!bonus || bonus.statut === 'termine') return null;
+  return passageSuivant(manche)?.id === bonus.id ? null : bonus;
 }
 
 /** La place d'une question du quiz : l'exemple d'abord s'il y en a un, puis 1, 2, 3… */
@@ -820,8 +831,14 @@ export function calculerEtape(
           (estDuel(manche?.jeu) && p.etape === 'gagne') ||
           (manche?.jeu === 'blind' && p.etape === 'revele') ||
           (manche?.jeu === 'portrait' && p.etape === 'revele');
-        if (!manche || !fini) return null;
-        const suivant = passageSuivant(manche);
+        // Blind test, un titre pas encore lancé : on peut lui passer devant avec le bonus, ou garder
+        // le bonus pour la fin si on vient de l'appeler (2026-12-24).
+        const bonus = manche?.jeu === 'blind' ? bonusAvantSonTour(manche) : null;
+        const surLeBonus = bonus !== null && bonus.id === passage?.id;
+        const enAttente = p.etape === 'pret' && (commande.bonus ? bonus !== null : surLeBonus);
+        if (!manche || (!fini && !enAttente)) return null;
+        if (commande.bonus && surLeBonus) return null;
+        const suivant = commande.bonus ? bonus : passageSuivant(manche);
         if (!suivant) return null;
         Object.assign(ecriture.pilotage, {
           passage_id: suivant.id,

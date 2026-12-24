@@ -861,6 +861,8 @@
         "revelerEtChanter": "வெளிப்படுத்தி கரோக்கியைத் தொடங்கு",
         "chanter": "கரோக்கியைத் தொடங்கு",
         "jouerBonus": "போனஸ் பாடலை இயக்கு",
+        "bonusMaintenant": "போனஸ் பாடலை இப்போதே இயக்கு",
+        "bonusPlusTard": "போனஸை இறுதிக்கு வை",
         "sansBonus": "போனஸ் இல்லாமல் முடி",
         "sansBonusAction": "போனஸ் இல்லாமல் முடி",
         "aLaMainJoueur": "{prenom} ({equipe}) முறை: பதிலளிக்க 7 வினாடிகள்",

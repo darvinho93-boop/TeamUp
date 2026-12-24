@@ -42,6 +42,7 @@ import {
   placeDuTitre,
   titresBlind,
   jeuParEquipe,
+  bonusAvantSonTour,
   mancheATerminer,
   modeDeLaSurenchere,
   modeDuQuiz,
@@ -1499,6 +1500,18 @@ function PanneauBlind({ etat, manche, decalageMs, agir }: PanneauProps) {
   const place = placeDuTitre(manche, passage);
   // Le titre bonus (2026-11-29) se propose après les autres : on peut toujours finir sans lui.
   const bonusSuit = suivant !== null && placeDuTitre(manche, suivant).bonus;
+  // Ou avant son tour, si l'animateur le veut : les titres restants reprennent ensuite (2026-12-24).
+  const bonusEnReserve = bonusAvantSonTour(manche);
+  const bonusMaintenant = bonusEnReserve !== null && bonusEnReserve.id !== passage.id && (
+    <Button
+      variant="ghost"
+      className="tu-regie-keys__wide"
+      onClick={() => agir({ type: 'suivant', bonus: true })}
+      data-testid="blind-bonus-maintenant"
+    >
+      {tb('bonusMaintenant')}
+    </Button>
+  );
   const sansBonus = (
     <BoutonConfirme
       variant="ghost"
@@ -1585,7 +1598,21 @@ function PanneauBlind({ etat, manche, decalageMs, agir }: PanneauProps) {
             {tb('lancer')}
           </Button>
         )}
-        {etape === 'pret' && place.bonus && sansBonus}
+        {etape === 'pret' && bonusMaintenant}
+        {etape === 'pret' &&
+          place.bonus &&
+          (bonusEnReserve ? (
+            <Button
+              variant="ghost"
+              className="tu-regie-keys__wide"
+              onClick={() => agir({ type: 'suivant' })}
+              data-testid="blind-bonus-plus-tard"
+            >
+              {tb('bonusPlusTard')}
+            </Button>
+          ) : (
+            sansBonus
+          ))}
         {etape === 'buzz' && (
           <>
             <Button
@@ -1651,6 +1678,7 @@ function PanneauBlind({ etat, manche, decalageMs, agir }: PanneauProps) {
               >
                 {bonusSuit ? tb('jouerBonus') : tb(place.exemple ? 'suivantExemple' : 'suivant')}
               </Button>
+              {bonusMaintenant}
               {bonusSuit && sansBonus}
             </>
           ) : (

@@ -2689,3 +2689,8 @@ Pour la soirée du 24/12 (trame de l'utilisateur) : 3 min 30 par passage de Mime
   Elle suit les syllabes de la ligne au rythme médian de la chanson, 85 % de l'écart au plus, puis
   attend. Réglé sur les fins de voix de sept chansons (écart médian 0,70 → 0,36 s). Un `.lrc` ne cale
   que les lignes : ce n'est pas un suivi mot à mot.
+- Blind test, titre bonus (demandé le même jour, sans migration) : « Jouer le titre bonus maintenant »,
+  avant de lancer un titre ou après l'avoir révélé (`{ type: 'suivant', bonus: true }`,
+  `bonusAvantSonTour`), puis les titres restants reprennent. « Garder le bonus pour la fin » le
+  remet à sa place tant qu'il n'est pas lancé. Sans la touche, il reste le dernier ; « Terminer
+  sans le bonus » n'est proposé que s'il ne reste que lui.
